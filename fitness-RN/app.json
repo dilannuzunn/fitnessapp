@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "fitness-RN",
-    "slug": "fitness-RN",
+    "name": "Fitness App",
+    "slug": "fitness-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -9,7 +9,12 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dilarakahraman.fitnessapp",
+      "buildNumber": "1.0.0",
+      "infoPlist": {
+        "CFBundleDisplayName": "Fitness App"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,6 +23,7 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "package": "com.dilarakahraman.fitnessapp",
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },

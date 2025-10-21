@@ -9,9 +9,9 @@ namespace FitnessApp.Controllers
     [Route("api/[controller]")]
     public class SalonController : ControllerBase
     {
-        private readonly ApplicationDbContext _context;
+        private readonly FitnessDbContext _context;
 
-        public SalonController(ApplicationDbContext context)
+        public SalonController(FitnessDbContext context)
         {
             _context = context;
         }
@@ -47,53 +47,56 @@ namespace FitnessApp.Controllers
 
         // 🔹 Yeni salon ekle
         [HttpPost]
-public async Task<ActionResult<Salon>> AddSalon([FromBody] Salon salon)
-{
-    if (!ModelState.IsValid)
-        return BadRequest(ModelState);
+        public async Task<ActionResult<Salon>> AddSalon([FromBody] Salon salon)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
 
-    _context.Salonlar.Add(salon);
-    await _context.SaveChangesAsync();
-    return CreatedAtAction(nameof(GetSalonById), new { id = salon.salon_id }, salon);
-}
+            _context.Salonlar.Add(salon);
+            await _context.SaveChangesAsync();
+            return CreatedAtAction(nameof(GetSalonById), new { id = salon.salon_id }, salon);
+        }
+
 
 
         // 🔹 Mevcut salonu güncelle
-     [HttpPut("{id}")]
-public async Task<IActionResult> UpdateSalon(int id, [FromBody] Salon salon)
-{
-    var mevcutSalon = await _context.Salonlar.FindAsync(id);
-    if (mevcutSalon == null)
-        return NotFound(new { message = "Güncellenecek salon bulunamadı." });
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateSalon(int id, [FromBody] Salon salon)
+        {
+            var mevcutSalon = await _context.Salonlar.FindAsync(id);
+            if (mevcutSalon == null)
+                return NotFound(new { message = "Güncellenecek salon bulunamadı." });
 
-    mevcutSalon.ad = salon.ad;
-    mevcutSalon.adres = salon.adres;
-    mevcutSalon.telefon = salon.telefon;
-    mevcutSalon.kapasite = salon.kapasite;
+            mevcutSalon.ad = salon.ad;
+            mevcutSalon.adres = salon.adres;
+            mevcutSalon.telefon = salon.telefon;
+            mevcutSalon.kapasite = salon.kapasite;
 
-    await _context.SaveChangesAsync();
-    return Ok(mevcutSalon);
-}
+            await _context.SaveChangesAsync();
+            return Ok(mevcutSalon);
+        }
+
 
 
         // 🔹 Salon sil
         [HttpDelete("{id}")]
-public async Task<IActionResult> DeleteSalon(int id)
-{
-    var salon = await _context.Salonlar.Include(s => s.paketler)
-                                       .FirstOrDefaultAsync(s => s.salon_id == id);
-    if (salon == null)
-        return NotFound(new { message = "Salon bulunamadı." });
+        public async Task<IActionResult> DeleteSalon(int id)
+        {
+            var salon = await _context.Salonlar.Include(s => s.paketler)
+                                               .FirstOrDefaultAsync(s => s.salon_id == id);
+            if (salon == null)
+                return NotFound(new { message = "Salon bulunamadı." });
 
-    // Önce paketleri sil
-    _context.Paketler.RemoveRange(salon.paketler);
+            // Önce paketleri sil
+            _context.Paketler.RemoveRange(salon.paketler);
 
-    // Sonra salonu sil
-    _context.Salonlar.Remove(salon);
-    await _context.SaveChangesAsync();
+            // Sonra salonu sil
+            _context.Salonlar.Remove(salon);
+            await _context.SaveChangesAsync();
 
-    return NoContent();
-}
+            return NoContent();
+        }
+
 
     }
 }

@@ -14,6 +14,9 @@ public class FitnessDbContext : DbContext
     public DbSet<AntrenorBilgi> AntrenorBilgiler { get; set; } = null!;
     public DbSet<Randevular> randevular { get; set; } = null!;
 
+    public DbSet<Salon> Salonlar { get; set; }
+    public DbSet<Paket> Paketler { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
 
@@ -26,7 +29,7 @@ public class FitnessDbContext : DbContext
                   .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
                   .HasConstraintName("FK_antrenorbilgi_kullanici");
         });
-        
+
         modelBuilder.Entity<Kullanici>()
         .Property(e => e.kayit_tarihi)
         .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -48,5 +51,23 @@ public class FitnessDbContext : DbContext
             entity.Property(h => h.hareket_adi).IsRequired();
             entity.Property(h => h.zorluk_seviyesi).HasColumnType("zorluk_tipi");
         });
+        base.OnModelCreating(modelBuilder);
+
+        // 🔹 Tablo adları
+        modelBuilder.Entity<Salon>().ToTable("salon");
+        modelBuilder.Entity<Paket>().ToTable("paketler");
+
+        // 🔹 İlişki: Bir salonun birden çok paketi olabilir
+        modelBuilder.Entity<Paket>()
+            .HasOne(p => p.salon)            // Paket -> Salon
+            .WithMany(s => s.paketler)       // Salon -> Paketler
+            .HasForeignKey(p => p.salon_id)  // Foreign key alanı
+            .OnDelete(DeleteBehavior.Cascade); // Salon silinirse paketler de silinir (isteğe bağlı)
+
+        // 🔹 Kolon ayarları (örnek: decimal türü için precision)
+        modelBuilder.Entity<Paket>()
+            .Property(p => p.fiyat)
+            .HasPrecision(10, 2); // 10 toplam hane, 2 ondalık (örnek: 99999999.99)
     }
 }
+    

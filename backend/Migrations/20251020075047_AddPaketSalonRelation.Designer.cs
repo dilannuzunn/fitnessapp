@@ -10,7 +10,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace backend.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(FitnessDbContext))]
     [Migration("20251020075047_AddPaketSalonRelation")]
     partial class AddPaketSalonRelation
     {

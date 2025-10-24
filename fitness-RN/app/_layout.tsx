@@ -8,10 +8,8 @@ export default function RootLayout() {
     <>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="otp" />
-        <Stack.Screen name="trainer" />
-        <Stack.Screen name="admin" />
-        <Stack.Screen name="member" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(main)" />
       </Stack>
       <StatusBar style="auto" />
     </>

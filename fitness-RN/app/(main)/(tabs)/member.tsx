@@ -2,7 +2,7 @@ import React from "react";
 import { View, TouchableOpacity, ScrollView } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
-import BottomNavBar from "@/components/BottomNavBar";
+import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -86,7 +86,7 @@ export default function MemberScreen() {
         </View>
       </ScrollView>
 
-      <BottomNavBar activeTab="home" onTabPress={handleTabPress} />
+      <RoleBasedBottomNav role="member" activeTab="home" />
     </View>
   );
 }

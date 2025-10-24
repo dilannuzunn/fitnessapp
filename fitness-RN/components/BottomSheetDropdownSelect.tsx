@@ -1,4 +1,4 @@
-import { Text } from "@/components/shared/Text";
+import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {

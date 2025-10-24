@@ -6,7 +6,7 @@ import { router } from "expo-router";
 
 export default function HomeScreen() {
   const handleStart = () => {
-    router.push("/otp");
+    router.push("/(auth)/otp");
   };
 
   return (

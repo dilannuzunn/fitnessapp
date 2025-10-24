@@ -1,4 +1,4 @@
-import { Defs, LinearGradient, Path, Stop, Svg } from "react-native-svg";
+import { Defs, LinearGradient, Path, Stop, Svg, Text } from "react-native-svg";
 
 export const ProfileIcon = () => {
   return (

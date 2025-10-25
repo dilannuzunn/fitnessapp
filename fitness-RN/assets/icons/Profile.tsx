@@ -1,5 +1,5 @@
 import React from "react";
-import Svg, { Path, Ellipse, Defs, LinearGradient, Stop, G, Mask } from "react-native-svg";
+import Svg, { Path, Ellipse, Defs, LinearGradient, Stop, Circle, G, Mask } from "react-native-svg";
 
 export const SettingsIcon = () => {
   return (

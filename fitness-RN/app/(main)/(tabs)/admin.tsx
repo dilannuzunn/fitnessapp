@@ -1,8 +1,9 @@
 import React from "react";
 import { View, ScrollView } from "react-native";
 import PageHeader from "@/components/PageHeader";
-import BottomNavBar from "@/components/BottomNavBar";
+import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
+import { router } from "expo-router";
 
 export default function AdminScreen() {
   const menuItems = [
@@ -16,17 +17,45 @@ export default function AdminScreen() {
     { title: "Kupon Yönetimi", icon: "ticket-outline" },
   ];
 
-  const handleTabPress = (tab: string) => {
-    console.log("Tab pressed:", tab);
-  };
-
   const handleMenuPress = (title: string) => {
-    console.log("Menu pressed:", title);
+    // Menu navigation based on title - Admin specific routing
+    switch (title) {
+      case "Salon\nBilgileri":
+        router.push("/(main)/admin/salon-bilgileri");
+        break;
+      case "Salon\nPaketleri":
+        router.push("/(main)/admin/salon-paketleri");
+        break;
+      case "Tüm Üyeler":
+        router.push("/(main)/admin/tum-uyeler");
+        break;
+      case "Tüm antrenörler":
+        router.push("/(main)/admin/tum-antrenorler");
+        break;
+      case "QR girişi":
+        router.push("/(main)/admin/qrAdmin");
+        break;
+      case "Özel Dersler":
+        router.push("/(main)/admin/ozel-dersler");
+        break;
+      case "Grup Dersleri":
+        router.push("/(main)/admin/grup-dersleri");
+        break;
+      case "Kupon Yönetimi":
+        router.push("/(main)/admin/kupon-yonetimi");
+        break;
+      default:
+        console.log("Menu pressed:", title);
+    }
   };
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="Admin Panel" showBackButton={true} />
+      <PageHeader
+        title="Admin Panel"
+        showBackButton={true}
+        showMenuButton={false}
+      />
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="mx-6 mt-6 mb-8"></View>
@@ -46,7 +75,7 @@ export default function AdminScreen() {
         </View>
       </ScrollView>
 
-      <BottomNavBar activeTab="home" onTabPress={handleTabPress} />
+      <RoleBasedBottomNav role="admin" activeTab="home" />
     </View>
   );
 }

@@ -22,18 +22,19 @@ export default function OTPScreen() {
     if (otpCode.length !== 4) {
       Alert.alert("Hata", "4 haneli doğrulama kodunu girin");
       return;
+      ("0555 555 55 55");
     }
 
     // OTP koduna göre yönlendirme
     switch (otpCode) {
       case "1111":
-        router.push("/trainer");
+        router.push("/(main)/(tabs)/trainer");
         break;
       case "2222":
-        router.push("/admin");
+        router.push("/(main)/(tabs)/admin");
         break;
       case "3333":
-        router.push("/member");
+        router.push("/(auth)/completeProfile?role=member");
         break;
       default:
         Alert.alert("Hata", "Geçersiz doğrulama kodu");
@@ -43,7 +44,7 @@ export default function OTPScreen() {
   return (
     <View className="flex-1 bg-[#2A2C38] px-6 pt-16 justify-center">
       <View className="mb-8">
-        <Text className="text-white text-center text-lg">
+        <Text className="text-white text-center text-md">
           Telefon numaranızı girin ve SMS ile gelen kodu doğrulayın:
         </Text>
       </View>
@@ -51,7 +52,7 @@ export default function OTPScreen() {
       <View className="mb-6">
         <Text className="text-white text-md mb-4">Telefon Numarası: </Text>
         <TextInput
-          className="bg-[#161818] text-white p-4 rounded-lg border border-[#4A4D5A] w-full h-14"
+          className="bg-[#161818] text-white text-xl p-4 rounded-lg border border-[#4A4D5A] w-full h-16"
           placeholder="05XX XXX XX XX"
           placeholderTextColor="#8E8E93"
           value={phoneNumber}
@@ -73,8 +74,9 @@ export default function OTPScreen() {
             {phoneNumber} numarasına gönderilen 4 haneli kodu girin
           </Text>
           <TextInput
-            className="bg-[#161818] text-white p-4 rounded-lg border border-[#4A4D5A] text-center text-2xl tracking-widest w-full h-14"
-            placeholder="- - - -"
+            className="bg-[#161818] text-white p-2 rounded-lg border border-[#4A4D5A] text-center text-xl w-full h-16"
+            style={{ letterSpacing: 12 }}
+            placeholder="_  _  _  _"
             placeholderTextColor="#8E8E93"
             value={otpCode}
             onChangeText={setOtpCode}

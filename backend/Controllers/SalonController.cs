@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
 using FitnessApp.Models;
+using FitnessApp.DTO;
 
 namespace FitnessApp.Controllers
 {
@@ -47,14 +48,34 @@ namespace FitnessApp.Controllers
 
         // 🔹 Yeni salon ekle
         [HttpPost]
-        public async Task<ActionResult<Salon>> AddSalon([FromBody] Salon salon)
+        public async Task<ActionResult<SalonDto>> AddSalon([FromBody] SalonDto salondto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
+            // SalonDto'yu Salon modeline dönüştür
+            var salon = new Salon
+            {
+                ad = salondto.ad,
+                adres = salondto.adres,
+                telefon = salondto.telefon,
+                kapasite = salondto.kapasite
+            };
+
             _context.Salonlar.Add(salon);
             await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetSalonById), new { id = salon.salon_id }, salon);
+            
+            // Geri dönerken SalonDto oluştur
+            var resultDto = new SalonDto
+            {
+                salon_id = salon.salon_id,
+                ad = salon.ad,
+                adres = salon.adres,
+                telefon = salon.telefon,
+                kapasite = salon.kapasite
+            };
+
+            return CreatedAtAction(nameof(GetSalonById), new { id = salon.salon_id }, resultDto);
         }
 
 

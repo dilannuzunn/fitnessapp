@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using ChatbotBackend.Models;
 
-namespace ChatbotBackend.Services
+namespace backend.Services
 {
     public class FirebaseService
     {

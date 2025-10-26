@@ -1,7 +1,7 @@
-using ChatbotBackend.Services;
 using FitnessApp.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
+using backend.Services;
 using static FitnessApp.Enums.Enums;
 
 var builder = WebApplication.CreateBuilder(args);

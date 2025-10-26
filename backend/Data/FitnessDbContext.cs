@@ -1,73 +1,101 @@
-// DbContext
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
 
-namespace FitnessApp.Data;
-
-public class FitnessDbContext : DbContext
+namespace FitnessApp.Data
 {
-    public FitnessDbContext(DbContextOptions<FitnessDbContext> options) : base(options) { }
+    public class FitnessDbContext : DbContext
+    {
+        public FitnessDbContext(DbContextOptions<FitnessDbContext> options) : base(options) { }
 
     public DbSet<Hareket> Hareketler { get; set; } = null!;
     public DbSet<Kullanici> kullanici { get; set; } = null!;
     public DbSet<AntrenorBilgi> AntrenorBilgiler { get; set; } = null!;
     public DbSet<Randevular> randevular { get; set; } = null!;
+    public DbSet<Salon> Salonlar { get; set; } = null!;
+    public DbSet<Paket> Paketler { get; set; } = null!;
 
-    public DbSet<Salon> Salonlar { get; set; }
-    public DbSet<Paket> Paketler { get; set; }
+        // 🔹 Bu sadece okunabilir bir alias (ayrı tablo değil)
+        public IQueryable<Kullanici> Uyeler => kullanici.Where(k => k.rol == rol_tipi.uye);
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-
-        modelBuilder.Entity<Kullanici>(entity =>
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            entity.ToTable("kullanici");
+            // 🔹 Kullanici tablosu yapılandırması
+            modelBuilder.Entity<Kullanici>(entity =>
+            {
+                entity.ToTable("kullanici");
 
-            entity.HasOne(k => k.antrenorbilgi)
-                  .WithOne(a => a.kullanici)
-                  .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
-                  .HasConstraintName("FK_antrenorbilgi_kullanici");
-        });
+                entity.HasKey(k => k.kullanici_id);
 
-        modelBuilder.Entity<Kullanici>()
-        .Property(e => e.kayit_tarihi)
-        .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+                entity.Property(k => k.email)
+                      .IsRequired()
+                      .HasMaxLength(100);
 
-        modelBuilder.Entity<AntrenorBilgi>().ToTable("antrenorbilgi");
+                entity.Property(k => k.ad)
+                      .IsRequired()
+                      .HasMaxLength(50);
 
-        modelBuilder.Entity<Randevular>()
-            .HasOne(r => r.Antrenor)
-            .WithMany(k => k.randevular)
-            .HasForeignKey(r => r.antrenor_id)
-            .OnDelete(DeleteBehavior.Cascade);
+                entity.Property(k => k.soyad)
+                      .IsRequired()
+                      .HasMaxLength(50);
 
-        modelBuilder.Entity<Randevular>().HasKey(r => r.randevu_id);
+                entity.Property(k => k.telefon)
+                      .IsRequired()
+                      .HasMaxLength(20);
 
-        modelBuilder.Entity<Hareket>(entity =>
-        {
-            entity.ToTable("hareketler");
-            entity.HasKey(h => h.hareket_id);
-            entity.Property(h => h.hareket_adi).IsRequired();
-            entity.Property(h => h.zorluk_seviyesi).HasColumnType("zorluk_tipi");
-        });
-        base.OnModelCreating(modelBuilder);
+                entity.Property(k => k.kayit_tarihi)
+                      .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
-        // 🔹 Tablo adları
-        modelBuilder.Entity<Salon>().ToTable("salon");
-        modelBuilder.Entity<Paket>().ToTable("paketler");
+                entity.Property(k => k.cinsiyet)
+                      .HasMaxLength(10);
 
-        // 🔹 İlişki: Bir salonun birden çok paketi olabilir
-        modelBuilder.Entity<Paket>()
-            .HasOne(p => p.salon)            // Paket -> Salon
-            .WithMany(s => s.paketler)       // Salon -> Paketler
-            .HasForeignKey(p => p.salon_id)  // Foreign key alanı
-            .OnDelete(DeleteBehavior.Cascade); // Salon silinirse paketler de silinir (isteğe bağlı)
+                // Enum -> PostgreSQL enum
+                entity.Property(k => k.rol)
+                      .HasColumnType("rol_tipi");
 
-        // 🔹 Kolon ayarları (örnek: decimal türü için precision)
-        modelBuilder.Entity<Paket>()
-            .Property(p => p.fiyat)
-            .HasPrecision(10, 2); // 10 toplam hane, 2 ondalık (örnek: 99999999.99)
+                // 🔹 One-to-One: Kullanici - AntrenorBilgi
+                entity.HasOne(k => k.antrenorbilgi)
+                      .WithOne(a => a.kullanici)
+                      .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
+                      .HasConstraintName("FK_antrenorbilgi_kullanici");
+            });
+
+            // 🔹 AntrenorBilgi
+            modelBuilder.Entity<AntrenorBilgi>().ToTable("antrenorbilgi");
+
+            // 🔹 Randevular
+            modelBuilder.Entity<Randevular>()
+                .HasOne(r => r.Antrenor)
+                .WithMany(k => k.randevular)
+                .HasForeignKey(r => r.antrenor_id)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Randevular>().HasKey(r => r.randevu_id);
+
+            // 🔹 Hareket tablosu
+            modelBuilder.Entity<Hareket>(entity =>
+            {
+                entity.ToTable("hareketler");
+                entity.HasKey(h => h.hareket_id);
+                entity.Property(h => h.hareket_adi).IsRequired();
+                entity.Property(h => h.zorluk_seviyesi).HasColumnType("zorluk_tipi");
+            });
+
+            // 🔹 Salon & Paketler
+            modelBuilder.Entity<Salon>().ToTable("salon");
+            modelBuilder.Entity<Paket>().ToTable("paketler");
+
+            modelBuilder.Entity<Paket>()
+                .HasOne(p => p.salon)
+                .WithMany(s => s.paketler)
+                .HasForeignKey(p => p.salon_id)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Paket>()
+                .Property(p => p.fiyat)
+                .HasPrecision(10, 2);
+
+            base.OnModelCreating(modelBuilder);
+        }
     }
 }
-    

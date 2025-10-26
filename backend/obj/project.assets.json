@@ -3047,24 +3047,31 @@
     ]
   },
   "packageFolders": {
-    "/Users/taha/.nuget/packages/": {}
+    "C:\\Users\\dilaa\\.nuget\\packages\\": {},
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/taha/Documents/GitHub/Proje/backend/backend.csproj",
+      "projectUniqueName": "C:\\Masaüstü\\fitnessapp\\backend\\backend.csproj",
       "projectName": "backend",
-      "projectPath": "/Users/taha/Documents/GitHub/Proje/backend/backend.csproj",
-      "packagesPath": "/Users/taha/.nuget/packages/",
-      "outputPath": "/Users/taha/Documents/GitHub/Proje/backend/obj/",
+      "projectPath": "C:\\Masaüstü\\fitnessapp\\backend\\backend.csproj",
+      "packagesPath": "C:\\Users\\dilaa\\.nuget\\packages\\",
+      "outputPath": "C:\\Masaüstü\\fitnessapp\\backend\\obj\\",
       "projectStyle": "PackageReference",
+      "fallbackFolders": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+      ],
       "configFilePaths": [
-        "/Users/taha/.nuget/NuGet/NuGet.Config"
+        "C:\\Users\\dilaa\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
       "originalTargetFrameworks": [
         "net9.0"
       ],
       "sources": {
+        "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
         "https://api.nuget.org/v3/index.json": {}
       },
       "frameworks": {
@@ -3083,7 +3090,7 @@
         "auditLevel": "low",
         "auditMode": "direct"
       },
-      "SdkAnalysisLevel": "9.0.200"
+      "SdkAnalysisLevel": "9.0.300"
     },
     "frameworks": {
       "net9.0": {
@@ -3169,7 +3176,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/9.0.200/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.302/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

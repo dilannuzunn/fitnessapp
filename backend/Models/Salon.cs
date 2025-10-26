@@ -34,6 +34,30 @@ namespace FitnessApp.Models
 
         [Column("qr_kod")]
         public string? qr_foto { get; set; }
+        // 🔽 Yeni eklenen alanlar:
+        [Column("wifi")]
+        public bool wifi { get; set; } = false;
+
+        [Column("dus")]
+        public bool dus { get; set; } = false;
+
+        [Column("sauna")]
+        public bool sauna { get; set; } = false;
+
+        [Column("aciklama")]
+        public string? aciklama { get; set; }
+
+        [Column("calisma_saatleri")]
+        public string? calisma_saatleri { get; set; }
+
+        [Column("web_sitesi")]
+        public string? web_sitesi { get; set; }
+
+        [Column("e_posta")]
+        public string? e_posta { get; set; }
+
+        // 🔗 İlişki
+        [JsonIgnore]
         public ICollection<Paket> paketler { get; set; } = new List<Paket>();
     }
 }

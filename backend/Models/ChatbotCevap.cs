@@ -1,24 +1,24 @@
 using Google.Cloud.Firestore;
 using System.Collections.Generic;
 
-namespace ChatbotBackend.Models
+namespace FitnessApp.Models
 {
     [FirestoreData]
     public class ChatbotCevap
     {
         [FirestoreProperty]
-        public string gun { get; set; }
+        public string gun { get; set; } = string.Empty;
 
         [FirestoreProperty]
-        public string intent { get; set; }
+        public string intent { get; set; } = string.Empty;
 
         [FirestoreProperty]
-        public string hedef { get; set; }
+        public string hedef { get; set; } = string.Empty;
 
         [FirestoreProperty]
-        public string cevap { get; set; }
+        public string cevap { get; set; } = string.Empty;
 
         [FirestoreProperty]
-        public List<string> alternatifler { get; set; }
+        public List<string> alternatifler { get; set; } = new List<string>();
     }
 }

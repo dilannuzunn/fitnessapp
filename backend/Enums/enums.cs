@@ -13,5 +13,6 @@ namespace FitnessApp.Enums
         public enum randevu_tur_enum { özel, grup }
         public enum randevu_durum_enum { beklemede, onaylandı, iptal }
         public enum cinsiyet_enum { erkek, kadın, diğer }
+        public enum giris_durum_enum { giris, cikis }
     }
 }

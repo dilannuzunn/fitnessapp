@@ -25,6 +25,7 @@ builder.Services.AddDbContext<FitnessDbContext>(options =>
         o.MapEnum<randevu_durum_enum>("randevu_durum_enum");
         o.MapEnum<rol_tipi>("rol_tipi");
         o.MapEnum<zorluk_tipi>("zorluk_tipi");
+        o.MapEnum<cinsiyet_enum>("cinsiyet_enum");
     })
 );
 

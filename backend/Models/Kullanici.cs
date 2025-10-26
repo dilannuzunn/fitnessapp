@@ -19,13 +19,11 @@ public class Kullanici
     [Required, MaxLength(50)]
     public string soyad { get; set; } = null!;
 
-    public string? cinsiyet { get; set; }
+    public cinsiyet_enum cinsiyet { get; set; }
     public DateTime? dogum_tarihi { get; set; }
 
     [Required, MaxLength(20)]
     public string telefon { get; set; } = null!;
-
-    [Required]
     public rol_tipi rol { get; set; }
 
     public DateTime kayit_tarihi { get; set; } = DateTime.Now;

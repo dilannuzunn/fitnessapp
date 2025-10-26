@@ -1,16 +1,13 @@
 using FitnessApp.Data;
 using FitnessApp.Services;
-using Microsoft.EntityFrameworkCore;
+using Hangfire;
+using Hangfire.PostgreSql;
 using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 🔹 Firebase konfigürasyonu (appsettings.json içinden okunur)
-builder.Services.Configure<FirebaseSettings>(builder.Configuration.GetSection("Firebase"));
-builder.Services.AddSingleton<FirebaseService>();
-
-// 🔹 Controller ve JSON ayarları
+// 🔹 JSON ayarları
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -22,9 +19,9 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 🔹 PostgreSQL bağlantısı
+// 🔹 Firebase ve EF Core
+builder.Services.AddSingleton<FirebaseService>();
 var connectionString = builder.Configuration.GetConnectionString("PostgreSql");
-
 builder.Services.AddDbContext<FitnessDbContext>(options =>
     options.UseNpgsql(connectionString, o =>
     {
@@ -34,27 +31,38 @@ builder.Services.AddDbContext<FitnessDbContext>(options =>
         o.MapEnum<rol_tipi>("rol_tipi");
         o.MapEnum<zorluk_tipi>("zorluk_tipi");
         o.MapEnum<cinsiyet_enum>("cinsiyet_enum");
+        o.MapEnum<giris_durum_enum>("giris_durum_enum");
+        o.MapEnum<abonelik_durum_enum>("abonelik_durum_enum");
     })
 );
 
-// 🔹 Uygulama oluşturuluyor
+// 🔹 Scoped servisler (QrService)
+builder.Services.AddScoped<QrService>();
+
+// 🔹 Hangfire
+builder.Services.AddHangfire(config =>
+    config.UsePostgreSqlStorage(builder.Configuration.GetConnectionString("PostgreSql")));
+builder.Services.AddHangfireServer();
+
 var app = builder.Build();
 
-// 🔹 Development ortamında Swagger aç
+// 🔹 Middleware
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+app.UseHangfireDashboard(); // Hangfire paneli
 app.UseHttpsRedirection();
-app.UseAuthorization();
 app.MapControllers();
+
+// 🔹 Günlük otomatik QR yenileme
+RecurringJob.AddOrUpdate<QrService>(
+    "refresh-qr-every-5-min",
+    service => service.RefreshAllQrAsync(),
+    "*/2 * * * *" // 🔹 her 5 dakikada bir
+);
+
+
 app.Run();
-
-
-// 🔹 Firebase ayarlarını temsil eden sınıf (alt kısımda tanımlanabilir veya ayrı dosyada tutulabilir)
-public class FirebaseSettings
-{
-    public string ProjectId { get; set; } = string.Empty;
-}

@@ -1,86 +1,97 @@
+// DbContext
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
 
-namespace FitnessApp.Data
+namespace FitnessApp.Data;
+
+public class FitnessDbContext : DbContext
 {
-    public class FitnessDbContext : DbContext
+    public FitnessDbContext(DbContextOptions<FitnessDbContext> options) : base(options) { }
+
+    public DbSet<Hareket> Hareketler { get; set; } = null!;
+    public DbSet<Kullanici> kullanici { get; set; } = null!;
+    public DbSet<AntrenorBilgi> AntrenorBilgiler { get; set; } = null!;
+    public DbSet<Randevular> randevular { get; set; } = null!;
+
+    public DbSet<Salon> Salonlar { get; set; }
+    public DbSet<Paket> Paketler { get; set; }
+    public DbSet<SalonGirisCikis> SalonGirisCikislar { get; set; } = null!;
+    public DbSet<Abonelik> Abonelikler { get; set; } = null!;
+
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        public FitnessDbContext(DbContextOptions<FitnessDbContext> options) : base(options) { }
 
-        // 🔹 DbSet tanımları
-        public DbSet<Hareket> Hareketler { get; set; } = null!;
-        public DbSet<Kullanici> kullanici { get; set; } = null!;
-        public DbSet<AntrenorBilgi> AntrenorBilgiler { get; set; } = null!;
-        public DbSet<Randevular> randevular { get; set; } = null!;
-        public DbSet<Salon> Salonlar { get; set; } = null!;
-        public DbSet<Paket> Paketler { get; set; } = null!;
-
-        // 🔹 Uyeler için alias (sadece rol = Uye olanlar)
-        public IQueryable<Kullanici> Uyeler => kullanici.Where(k => k.rol == rol_tipi.uye);
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        modelBuilder.Entity<Kullanici>(entity =>
         {
-            // 🔹 Kullanici tablosu
-            modelBuilder.Entity<Kullanici>(entity =>
-            {
-                entity.ToTable("kullanici");
-                entity.HasKey(k => k.kullanici_id);
+            entity.ToTable("kullanici");
 
-                entity.Property(k => k.email).IsRequired().HasMaxLength(100);
-                entity.Property(k => k.ad).IsRequired().HasMaxLength(50);
-                entity.Property(k => k.soyad).IsRequired().HasMaxLength(50);
-                entity.Property(k => k.telefon).IsRequired().HasMaxLength(20);
-                entity.Property(k => k.kayit_tarihi)
-                      .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
-                entity.Property(k => k.cinsiyet).HasMaxLength(10);
+            entity.HasOne(k => k.antrenorbilgi)
+                  .WithOne(a => a.kullanici)
+                  .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
+                  .HasConstraintName("FK_antrenorbilgi_kullanici");
+        });
 
-                // Enum mapping
-                entity.Property(k => k.rol).HasColumnType("rol_tipi");
+        modelBuilder.Entity<Kullanici>()
+        .Property(e => e.kayit_tarihi)
+        .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
-                // 🔹 One-to-One: Kullanici -> AntrenorBilgi
-                entity.HasOne(k => k.antrenorbilgi)
-                      .WithOne(a => a.kullanici)
-                      .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
-                      .HasConstraintName("FK_antrenorbilgi_kullanici");
-            });
+        modelBuilder.Entity<AntrenorBilgi>().ToTable("antrenorbilgi");
 
-            // 🔹 AntrenorBilgi tablosu
-            modelBuilder.Entity<AntrenorBilgi>().ToTable("antrenorbilgi");
+        modelBuilder.Entity<Randevular>()
+            .HasOne(r => r.Antrenor)
+            .WithMany(k => k.randevular)
+            .HasForeignKey(r => r.antrenor_id)
+            .OnDelete(DeleteBehavior.Cascade);
 
-            // 🔹 Randevular tablosu
-            modelBuilder.Entity<Randevular>()
-                .HasOne(r => r.Antrenor)
-                .WithMany(k => k.randevular)
-                .HasForeignKey(r => r.antrenor_id)
-                .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Randevular>().HasKey(r => r.randevu_id);
 
-            modelBuilder.Entity<Randevular>().HasKey(r => r.randevu_id);
+        modelBuilder.Entity<Hareket>(entity =>
+        {
+            entity.ToTable("hareketler");
+            entity.HasKey(h => h.hareket_id);
+            entity.Property(h => h.hareket_adi).IsRequired();
+            entity.Property(h => h.zorluk_seviyesi).HasColumnType("zorluk_tipi");
+        });
+        base.OnModelCreating(modelBuilder);
 
-            // 🔹 Hareket tablosu
-            modelBuilder.Entity<Hareket>(entity =>
-            {
-                entity.ToTable("hareketler");
-                entity.HasKey(h => h.hareket_id);
-                entity.Property(h => h.hareket_adi).IsRequired();
-                entity.Property(h => h.zorluk_seviyesi).HasColumnType("zorluk_tipi");
-            });
+        // 🔹 Tablo adları
+        modelBuilder.Entity<Salon>().ToTable("salon");
+        modelBuilder.Entity<Paket>().ToTable("paketler");
 
-            // 🔹 Salon & Paketler
-            modelBuilder.Entity<Salon>().ToTable("salon");
-            modelBuilder.Entity<Paket>().ToTable("paketler");
+        // 🔹 İlişki: Bir salonun birden çok paketi olabilir
+        modelBuilder.Entity<Paket>()
+            .HasOne(p => p.salon)            // Paket -> Salon
+            .WithMany(s => s.paketler)       // Salon -> Paketler
+            .HasForeignKey(p => p.salon_id)  // Foreign key alanı
+            .OnDelete(DeleteBehavior.Cascade); // Salon silinirse paketler de silinir (isteğe bağlı)
 
-            modelBuilder.Entity<Paket>()
-                .HasOne(p => p.salon)
-                .WithMany(s => s.paketler)
-                .HasForeignKey(p => p.salon_id)
-                .OnDelete(DeleteBehavior.Cascade);
+        // 🔹 Kolon ayarları (örnek: decimal türü için precision)
+        modelBuilder.Entity<Paket>()
+            .Property(p => p.fiyat)
+            .HasPrecision(10, 2);
+        // 🔹 SalonGirisCikis tablosu
+        modelBuilder.Entity<SalonGirisCikis>()
+                .ToTable("salongiriscikis")
+                .HasKey(x => x.GirisId);
 
-            modelBuilder.Entity<Paket>()
-                .Property(p => p.fiyat)
-                .HasPrecision(10, 2);
+        // 🔹 Abonelik tablosu
+        modelBuilder.Entity<Abonelik>()
+                .ToTable("abonelikler")
+                .HasKey(x => x.AbonelikId);
 
-            base.OnModelCreating(modelBuilder);
-        }
+        modelBuilder.Entity<Abonelik>()
+            .HasOne(a => a.Kullanici)
+            .WithMany()
+            .HasForeignKey(a => a.KullaniciId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Abonelik>()
+            .HasOne(a => a.Paket)
+            .WithMany()
+            .HasForeignKey(a => a.PaketId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
+    

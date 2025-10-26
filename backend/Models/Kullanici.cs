@@ -29,7 +29,8 @@ public class Kullanici
     public DateTime kayit_tarihi { get; set; } = DateTime.Now;
 
     public string? myqr { get; set; }
-
+    [Column("gelme_sayisi")]
+    public int gelme_sayisi { get; set; }
     public AntrenorBilgi? antrenorbilgi { get; set; }
     public ICollection<Randevular> randevular { get; set; }
 }

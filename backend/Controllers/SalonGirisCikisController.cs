@@ -16,17 +16,18 @@ namespace FitnessApp.Controllers
         }
 
         // 🔹 Her kullanıcının son giriş kaydı
-        [HttpGet("son-girisler")]
-        public IActionResult GetLastEntries()
+        [HttpGet("son-giris")]
+        public IActionResult GetLast10Entries()
         {
-            var lastEntries = _context.SalonGirisCikislar
-                .GroupBy(x => x.KullaniciId)
-                .Select(g => g
-                    .OrderByDescending(x => x.GirisZamani)
-                    .FirstOrDefault())
+            var last10Entries = _context.SalonGirisCikislar
+                .Where(x => x.Durum == Enums.Enums.giris_durum_enum.giris)
+                .OrderByDescending(x => x.GirisZamani) 
+                .Take(10)                               
                 .ToList();
 
-            return Ok(lastEntries);
+            return Ok(last10Entries);
         }
+
+
     }
 }

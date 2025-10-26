@@ -1,9 +1,7 @@
-using ChatbotBackend.Services;
 using FitnessApp.Data;
 using FitnessApp.Services;
 using Hangfire;
 using Hangfire.PostgreSql;
-using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
 
@@ -33,6 +31,8 @@ builder.Services.AddDbContext<FitnessDbContext>(options =>
         o.MapEnum<rol_tipi>("rol_tipi");
         o.MapEnum<zorluk_tipi>("zorluk_tipi");
         o.MapEnum<cinsiyet_enum>("cinsiyet_enum");
+        o.MapEnum<giris_durum_enum>("giris_durum_enum");
+        o.MapEnum<abonelik_durum_enum>("abonelik_durum_enum");
     })
 );
 

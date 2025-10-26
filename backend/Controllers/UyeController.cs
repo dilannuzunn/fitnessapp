@@ -92,26 +92,28 @@ namespace FitnessApp.Controllers
             return Ok("Üye başarıyla eklendi.");
         }
 
-        // ✅ ÜYE GÜNCELLE
-        [HttpPut("duzenle/{id}")]
-        public async Task<IActionResult> UpdateUye(int id, [FromBody] UyeDto guncelUye)
-        {
-            var uye = await _context.kullanici.FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.uye);
+       // ✅ ÜYE GÜNCELLE (Güvenli Enum Parse ile)
+[HttpPut("duzenle/{id}")]
+public async Task<IActionResult> UpdateUye(int id, [FromBody] UyeDto guncelUye)
+{
+    var uye = await _context.kullanici
+        .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.uye);
 
-            if (uye == null)
-                return NotFound("Üye bulunamadı.");
+    if (uye == null)
+        return NotFound("Üye bulunamadı.");
 
-            uye.ad = guncelUye.Ad;
-            uye.soyad = guncelUye.Soyad;
-            uye.email = guncelUye.Email;
-            uye.telefon = guncelUye.Telefon;
-            uye.cinsiyet = guncelUye.Cinsiyet;
-            uye.dogum_tarihi = guncelUye.DogumTarihi;
+    // Temel alanlar
+    uye.ad = guncelUye.Ad;
+    uye.soyad = guncelUye.Soyad;
+    uye.email = guncelUye.Email;
+    uye.telefon = guncelUye.Telefon;
+    uye.dogum_tarihi = guncelUye.DogumTarihi;
+    uye.cinsiyet = guncelUye.Cinsiyet;
 
-            await _context.SaveChangesAsync();
+    await _context.SaveChangesAsync();
 
-            return Ok("Üye bilgileri güncellendi.");
-        }
+    return Ok("Üye bilgileri güncellendi.");
+}
 
         // ✅ ÜYE SİL
         [HttpDelete("sil/{id}")]

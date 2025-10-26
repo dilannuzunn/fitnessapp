@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using System.Text.Json.Serialization;
+using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Dto
 {
@@ -13,7 +13,7 @@ namespace FitnessApp.Dto
         [DefaultValue("uye")]
         public string Rol { get; set; } = "uye";
         public DateTime? DogumTarihi { get; set; }
-        public string? Cinsiyet { get; set; }
+        public cinsiyet_enum Cinsiyet { get; set; }
         public int? GelmeSayisi { get; set; }
     }
 }

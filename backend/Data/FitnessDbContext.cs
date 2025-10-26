@@ -8,62 +8,47 @@ namespace FitnessApp.Data
     {
         public FitnessDbContext(DbContextOptions<FitnessDbContext> options) : base(options) { }
 
-    public DbSet<Hareket> Hareketler { get; set; } = null!;
-    public DbSet<Kullanici> kullanici { get; set; } = null!;
-    public DbSet<AntrenorBilgi> AntrenorBilgiler { get; set; } = null!;
-    public DbSet<Randevular> randevular { get; set; } = null!;
-    public DbSet<Salon> Salonlar { get; set; } = null!;
-    public DbSet<Paket> Paketler { get; set; } = null!;
+        // 🔹 DbSet tanımları
+        public DbSet<Hareket> Hareketler { get; set; } = null!;
+        public DbSet<Kullanici> kullanici { get; set; } = null!;
+        public DbSet<AntrenorBilgi> AntrenorBilgiler { get; set; } = null!;
+        public DbSet<Randevular> randevular { get; set; } = null!;
+        public DbSet<Salon> Salonlar { get; set; } = null!;
+        public DbSet<Paket> Paketler { get; set; } = null!;
 
-        // 🔹 Bu sadece okunabilir bir alias (ayrı tablo değil)
+        // 🔹 Uyeler için alias (sadece rol = Uye olanlar)
         public IQueryable<Kullanici> Uyeler => kullanici.Where(k => k.rol == rol_tipi.uye);
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // 🔹 Kullanici tablosu yapılandırması
+            // 🔹 Kullanici tablosu
             modelBuilder.Entity<Kullanici>(entity =>
             {
                 entity.ToTable("kullanici");
-
                 entity.HasKey(k => k.kullanici_id);
 
-                entity.Property(k => k.email)
-                      .IsRequired()
-                      .HasMaxLength(100);
-
-                entity.Property(k => k.ad)
-                      .IsRequired()
-                      .HasMaxLength(50);
-
-                entity.Property(k => k.soyad)
-                      .IsRequired()
-                      .HasMaxLength(50);
-
-                entity.Property(k => k.telefon)
-                      .IsRequired()
-                      .HasMaxLength(20);
-
+                entity.Property(k => k.email).IsRequired().HasMaxLength(100);
+                entity.Property(k => k.ad).IsRequired().HasMaxLength(50);
+                entity.Property(k => k.soyad).IsRequired().HasMaxLength(50);
+                entity.Property(k => k.telefon).IsRequired().HasMaxLength(20);
                 entity.Property(k => k.kayit_tarihi)
                       .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+                entity.Property(k => k.cinsiyet).HasMaxLength(10);
 
-                entity.Property(k => k.cinsiyet)
-                      .HasMaxLength(10);
+                // Enum mapping
+                entity.Property(k => k.rol).HasColumnType("rol_tipi");
 
-                // Enum -> PostgreSQL enum
-                entity.Property(k => k.rol)
-                      .HasColumnType("rol_tipi");
-
-                // 🔹 One-to-One: Kullanici - AntrenorBilgi
+                // 🔹 One-to-One: Kullanici -> AntrenorBilgi
                 entity.HasOne(k => k.antrenorbilgi)
                       .WithOne(a => a.kullanici)
                       .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
                       .HasConstraintName("FK_antrenorbilgi_kullanici");
             });
 
-            // 🔹 AntrenorBilgi
+            // 🔹 AntrenorBilgi tablosu
             modelBuilder.Entity<AntrenorBilgi>().ToTable("antrenorbilgi");
 
-            // 🔹 Randevular
+            // 🔹 Randevular tablosu
             modelBuilder.Entity<Randevular>()
                 .HasOne(r => r.Antrenor)
                 .WithMany(k => k.randevular)

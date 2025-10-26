@@ -1,11 +1,16 @@
-using ChatbotBackend.Services;
 using FitnessApp.Data;
+using FitnessApp.Services;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// 🔹 Firebase konfigürasyonu (appsettings.json içinden okunur)
+builder.Services.Configure<FirebaseSettings>(builder.Configuration.GetSection("Firebase"));
+builder.Services.AddSingleton<FirebaseService>();
+
+// 🔹 Controller ve JSON ayarları
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -13,10 +18,13 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
+// 🔹 Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddSingleton<FirebaseService>();
+
+// 🔹 PostgreSQL bağlantısı
 var connectionString = builder.Configuration.GetConnectionString("PostgreSql");
+
 builder.Services.AddDbContext<FitnessDbContext>(options =>
     options.UseNpgsql(connectionString, o =>
     {
@@ -29,9 +37,10 @@ builder.Services.AddDbContext<FitnessDbContext>(options =>
     })
 );
 
-
+// 🔹 Uygulama oluşturuluyor
 var app = builder.Build();
 
+// 🔹 Development ortamında Swagger aç
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -39,5 +48,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthorization();
 app.MapControllers();
 app.Run();
+
+
+// 🔹 Firebase ayarlarını temsil eden sınıf (alt kısımda tanımlanabilir veya ayrı dosyada tutulabilir)
+public class FirebaseSettings
+{
+    public string ProjectId { get; set; } = string.Empty;
+}

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
+using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Dto
 {
@@ -9,6 +10,7 @@ public class KullaniciDto
     public string Ad { get; set; } = null!;
     public string Soyad { get; set; } = null!;
     public string Email { get; set; } = null!;
+    public cinsiyet_enum Cinsiyet { get; set; }
     public string Telefon { get; set; } = null!;
     [DefaultValue("antrenor")]
     public string Rol { get; set; } = "antrenor";

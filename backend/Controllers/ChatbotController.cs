@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using ChatbotBackend.Services;
-using System.Threading.Tasks;
+using FitnessApp.Services;
 
-namespace ChatbotBackend.Controllers
+namespace FitnessApp.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]

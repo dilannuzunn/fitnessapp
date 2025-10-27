@@ -1,23 +1,49 @@
 import React from "react";
-import { View, TouchableOpacity, ScrollView } from "react-native";
+import { View, TouchableOpacity, ScrollView, Image } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
-import { LinearGradient } from "expo-linear-gradient";
+import { useUserProfile } from "@/context/UserProfileContext";
+import { router } from "expo-router";
 
 export default function MemberScreen() {
+  const { profile } = useUserProfile();
+
   const menuItems = [
-    { title: "Abonelik\nDetayları", icon: "card-outline" },
-    { title: "Spor\nProgramım", icon: "fitness-outline" },
-    { title: "Randevular", icon: "calendar-outline" },
-    { title: "Grup Dersleri", icon: "people-outline" },
-    { title: "Aktivite Takibi", icon: "analytics-outline" },
-    { title: "MyQR", icon: "qr-code-outline" },
+    { title: "Abonelik\nDetayları", icon: "card-outline", path: null },
+    {
+      title: "Spor\nProgramım",
+      icon: "fitness-outline",
+      path: "../member/sporProgramim",
+    },
+    { title: "Randevular", icon: "calendar-outline", path: null },
+    { title: "Grup Dersleri", icon: "people-outline", path: null },
+    { title: "Aktivite Takibi", icon: "analytics-outline", path: null },
+    { title: "MyQR", icon: "qr-code-outline", path: null },
   ];
 
-  const handleTabPress = (tab: string) => {
-    console.log("Tab pressed:", tab);
+  const handleMenuPress = (item: any) => {
+    console.log("Menu pressed:", item.title);
+    console.log("Path:", item.path);
+    if (item.path) {
+      try {
+        console.log("Attempting to navigate to:", item.path);
+        // Farklı navigation yöntemleri deneyelim
+        router.navigate(item.path);
+        // Alternatif: router.replace(item.path);
+      } catch (error) {
+        console.error("Navigation error:", error);
+        // Fallback olarak basit path deneyelim
+        try {
+          router.push("../member/sporProgramim");
+        } catch (fallbackError) {
+          console.error("Fallback navigation error:", fallbackError);
+        }
+      }
+    } else {
+      console.log("No path defined for this menu item");
+    }
   };
 
   return (
@@ -30,42 +56,46 @@ export default function MemberScreen() {
           <View className="bg-[#3A3D4A] rounded-2xl p-6 flex-row items-center">
             {/* Avatar */}
             <View className="w-16 h-16 rounded-full mr-4 overflow-hidden">
-              <LinearGradient
-                colors={["#FB923C", "#EF4444"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                className="flex-1 items-center justify-center"
-              >
-                <Text className="text-white text-lg font-bold">MR</Text>
-              </LinearGradient>
+              <Image
+                source={
+                  profile.gender &&
+                  (profile.gender.toLowerCase() === "kadın" ||
+                    profile.gender.toLowerCase() === "woman")
+                    ? require("@/assets/images/woman.png")
+                    : require("@/assets/images/man.png")
+                }
+                className="w-16 h-16 rounded-full"
+                resizeMode="cover"
+              />
             </View>
 
             {/* Kullanıcı Bilgileri */}
             <View className="flex-1">
               <Text className="text-white text-lg font-semibold mb-1">
-                Masi Ramezanzade
+                {profile.name}
               </Text>
               <Text className="text-gray-400 text-sm">Üyelik Paket Adı</Text>
             </View>
-
-            {/* Düzenle Butonu */}
-            <TouchableOpacity className="bg-[#6366F1] px-6 py-2 rounded-full">
-              <Text className="text-white text-sm font-medium">Düzenle</Text>
-            </TouchableOpacity>
           </View>
 
           {/* İstatistikler */}
           <View className="flex-row mt-6 space-x-4">
             <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">180cm</Text>
+              <Text className="text-white text-2xl font-bold">
+                {profile.height ? `${profile.height}cm` : "180cm"}
+              </Text>
               <Text className="text-gray-400 text-sm">Boy</Text>
             </View>
             <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">65kg</Text>
+              <Text className="text-white text-2xl font-bold">
+                {profile.weight ? `${profile.weight}kg` : "65kg"}
+              </Text>
               <Text className="text-gray-400 text-sm">Kilo</Text>
             </View>
             <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">22yo</Text>
+              <Text className="text-white text-2xl font-bold">
+                {profile.age ? `${profile.age}yo` : "22yo"}
+              </Text>
               <Text className="text-gray-400 text-sm">Yaş</Text>
             </View>
           </View>
@@ -79,7 +109,7 @@ export default function MemberScreen() {
                 key={index}
                 title={item.title}
                 icon={item.icon}
-                onPress={() => console.log("Menu pressed:", item.title)}
+                onPress={() => handleMenuPress(item)}
               />
             ))}
           </View>

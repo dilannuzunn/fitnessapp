@@ -5,9 +5,11 @@ import { TextInput } from "@/components/TextInput";
 import PageHeader from "@/components/PageHeader";
 import GradientButton from "@/components/GradientButton";
 import { router, useLocalSearchParams } from "expo-router";
+import { useUserProfile } from "@/context/UserProfileContext";
 
 export default function CompleteProfileScreen() {
-  const { role } = useLocalSearchParams<{ role: string }>();
+  const { role, phone } = useLocalSearchParams<{ role: string; phone?: string }>();
+  const { updateProfile } = useUserProfile();
   const [gender, setGender] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [weight, setWeight] = useState("");
@@ -38,8 +40,19 @@ export default function CompleteProfileScreen() {
       Alert.alert("Hata", "Lütfen tüm alanları doldurun");
       return;
     }
+    
+    // Profil bilgilerini context'e kaydet
+    updateProfile({
+      gender,
+      birthDate,
+      weight,
+      height,
+      phone: phone,
+    });
+    
     // Profil tamamlama işlemi
     console.log("Profile completed:", { gender, birthDate, weight, height });
+    
     // Rol'e göre yönlendirme
     if (role === "trainer") {
       router.push("/(main)/(tabs)/trainer");

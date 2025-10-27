@@ -1,22 +1,9 @@
 import React from "react";
-import { View, TouchableOpacity } from "react-native";
+import { View, TouchableOpacity, Image } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
-
-interface Member {
-  id: number;
-  name: string;
-  phone: string;
-  package: string;
-  status: string;
-  remainingDays: number;
-  totalVisits: number;
-  email?: string;
-  birthDate?: string;
-  gender?: string;
-  emergencyContact?: string;
-  notes?: string;
-}
+import { LinearGradient } from "expo-linear-gradient";
+import { type Member } from "@/context/MemberStorageContext";
 
 interface MemberCardProps {
   member: Member;
@@ -27,10 +14,18 @@ export default function MemberCard({ member, onEdit }: MemberCardProps) {
   return (
     <View className="bg-[#3A4857] rounded-2xl p-4 mb-3 flex-row items-center">
       {/* Profile Circle */}
-      <View className="w-12 h-12 bg-[#21BBD5] rounded-full items-center justify-center mr-4">
-        <Text className="text-white font-bold text-lg">
-          {member.name.charAt(0)}
-        </Text>
+      <View className="w-12 h-12 rounded-full mr-4 overflow-hidden">
+        <Image
+          source={
+            member.gender === "Kadın" || member.gender === "kadın"
+              ? require("@/assets/images/woman.png")
+              : member.gender === "Erkek" || member.gender === "erkek"
+              ? require("@/assets/images/man.png")
+              : require("@/assets/images/man.png") // Varsayılan
+          }
+          className="w-12 h-12 rounded-full"
+          resizeMode="cover"
+        />
       </View>
 
       {/* Member Info */}

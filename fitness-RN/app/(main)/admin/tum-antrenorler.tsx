@@ -11,86 +11,18 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import EditTrainerModal from "@/components/EditTrainerModal";
 import TrainerCard from "@/components/TrainerCard";
 import { Ionicons } from "@expo/vector-icons";
-
-interface Trainer {
-  id: number;
-  name: string;
-  specialty: string;
-  students: number;
-  experience: string;
-  status: string;
-  phone?: string;
-  email?: string;
-  certification?: string;
-  hourlyRate?: string;
-  availability?: string[];
-  bio?: string;
-}
+import {
+  useTrainerStorage,
+  type Trainer,
+} from "@/context/TrainerStorageContext";
 
 export default function TumAntrenorlerScreen() {
   const [searchText, setSearchText] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("Tümü");
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingTrainer, setEditingTrainer] = useState<Trainer | null>(null);
-
-  const trainers: Trainer[] = [
-    {
-      id: 1,
-      name: "Ayşe Demir",
-      specialty: "Pilates & Mobility",
-      students: 24,
-      experience: "5 yıl",
-      status: "Aktif",
-    },
-    {
-      id: 2,
-      name: "Mehmet Kaya",
-      specialty: "Kuvvet & Kondisyon",
-      students: 18,
-      experience: "8 yıl",
-      status: "Aktif",
-    },
-    {
-      id: 3,
-      name: "Dilan Yıldız",
-      specialty: "Zumba & Cardio",
-      students: 31,
-      experience: "3 yıl",
-      status: "Aktif",
-    },
-    {
-      id: 4,
-      name: "Emre Özkan",
-      specialty: "Yoga & Fitness",
-      students: 27,
-      experience: "6 yıl",
-      status: "İzinli",
-    },
-    {
-      id: 5,
-      name: "Selin Çelik",
-      specialty: "Boxing & Fitness",
-      students: 12,
-      experience: "2 yıl", // Yeni antrenör
-      status: "Aktif",
-    },
-    {
-      id: 6,
-      name: "Burak Demir",
-      specialty: "Crossfit",
-      students: 22,
-      experience: "4 yıl",
-      status: "İzinli",
-    },
-    {
-      id: 7,
-      name: "Elif Koç",
-      specialty: "Yoga & Pilates",
-      students: 15,
-      experience: "1 yıl", // Yeni antrenör
-      status: "Aktif",
-    },
-  ];
+  const { trainers, addTrainer, updateTrainer, deleteTrainer } =
+    useTrainerStorage();
 
   const handleEditTrainer = useCallback((trainer: Trainer) => {
     setEditingTrainer(trainer);
@@ -107,17 +39,33 @@ export default function TumAntrenorlerScreen() {
     setEditingTrainer(null);
   }, []);
 
-  const handleSaveTrainer = useCallback((trainerData: any) => {
-    // Burada API'ye kaydetme işlemi yapılacak
-    console.log("Trainer saved:", trainerData);
-    // Antrenörler listesini güncelle
-  }, []);
+  const handleSaveTrainer = useCallback(
+    (trainerData: any) => {
+      console.log("Trainer saved:", trainerData);
 
-  const handleDeleteTrainer = useCallback((trainerId: number) => {
-    // Burada API'den silme işlemi yapılacak
-    console.log("Trainer deleted:", trainerId);
-    // Antrenörler listesini güncelle
-  }, []);
+      if (trainerData.id) {
+        // Mevcut antrenörü güncelle
+        updateTrainer(trainerData.id, trainerData);
+      } else {
+        // Yeni antrenör ekle
+        addTrainer(trainerData);
+      }
+
+      // Modal'ı kapat
+      handleCloseModal();
+    },
+    [addTrainer, updateTrainer, handleCloseModal]
+  );
+
+  const handleDeleteTrainer = useCallback(
+    (trainerId: number) => {
+      console.log("Trainer deleted:", trainerId);
+      deleteTrainer(trainerId);
+      // Modal'ı kapat
+      handleCloseModal();
+    },
+    [deleteTrainer, handleCloseModal]
+  );
 
   // Filtrelenmiş antrenörler listesi
   const filteredTrainers = trainers.filter((trainer) => {

@@ -4,11 +4,15 @@ import { Text } from "@/components/Text";
 import { TextInput } from "@/components/TextInput";
 import GradientButton from "@/components/GradientButton";
 import { router } from "expo-router";
+import { useMemberStorage } from "@/context/MemberStorageContext";
+import { useUserProfile } from "@/context/UserProfileContext";
 
 export default function OTPScreen() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [showOTP, setShowOTP] = useState(false);
+  const { getMemberByPhone } = useMemberStorage();
+  const { setProfileFromMember } = useUserProfile();
 
   const handleSendOTP = () => {
     if (phoneNumber.length < 10) {
@@ -22,7 +26,6 @@ export default function OTPScreen() {
     if (otpCode.length !== 4) {
       Alert.alert("Hata", "4 haneli doğrulama kodunu girin");
       return;
-      ("0555 555 55 55");
     }
 
     // OTP koduna göre yönlendirme
@@ -34,7 +37,17 @@ export default function OTPScreen() {
         router.push("/(main)/(tabs)/admin");
         break;
       case "3333":
-        router.push("/(auth)/completeProfile?role=member");
+        // Telefon numarasına göre üye kontrolü
+        const existingMember = getMemberByPhone(phoneNumber);
+        
+        if (existingMember) {
+          // Kayıtlı üye bulundu, profil bilgilerini aktar
+          setProfileFromMember(existingMember);
+          router.push("/(main)/(tabs)/member");
+        } else {
+          // Yeni üye, profil tamamlama sayfasına git
+          router.push(`/(auth)/completeProfile?role=member&phone=${encodeURIComponent(phoneNumber)}`);
+        }
         break;
       default:
         Alert.alert("Hata", "Geçersiz doğrulama kodu");

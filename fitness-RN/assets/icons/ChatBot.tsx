@@ -37,6 +37,7 @@ export const ChatBot = () => {
           <Stop offset="1" stopColor="#1DACD3"/>
         </RadialGradient>
         <LinearGradient id="paint3_linear_199_3263" x1="19.125" y1="36" x2="14.8229" y2="35.722" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor="#17B9FF"/>
           <Stop offset="1" stopColor="white"/>
         </LinearGradient>
         <ClipPath id="clip0_199_3263">

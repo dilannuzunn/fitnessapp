@@ -37,6 +37,7 @@ public class AntrenorController : ControllerBase
                 Email = k.email,
                 Telefon = k.telefon,
                 Rol = k.rol.ToString(),
+                Cinsiyet = k.cinsiyet,
                 DogumTarihi = k.dogum_tarihi,
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
                 {
@@ -91,6 +92,7 @@ public class AntrenorController : ControllerBase
             email = dto.Email,
             telefon = dto.Telefon,
             rol = rol_tipi.antrenor,
+            cinsiyet = dto.Cinsiyet,
             dogum_tarihi = dto.DogumTarihi?.ToUniversalTime(),
             kayit_tarihi = DateTime.UtcNow
         };

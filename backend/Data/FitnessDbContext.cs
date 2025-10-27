@@ -16,6 +16,9 @@ public class FitnessDbContext : DbContext
 
     public DbSet<Salon> Salonlar { get; set; }
     public DbSet<Paket> Paketler { get; set; }
+    public DbSet<SalonGirisCikis> SalonGirisCikislar { get; set; } = null!;
+    public DbSet<Abonelik> Abonelikler { get; set; } = null!;
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -67,7 +70,28 @@ public class FitnessDbContext : DbContext
         // 🔹 Kolon ayarları (örnek: decimal türü için precision)
         modelBuilder.Entity<Paket>()
             .Property(p => p.fiyat)
-            .HasPrecision(10, 2); // 10 toplam hane, 2 ondalık (örnek: 99999999.99)
+            .HasPrecision(10, 2);
+        // 🔹 SalonGirisCikis tablosu
+        modelBuilder.Entity<SalonGirisCikis>()
+                .ToTable("salongiriscikis")
+                .HasKey(x => x.GirisId);
+
+        // 🔹 Abonelik tablosu
+        modelBuilder.Entity<Abonelik>()
+                .ToTable("abonelikler")
+                .HasKey(x => x.AbonelikId);
+
+        modelBuilder.Entity<Abonelik>()
+            .HasOne(a => a.Kullanici)
+            .WithMany()
+            .HasForeignKey(a => a.KullaniciId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Abonelik>()
+            .HasOne(a => a.Paket)
+            .WithMany()
+            .HasForeignKey(a => a.PaketId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
     

@@ -4,9 +4,9 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using ChatbotBackend.Models;
+using FitnessApp.Models;
 
-namespace ChatbotBackend.Services
+namespace FitnessApp.Services
 {
     public class FirebaseService
     {

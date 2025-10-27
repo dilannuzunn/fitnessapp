@@ -14,7 +14,7 @@ namespace FitnessApp.Models
 
         [Required]
         [Column("ad")]
-        public string ad { get; set; } = null!;  // null uyarısını bastırır
+        public string ad { get; set; } = null!; 
 
         [Required]
         [Column("adres")]
@@ -28,6 +28,25 @@ namespace FitnessApp.Models
         [Column("kapasite")]
         public int kapasite { get; set; }
 
+        [Required]
+        [Column("qr_token")]
+        public Guid Qr_kod { get; set; }
+
+        [Column("qr_kod")]
+        public string? qr_foto { get; set; }
+        
+        [Column("aciklama")]
+        public string? aciklama { get; set; }
+
+
+        [Column("web_sitesi")]
+        public string? web_sitesi { get; set; }
+
+        [Column("e_posta")]
+        public string? e_posta { get; set; }
+
+        // 🔗 İlişki
+        [JsonIgnore]
         public ICollection<Paket> paketler { get; set; } = new List<Paket>();
     }
 }

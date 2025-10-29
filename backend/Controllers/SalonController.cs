@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
 using FitnessApp.Models;
-using FitnessApp.DTO;
+using FitnessApp.Dto;
 
 namespace FitnessApp.Controllers
 {
@@ -59,7 +59,8 @@ namespace FitnessApp.Controllers
                 ad = salondto.ad,
                 adres = salondto.adres,
                 telefon = salondto.telefon,
-                kapasite = salondto.kapasite
+                kapasite = salondto.kapasite,
+                aktif_uye_sayisi = 0,
             };
 
             _context.Salonlar.Add(salon);

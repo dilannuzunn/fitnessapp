@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
 using static FitnessApp.Enums.Enums;
+using FitnessApp.Dto;
 
 namespace FitnessApp.Controllers
 {
@@ -31,8 +32,8 @@ namespace FitnessApp.Controllers
                     AntrenorSoyad = r.Antrenor.soyad,
                     r.baslangic_zamani,
                     r.bitis_zamani,
-                    Tur = r.tur.ToString(),    // Enum -> string
-                    Durum = r.durum.ToString() // Enum -> string
+                    Tur = r.tur,    
+                    Durum = r.durum
                 })
                 .ToListAsync();
 
@@ -58,8 +59,8 @@ namespace FitnessApp.Controllers
                     AntrenorSoyad = r.Antrenor.soyad,
                     r.baslangic_zamani,
                     r.bitis_zamani,
-                    Tur = r.tur.ToString(),
-                    Durum = r.durum.ToString()
+                    Tur = r.tur,
+                    Durum = r.durum
                 })
                 .ToListAsync();
 

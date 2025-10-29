@@ -25,12 +25,12 @@ public class Kullanici
     [Required, MaxLength(20)]
     public string telefon { get; set; } = null!;
     public rol_tipi rol { get; set; }
-
     public DateTime kayit_tarihi { get; set; } = DateTime.Now;
-
+    public Guid token { get; set; } = Guid.NewGuid();
     public string? myqr { get; set; }
     [Column("gelme_sayisi")]
     public int gelme_sayisi { get; set; }
     public AntrenorBilgi? antrenorbilgi { get; set; }
     public ICollection<Randevular> randevular { get; set; }
+
 }

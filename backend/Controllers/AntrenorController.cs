@@ -1,9 +1,7 @@
 using FitnessApp.Data;
 using FitnessApp.Dto;
+using FitnessApp.Helpers;
 using FitnessApp.Models;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using static FitnessApp.Enums.Enums;
 
 [ApiController]
@@ -11,32 +9,30 @@ using static FitnessApp.Enums.Enums;
 public class AntrenorController : ControllerBase
 {
     private readonly FitnessDbContext _context;
-
-    public AntrenorController(FitnessDbContext context)
+    private readonly AuthHelper _authHelper;
+    public AntrenorController(FitnessDbContext context, AuthHelper authHelper)
     {
         _context = context;
+        _authHelper = authHelper;
     }
 
     // GET: Tüm antrenörler
     [HttpGet]
-    public async Task<ActionResult<List<KullaniciDto>>> GetAllAntrenorler()
+    public async Task<ActionResult<List<AntrenorDto>>> GetAllAntrenorler()
     {
         var query = _context.kullanici
             .Include(k => k.antrenorbilgi)
-            .Where(k => k.rol.ToString() == rol_tipi.antrenor.ToString());
-
-        // Debug: PostgreSQL'e gönderilen SQL'i gör
-        Console.WriteLine(query.ToQueryString());
+            .Where(k => k.rol == rol_tipi.antrenor);
 
         var antrenorler = await query
-            .Select(k => new KullaniciDto
+            .Select(k => new AntrenorDto
             {
                 Id = k.kullanici_id,
                 Ad = k.ad,
                 Soyad = k.soyad,
                 Email = k.email,
                 Telefon = k.telefon,
-                Rol = k.rol.ToString(),
+                Rol = k.rol,
                 Cinsiyet = k.cinsiyet,
                 DogumTarihi = k.dogum_tarihi,
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
@@ -52,19 +48,19 @@ public class AntrenorController : ControllerBase
 
     // GET: ID ile detay
     [HttpGet("{id}")]
-    public async Task<ActionResult<KullaniciDto>> GetAntrenorById(int id)
+    public async Task<ActionResult<AntrenorDto>> GetAntrenorById(int id)
     {
         var k = await _context.kullanici
             .Include(k => k.antrenorbilgi)
-            .Where(k => k.kullanici_id == id && k.rol.ToString() == rol_tipi.antrenor.ToString())
-            .Select(k => new KullaniciDto
+            .Where(k => k.kullanici_id == id && k.rol== rol_tipi.antrenor)
+            .Select(k => new AntrenorDto
             {
                 Id = k.kullanici_id,
                 Ad = k.ad,
                 Soyad = k.soyad,
                 Email = k.email,
                 Telefon = k.telefon,
-                Rol = k.rol.ToString(),
+                Rol = k.rol,
                 DogumTarihi = k.dogum_tarihi,
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
                 {
@@ -81,10 +77,19 @@ public class AntrenorController : ControllerBase
 
     // POST: Yeni antrenör
     [HttpPost]
-    public async Task<ActionResult> CreateKullanici(KullaniciDto dto)
+    public async Task<ActionResult> CreateKullanici(
+        [FromBody] AntrenorDto dto,
+        [FromHeader(Name = "Authorization")] string token) // Header’dan token al
     {
-        var rolString = string.IsNullOrEmpty(dto.Rol) ? "antrenor" : dto.Rol;
+        // Token GUID formatında mı kontrol et
+        if (!Guid.TryParse(token, out Guid tokenGuid))
+            return BadRequest("Token formatı geçersiz.");
 
+        // Admin kontrolü
+        if (!await _authHelper.IsAdminAsync(tokenGuid))
+            return Unauthorized("Bu işlemi yapmaya yetkiniz yok.");
+
+        // Kullanıcı oluştur
         var kullanici = new Kullanici
         {
             ad = dto.Ad,
@@ -94,9 +99,9 @@ public class AntrenorController : ControllerBase
             rol = rol_tipi.antrenor,
             cinsiyet = dto.Cinsiyet,
             dogum_tarihi = dto.DogumTarihi?.ToUniversalTime(),
-            kayit_tarihi = DateTime.UtcNow
+            kayit_tarihi = DateTime.UtcNow,
+            token = Guid.NewGuid(), 
         };
-
 
         _context.kullanici.Add(kullanici);
         await _context.SaveChangesAsync();
@@ -116,8 +121,10 @@ public class AntrenorController : ControllerBase
             await _context.SaveChangesAsync();
         }
 
-        return Ok(new { kullanici.kullanici_id });
+        return Ok(new { kullanici.kullanici_id, kullanici.myqr });
     }
+
+
 
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteAntrenor(int id)
@@ -145,7 +152,7 @@ public class AntrenorController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult> UpdateAntrenor(int id, KullaniciDto dto)
+    public async Task<ActionResult> UpdateAntrenor(int id, AntrenorDto dto)
     {
         var kullanici = await _context.kullanici
             .Include(k => k.antrenorbilgi)
@@ -188,9 +195,6 @@ public class AntrenorController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(new { message = "Antrenör bilgileri başarıyla güncellendi." });
     }
-
-
-
 }
     
     

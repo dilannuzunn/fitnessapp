@@ -1,20 +1,24 @@
+using System.ComponentModel;
+using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Dto
 {
-public class AntrenorCreateDto
+public class AntrenorDto
     {
+    [JsonIgnore]
+    public int Id { get; set; }
     public string Ad { get; set; } = null!;
     public string Soyad { get; set; } = null!;
     public string Email { get; set; } = null!;
+    public cinsiyet_enum Cinsiyet { get; set; }
     public string Telefon { get; set; } = null!;
-    public rol_tipi Rol { get; set; } = rol_tipi.antrenor;
+    public rol_tipi Rol { get; set; }
     public DateTime? DogumTarihi { get; set; }
-    public DateTime? KayitTarihi { get; set; }
-    public AntrenorBilgiCreateDto AntrenorBilgi { get; set; } = new AntrenorBilgiCreateDto();
+    public int? GelmeSayisi { get; set; }
+    public AntrenorBilgiDto? AntrenorBilgi { get; set; }
 }
-
-public class AntrenorBilgiCreateDto
+public class AntrenorBilgiDto
 {
     public string? Uzmanlik { get; set; }
     public decimal? SaatlikUcret { get; set; }

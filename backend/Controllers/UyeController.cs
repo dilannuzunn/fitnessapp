@@ -29,10 +29,10 @@ namespace FitnessApp.Controllers
                     Soyad = k.soyad,
                     Email = k.email,
                     Telefon = k.telefon,
-                    Rol = "uye",
+                    Rol = rol_tipi.uye,
                     DogumTarihi = k.dogum_tarihi,
                     Cinsiyet = k.cinsiyet,
-                    GelmeSayisi = k.gelme_sayisi
+                    GelmeSayisi= k.gelme_sayisi
                 })
                 .ToListAsync();
 
@@ -52,7 +52,7 @@ namespace FitnessApp.Controllers
                     Soyad = k.soyad,
                     Email = k.email,
                     Telefon = k.telefon,
-                    Rol = "uye",
+                    Rol = rol_tipi.uye,
                     DogumTarihi = k.dogum_tarihi,
                     Cinsiyet = k.cinsiyet,
                     GelmeSayisi = k.gelme_sayisi

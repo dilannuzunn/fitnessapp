@@ -18,6 +18,7 @@ public class FitnessDbContext : DbContext
     public DbSet<Paket> Paketler { get; set; }
     public DbSet<SalonGirisCikis> SalonGirisCikislar { get; set; } = null!;
     public DbSet<Abonelik> Abonelikler { get; set; } = null!;
+    public DbSet<KuponLimit> KuponLimit { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -92,6 +93,10 @@ public class FitnessDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.PaketId)
             .OnDelete(DeleteBehavior.Cascade);
+        
+        modelBuilder.Entity<KuponLimit>()
+            .ToTable("kupon_gelme_limiti")
+            .HasKey(k => k.kupon_id);
     }
 }
     

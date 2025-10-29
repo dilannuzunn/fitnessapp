@@ -29,7 +29,11 @@ namespace FitnessApp.Models
         public int kapasite { get; set; }
 
         [Required]
-        [Column("qr_token")]
+        [Column("aktif_uye_sayisi")]
+        public int aktif_uye_sayisi { get; set; }
+
+        [Required]
+        [Column("token")]
         public Guid Qr_kod { get; set; }
 
         [Column("qr_kod")]

@@ -17,5 +17,5 @@ public class Randevular
     public randevu_durum_enum durum { get; set; }
 
     public DateTime olusturma_tarihi { get; set; }
-    public Kullanici Antrenor { get; set; }
+    public Kullanici? Antrenor { get; set; }
 }

@@ -1,4 +1,5 @@
 using FitnessApp.Data;
+using FitnessApp.Helpers;
 using FitnessApp.Services;
 using Hangfire;
 using Hangfire.PostgreSql;
@@ -15,9 +16,35 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-// 🔹 Swagger
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "Fitness API", Version = "v1" });
+
+    c.AddSecurityDefinition("ApiToken", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
+        Description = "Admin tokeninizi buraya girin (GUID formatında)"
+    });
+
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        {
+            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                {
+                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                    Id = "ApiToken"
+                }
+            },
+            new string[] {}
+        }
+    });
+});
+
 
 // 🔹 Firebase ve EF Core
 builder.Services.AddSingleton<FirebaseService>();
@@ -36,7 +63,7 @@ builder.Services.AddDbContext<FitnessDbContext>(options =>
     })
 );
 
-// 🔹 Scoped servisler (QrService)
+builder.Services.AddScoped<AuthHelper>();
 builder.Services.AddScoped<QrService>();
 
 // 🔹 Hangfire
@@ -53,16 +80,17 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHangfireDashboard(); // Hangfire paneli
 app.UseHttpsRedirection();
+
+
+app.UseHangfireDashboard();
 app.MapControllers();
 
 // 🔹 Günlük otomatik QR yenileme
 RecurringJob.AddOrUpdate<QrService>(
-    "refresh-qr-every-5-min",
+    "refresh-qr-every-2-min",
     service => service.RefreshAllQrAsync(),
-    "*/2 * * * *" // 🔹 her 5 dakikada bir
+    "*/10 * * * *"
 );
-
 
 app.Run();

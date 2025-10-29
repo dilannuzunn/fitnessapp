@@ -1,0 +1,197 @@
+import React from "react";
+import { View, ScrollView, TouchableOpacity, Image } from "react-native";
+import { Text } from "@/components/Text";
+import PageHeader from "@/components/PageHeader";
+import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
+import { Ionicons } from "@expo/vector-icons";
+import { useUserProfile } from "@/context/UserProfileContext";
+
+export default function UyeProfiliScreen() {
+  const { profile } = useUserProfile();
+
+  console.log("Üye Profili Screen - Profile gender:", profile.gender);
+  console.log("Üye Profili Screen - Full profile:", profile);
+
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((word) => word.charAt(0))
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return "Belirtilmemiş";
+    const [day, month, year] = dateString.split("/");
+    return `${day}.${month}.${year}`;
+  };
+
+  return (
+    <View className="flex-1 bg-[#2A2C38]">
+      <PageHeader title="Profil" showBackButton={true} showMenuButton={false} />
+
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        {/* Profile Header */}
+        <View className="items-center py-8 px-6">
+          {/* Avatar */}
+          <View className="w-20 h-20 rounded-full mb-4 overflow-hidden">
+            <Image
+              source={
+                profile.gender &&
+                (profile.gender.toLowerCase() === "kadın" ||
+                  profile.gender.toLowerCase() === "woman")
+                  ? require("@/assets/images/woman.png")
+                  : require("@/assets/images/man.png")
+              }
+              className="w-20 h-20 rounded-full"
+              resizeMode="cover"
+            />
+          </View>
+
+          {/* Name and Package */}
+          <Text className="text-white text-xl font-bold mb-1">
+            {profile.name}
+          </Text>
+          <Text className="text-[#21BBD5] text-sm mb-1">Premium Paket</Text>
+          <Text className="text-gray-400 text-xs">
+            Kalan 30 gün • Bitiş 12.10.2025
+          </Text>
+
+          {/* Edit Button */}
+          <TouchableOpacity className="bg-[#21BBD5] px-6 py-2 rounded-full mt-4">
+            <Text className="text-white text-sm font-medium">Düzenle</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Stats */}
+        <View className="flex-row px-6 mb-8">
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
+              {profile.height ? `${profile.height}cm` : ""}
+            </Text>
+            <Text className="text-gray-400 text-sm">Boy</Text>
+          </View>
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
+              {profile.weight ? `${profile.weight}kg` : ""}
+            </Text>
+            <Text className="text-gray-400 text-sm">Kilo</Text>
+          </View>
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
+              {profile.age ? `${profile.age}yo` : ""}
+            </Text>
+            <Text className="text-gray-400 text-sm">Yaş</Text>
+          </View>
+        </View>
+
+        {/* Profile Details */}
+        <View className="px-6 space-y-4">
+          {/* Ad Soyad */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="person" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Ad Soyad
+              </Text>
+              <Text className="text-white text-base">{profile.name}</Text>
+            </View>
+          </View>
+
+          {/* E-posta */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="mail" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                E-posta
+              </Text>
+              <Text className="text-white text-base">
+                {profile.email || ""}
+              </Text>
+            </View>
+          </View>
+
+          {/* Cinsiyet */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="male-female" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Cinsiyet
+              </Text>
+              <Text className="text-white text-base">
+                {profile.gender &&
+                (profile.gender.toLowerCase() === "kadın" ||
+                  profile.gender.toLowerCase() === "woman")
+                  ? "Kadın"
+                  : profile.gender &&
+                    (profile.gender.toLowerCase() === "erkek" ||
+                      profile.gender.toLowerCase() === "man")
+                  ? "Erkek"
+                  : profile.gender || "Belirtilmemiş"}
+              </Text>
+            </View>
+          </View>
+
+          {/* Doğum tarihi */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="calendar" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Doğum tarihi
+              </Text>
+              <Text className="text-white text-base">
+                {formatDate(profile.birthDate) || "19.08.1999"}
+              </Text>
+            </View>
+          </View>
+
+          {/* Telefon numarası */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="call" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Telefon numarası
+              </Text>
+              <Text className="text-white text-base">
+                {profile.phone || "0507 302 16 01"}
+              </Text>
+            </View>
+          </View>
+
+          {/* Bildirimler açık/kapalı */}
+          <View className="flex-row items-center justify-between py-3">
+            <View className="flex-row items-center flex-1">
+              <Ionicons name="notifications" size={20} color="#21BBD5" />
+              <View className="ml-4">
+                <Text className="text-[#21BBD5] text-sm font-medium">
+                  Bildirimler aç/kapat
+                </Text>
+              </View>
+            </View>
+            <View className="w-12 h-6 bg-[#21BBD5] rounded-full p-1">
+              <View className="w-4 h-4 bg-white rounded-full ml-auto" />
+            </View>
+          </View>
+        </View>
+
+        {/* Bottom Actions */}
+        <View className="px-6 py-8 space-y-4">
+          <TouchableOpacity className="flex-row items-center py-3">
+            <Ionicons name="shield-checkmark" size={20} color="#21BBD5" />
+            <Text className="text-[#21BBD5] text-base ml-4">
+              Privacy Policy
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity className="flex-row items-center py-3">
+            <Ionicons name="settings" size={20} color="#21BBD5" />
+            <Text className="text-[#21BBD5] text-base ml-4">Ayarlar</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+
+      <RoleBasedBottomNav role="member" activeTab="profile" />
+    </View>
+  );
+}

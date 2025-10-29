@@ -107,13 +107,13 @@ export default function RoleBasedBottomNav({
             id: "activity",
             icon: "analytics-outline",
             activeIcon: "analytics",
-            path: "/(main)/shared/aktivite-takibi",
+            path: "/(main)/member/antrenmanHareketleri",
           },
           {
             id: "profile",
             icon: "person-outline",
             activeIcon: "person",
-            path: "/(main)/shared/profil",
+            path: "/(main)/member/uyeProfili",
           },
         ];
 

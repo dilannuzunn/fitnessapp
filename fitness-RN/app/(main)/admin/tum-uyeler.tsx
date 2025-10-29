@@ -11,92 +11,13 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import EditMemberModal from "@/components/EditMemberModal";
 import MemberCard from "@/components/MemberCard";
 import { Ionicons } from "@expo/vector-icons";
-
-interface Member {
-  id: number;
-  name: string;
-  phone: string;
-  package: string;
-  status: string;
-  remainingDays: number;
-  totalVisits: number;
-  email?: string;
-  birthDate?: string;
-  gender?: string;
-  emergencyContact?: string;
-  notes?: string;
-}
+import { useMemberStorage, type Member } from "@/context/MemberStorageContext";
 
 export default function TumUyelerScreen() {
   const [searchText, setSearchText] = useState("");
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
-
-  const members: Member[] = [
-    {
-      id: 1,
-      name: "Dilara Kahraman",
-      phone: "0507 302 16 01",
-      package: "Fit Premium",
-      status: "Aktif",
-      remainingDays: 92,
-      totalVisits: 156,
-    },
-    {
-      id: 2,
-      name: "Mehmet Kaya",
-      phone: "0532 111 22 33",
-      package: "Standard",
-      status: "Aktif",
-      remainingDays: 47,
-      totalVisits: 89,
-    },
-    {
-      id: 3,
-      name: "Ayşe Demir",
-      phone: "0506 987 45 32",
-      package: "Öğrenci",
-      status: "Pasif",
-      remainingDays: 12,
-      totalVisits: 23,
-    },
-    {
-      id: 4,
-      name: "Can Yıldız",
-      phone: "0555 222 11 00",
-      package: "Fit Premium",
-      status: "Aktif",
-      remainingDays: 101,
-      totalVisits: 201,
-    },
-    {
-      id: 5,
-      name: "Selin Özkan",
-      phone: "0544 333 44 55",
-      package: "Standard",
-      status: "Aktif",
-      remainingDays: 25,
-      totalVisits: 8, // Yeni üye
-    },
-    {
-      id: 6,
-      name: "Ahmet Yılmaz",
-      phone: "0533 666 77 88",
-      package: "Öğrenci",
-      status: "Pasif",
-      remainingDays: 5,
-      totalVisits: 45,
-    },
-    {
-      id: 7,
-      name: "Zeynep Kara",
-      phone: "0505 999 11 22",
-      package: "Fit Premium",
-      status: "Aktif",
-      remainingDays: 78,
-      totalVisits: 3, // Yeni üye
-    },
-  ];
+  const { members, addMember, updateMember, deleteMember } = useMemberStorage();
 
   const handleEditMember = useCallback((member: Member) => {
     setEditingMember(member);
@@ -114,18 +35,26 @@ export default function TumUyelerScreen() {
   }, []);
 
   const handleSaveMember = useCallback((memberData: any) => {
-    // Burada API'ye kaydetme işlemi yapılacak
     console.log("Member saved:", memberData);
-    // Üyeler listesini güncelle
-    // setMembers(prev => memberData.id ? prev.map(m => m.id === memberData.id ? memberData : m) : [...prev, {...memberData, id: Date.now()}]);
-  }, []);
+    
+    if (memberData.id) {
+      // Mevcut üyeyi güncelle
+      updateMember(memberData.id, memberData);
+    } else {
+      // Yeni üye ekle
+      addMember(memberData);
+    }
+    
+    // Modal'ı kapat
+    handleCloseModal();
+  }, [addMember, updateMember, handleCloseModal]);
 
   const handleDeleteMember = useCallback((memberId: number) => {
-    // Burada API'den silme işlemi yapılacak
     console.log("Member deleted:", memberId);
-    // Üyeler listesini güncelle
-    // setMembers(prev => prev.filter(m => m.id !== memberId));
-  }, []);
+    deleteMember(memberId);
+    // Modal'ı kapat
+    handleCloseModal();
+  }, [deleteMember, handleCloseModal]);
 
   // Filtrelenmiş üyeler listesi - sadece arama ile filtrele
   const filteredMembers = members.filter((member) => {

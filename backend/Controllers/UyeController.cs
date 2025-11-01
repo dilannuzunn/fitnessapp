@@ -32,7 +32,6 @@ namespace FitnessApp.Controllers
                     Rol = rol_tipi.uye,
                     DogumTarihi = k.dogum_tarihi,
                     Cinsiyet = k.cinsiyet,
-                    GelmeSayisi= k.gelme_sayisi
                 })
                 .ToListAsync();
 
@@ -55,7 +54,6 @@ namespace FitnessApp.Controllers
                     Rol = rol_tipi.uye,
                     DogumTarihi = k.dogum_tarihi,
                     Cinsiyet = k.cinsiyet,
-                    GelmeSayisi = k.gelme_sayisi
                 })
                 .FirstOrDefaultAsync();
 

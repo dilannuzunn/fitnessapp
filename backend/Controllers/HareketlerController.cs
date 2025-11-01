@@ -1,8 +1,7 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
+using FitnessApp.Dto;
 
 [ApiController]
 [Route("api/[controller]")]

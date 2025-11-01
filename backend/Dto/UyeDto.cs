@@ -9,10 +9,9 @@ namespace FitnessApp.Dto
         public string Ad { get; set; } = null!;
         public string Soyad { get; set; } = null!;
         public string Email { get; set; } = null!;
-        public string Telefon { get; set; } = null!;
+        public string? Telefon { get; set; }
         public rol_tipi Rol { get; set; }
         public DateTime? DogumTarihi { get; set; }
         public cinsiyet_enum Cinsiyet { get; set; }
-        public int? GelmeSayisi { get; set; }
     }
 }

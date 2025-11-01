@@ -30,39 +30,39 @@ namespace FitnessApp.Controllers
             if (dto == null)
                 return BadRequest(new { message = "Geçersiz veri." });
 
-            var kupon = new KuponLimit
+            var kuponLimit = new KuponLimit
             {
-                limit_sayi = dto.gunSayisi
+                LimitGün = dto.GelmeSayisi,
+                EkSüre = dto.EkSure
             };
 
-            _context.Set<KuponLimit>().Add(kupon);
+            _context.Set<KuponLimit>().Add(kuponLimit);
             await _context.SaveChangesAsync();
-            return Ok(new { message = "Kupon limiti başarıyla oluşturuldu.", kuponId = kupon.kupon_id });
+            return Ok(new { message = "Kupon limiti başarıyla oluşturuldu.", kuponId = kuponLimit.LimitId });
         }
         // PUT
         [HttpPut("{id}")]
         public async Task<IActionResult> GuncelleKuponLimit(int id, [FromBody] KuponLimitDto dto,
         [FromHeader(Name ="Authorization")] string token)
         {
-            // Token GUID formatında mı kontrol et
             if (!Guid.TryParse(token, out Guid tokenGuid))
                 return BadRequest("Token formatı geçersiz.");
             
 
-            // Admin kontrolü
             if (!await _authHelper.IsAdminAsync(tokenGuid))
                 return Unauthorized("Bu işlemi yapmaya yetkiniz yok.");
             
-            var kupon = await _context.Set<KuponLimit>().FirstOrDefaultAsync(k => k.kupon_id == id);
+            var kupon = await _context.Set<KuponLimit>().FirstOrDefaultAsync(k => k.LimitId == id);
             if (kupon == null)
             {
                 return NotFound(new { message = "Kupon bulunamadı." });
             }
 
-            kupon.limit_sayi = dto.gunSayisi;
+            kupon.LimitGün = dto.GelmeSayisi;
+            kupon.EkSüre = dto.EkSure;
             await _context.SaveChangesAsync();
 
-            return Ok(new { message = "Kupon limiti başarıyla güncellendi.", yeniLimit = kupon.limit_sayi });
+            return Ok(new { message = "Kupon limiti başarıyla güncellendi.", yeniLimit = kupon.LimitGün });
         }
     }
 }

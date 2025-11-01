@@ -14,19 +14,16 @@ public class Kullanici
     public string email { get; set; } = null!;
 
     [Required, MaxLength(50)]
-    public string ad { get; set; } = null!;
+    public string ad { get; set; } 
 
     [Required, MaxLength(50)]
-    public string soyad { get; set; } = null!;
-
+    public string soyad { get; set; } 
     public cinsiyet_enum cinsiyet { get; set; }
     public DateTime? dogum_tarihi { get; set; }
-
-    [Required, MaxLength(20)]
-    public string telefon { get; set; } = null!;
+    public string? telefon { get; set; } 
     public rol_tipi rol { get; set; }
     public DateTime kayit_tarihi { get; set; } = DateTime.Now;
-    public Guid token { get; set; } = Guid.NewGuid();
+    public Guid token { get; set; } 
     public string? myqr { get; set; }
     [Column("gelme_sayisi")]
     public int gelme_sayisi { get; set; }

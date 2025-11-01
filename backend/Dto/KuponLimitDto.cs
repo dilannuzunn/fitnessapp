@@ -1,4 +1,5 @@
 public class KuponLimitDto
 {
-    public int gunSayisi { get; set; }
+    public int GelmeSayisi { get; set; }
+    public int EkSure { get; set; }
 }

@@ -175,3 +175,6 @@ C:/Masaüstü/fitnessapp/backend/obj/Debug/net9.0/ref/backend.dll
 /Users/taha/Documents/GitHub/Proje/backend/bin/Debug/net9.0/runtimes/win/lib/net6.0/Microsoft.Win32.SystemEvents.dll
 /Users/taha/Documents/GitHub/Proje/backend/bin/Debug/net9.0/runtimes/unix/lib/net6.0/System.Drawing.Common.dll
 /Users/taha/Documents/GitHub/Proje/backend/bin/Debug/net9.0/runtimes/win/lib/net6.0/System.Drawing.Common.dll
+/Users/taha/Documents/GitHub/Proje/backend/bin/Debug/net9.0/BouncyCastle.Cryptography.dll
+/Users/taha/Documents/GitHub/Proje/backend/bin/Debug/net9.0/MailKit.dll
+/Users/taha/Documents/GitHub/Proje/backend/bin/Debug/net9.0/MimeKit.dll

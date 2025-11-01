@@ -60,11 +60,13 @@ builder.Services.AddDbContext<FitnessDbContext>(options =>
         o.MapEnum<cinsiyet_enum>("cinsiyet_enum");
         o.MapEnum<giris_durum_enum>("giris_durum_enum");
         o.MapEnum<abonelik_durum_enum>("abonelik_durum_enum");
+        o.MapEnum<izin_durumu_enum>("izin_durumu_enum");
     })
 );
 
 builder.Services.AddScoped<AuthHelper>();
 builder.Services.AddScoped<QrService>();
+builder.Services.AddScoped<MailService>();
 
 // 🔹 Hangfire
 builder.Services.AddHangfire(config =>
@@ -86,11 +88,12 @@ app.UseHttpsRedirection();
 app.UseHangfireDashboard();
 app.MapControllers();
 
-// 🔹 Günlük otomatik QR yenileme
+
 RecurringJob.AddOrUpdate<QrService>(
-    "refresh-qr-every-2-min",
+    "refresh-qr-daily",
     service => service.RefreshAllQrAsync(),
-    "*/10 * * * *"
+    "0 0 * * *"
 );
+
 
 app.Run();

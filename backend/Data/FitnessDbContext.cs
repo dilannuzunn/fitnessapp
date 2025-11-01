@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
+using fitneessapp.Models;
 
 namespace FitnessApp.Data;
 
@@ -19,6 +20,10 @@ public class FitnessDbContext : DbContext
     public DbSet<SalonGirisCikis> SalonGirisCikislar { get; set; } = null!;
     public DbSet<Abonelik> Abonelikler { get; set; } = null!;
     public DbSet<KuponLimit> KuponLimit { get; set; } = null!;
+
+    public DbSet<Dogrulamakodlari> Dogrulamakodlari { get; set; } = null!;
+
+    public DbSet<AntrenorCalismaGunleri> AntrenorCalismaGunleri { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -93,10 +98,19 @@ public class FitnessDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.PaketId)
             .OnDelete(DeleteBehavior.Cascade);
-        
+
         modelBuilder.Entity<KuponLimit>()
-            .ToTable("kupon_gelme_limiti")
-            .HasKey(k => k.kupon_id);
+            .ToTable("kupon_limit")
+            .HasKey(k => k.LimitId);
+        modelBuilder.Entity<AntrenorCalismaGunleri>(entity =>
+            {
+                entity.ToTable("antrenorcalismagunleri");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.AntrenorId).HasColumnName("antrenor_id");
+                entity.Property(e => e.Gun).HasColumnName("gun");
+                entity.Property(e => e.Dolu).HasColumnName("dolu");
+            });
     }
+    
 }
     

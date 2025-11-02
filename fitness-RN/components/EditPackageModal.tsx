@@ -24,6 +24,7 @@ interface EditPackageModalProps {
   availableFeatures: string[];
   onClose: () => void;
   onSave: (packageData: any) => void;
+  isNew?: boolean;
 }
 
 export default function EditPackageModal({
@@ -32,20 +33,30 @@ export default function EditPackageModal({
   availableFeatures,
   onClose,
   onSave,
+  isNew = false,
 }: EditPackageModalProps) {
   const [editName, setEditName] = useState("");
   const [editDuration, setEditDuration] = useState("");
   const [editPrice, setEditPrice] = useState("");
   const [editFeatures, setEditFeatures] = useState<string[]>([]);
+  const [isPopular, setIsPopular] = useState(false);
 
   useEffect(() => {
-    if (pkg) {
+    if (pkg && !isNew) {
       setEditName(pkg.name);
       setEditDuration(pkg.duration.replace(" Ay", ""));
       setEditPrice(pkg.price.toString());
       setEditFeatures([...pkg.features]);
+      setIsPopular(pkg.isPopular);
+    } else if (isNew) {
+      // Yeni paket için form temizle
+      setEditName("");
+      setEditDuration("");
+      setEditPrice("");
+      setEditFeatures([]);
+      setIsPopular(false);
     }
-  }, [pkg]);
+  }, [pkg, isNew, visible]);
 
   const toggleFeature = useCallback((feature: string) => {
     setEditFeatures((prev) => {
@@ -58,20 +69,41 @@ export default function EditPackageModal({
   }, []);
 
   const handleSave = useCallback(() => {
-    if (pkg) {
+    if (isNew) {
+      // Yeni paket ekle
+      onSave({
+        id: Date.now(), // Geçici ID
+        name: editName,
+        duration: `${editDuration} Ay`,
+        price: parseInt(editPrice),
+        features: editFeatures,
+        isPopular: isPopular,
+      });
+    } else if (pkg) {
+      // Mevcut paket güncelle
       onSave({
         id: pkg.id,
         name: editName,
         duration: `${editDuration} Ay`,
         price: parseInt(editPrice),
         features: editFeatures,
-        isPopular: pkg.isPopular,
+        isPopular: isPopular,
       });
     }
     onClose();
-  }, [editName, editDuration, editPrice, editFeatures, pkg, onSave, onClose]);
+  }, [
+    editName,
+    editDuration,
+    editPrice,
+    editFeatures,
+    pkg,
+    onSave,
+    onClose,
+    isNew,
+    isPopular,
+  ]);
 
-  if (!visible || !pkg) return null;
+  if (!visible || (!pkg && !isNew)) return null;
 
   return (
     <Modal
@@ -85,7 +117,9 @@ export default function EditPackageModal({
           <TouchableOpacity onPress={onClose}>
             <Ionicons name="close" size={24} color="white" />
           </TouchableOpacity>
-          <Text className="text-white text-lg font-bold">Paket Düzenle</Text>
+          <Text className="text-white text-lg font-bold">
+            {isNew ? "Yeni Paket Ekle" : "Paket Düzenle"}
+          </Text>
           <TouchableOpacity onPress={handleSave}>
             <Text className="text-[#21BBD5] text-lg font-bold">Kaydet</Text>
           </TouchableOpacity>
@@ -104,7 +138,6 @@ export default function EditPackageModal({
               placeholderTextColor="#9CA3AF"
             />
           </View>
-
           <View className="flex-row mb-6 gap-3">
             <View className="flex-1">
               <Text className="text-white text-base font-medium mb-2">
@@ -133,7 +166,21 @@ export default function EditPackageModal({
               />
             </View>
           </View>
-
+          <View className="mb-6">
+            <TouchableOpacity
+              className="flex-row items-center p-4 bg-[#3A4857] rounded-xl"
+              onPress={() => setIsPopular(!isPopular)}
+            >
+              <Ionicons
+                name={isPopular ? "checkbox" : "checkbox-outline"}
+                size={20}
+                color="#21BBD5"
+              />
+              <Text className="ml-3 text-white font-medium">
+                Popüler Paket Olarak İşaretle
+              </Text>
+            </TouchableOpacity>
+          </View>{" "}
           <View className="mb-6">
             <Text className="text-white text-base font-medium mb-3">
               Paket Özellikleri

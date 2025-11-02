@@ -6,21 +6,36 @@ import { UserProfileProvider } from "@/context/UserProfileContext";
 import { MemberStorageProvider } from "@/context/MemberStorageContext";
 import { UserProgramsProvider } from "@/context/UserProgramsContext";
 import { TrainerStorageProvider } from "@/context/TrainerStorageContext";
+import { MovementsProvider } from "@/context/MovementsContext";
+import { GroupClassStorageProvider } from "@/context/GroupClassStorageContext";
+import { PackageStorageProvider } from "@/context/PackageStorageContext";
+import { SalonStorageProvider } from "@/context/SalonStorageContext";
+import { CouponStorageProvider } from "@/context/CouponStorageContext";
 
 export default function RootLayout() {
   return (
     <MemberStorageProvider>
       <TrainerStorageProvider>
-        <UserProfileProvider>
-          <UserProgramsProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(auth)" />
-              <Stack.Screen name="(main)" />
-            </Stack>
-            <StatusBar style="auto" />
-          </UserProgramsProvider>
-        </UserProfileProvider>
+        <GroupClassStorageProvider>
+          <PackageStorageProvider>
+            <SalonStorageProvider>
+              <CouponStorageProvider>
+                <UserProfileProvider>
+                  <UserProgramsProvider>
+                    <MovementsProvider>
+                      <Stack screenOptions={{ headerShown: false }}>
+                        <Stack.Screen name="index" />
+                        <Stack.Screen name="(auth)" />
+                        <Stack.Screen name="(main)" />
+                      </Stack>
+                      <StatusBar style="auto" />
+                    </MovementsProvider>
+                  </UserProgramsProvider>
+                </UserProfileProvider>
+              </CouponStorageProvider>
+            </SalonStorageProvider>
+          </PackageStorageProvider>
+        </GroupClassStorageProvider>
       </TrainerStorageProvider>
     </MemberStorageProvider>
   );

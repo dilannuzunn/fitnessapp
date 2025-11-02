@@ -6,9 +6,11 @@ import { Ionicons } from "@expo/vector-icons";
 interface GroupClass {
   id: number;
   name: string;
-  time: string;
-  day: string;
-  capacity: string;
+  startTime: string;
+  endTime: string;
+  days: string[];
+  capacity: number;
+  currentCapacity: number;
   instructor: string;
   status: "Düzenle";
 }
@@ -35,17 +37,27 @@ export default function GroupClassCard({
         </TouchableOpacity>
       </View>
 
-      {/* Time and Day Info */}
+      {/* Time and Days Info */}
       <View className="flex-row items-center mb-3">
         <Ionicons name="time" size={16} color="#21BBD5" />
         <Text className="text-white text-sm ml-2">
-          {groupClass.day} • {groupClass.time}
+          {groupClass.startTime} - {groupClass.endTime}
+        </Text>
+      </View>
+
+      {/* Days Info */}
+      <View className="flex-row items-center mb-3">
+        <Ionicons name="calendar" size={16} color="#21BBD5" />
+        <Text className="text-gray-400 text-sm ml-2">
+          {groupClass.days.join(", ")}
         </Text>
       </View>
 
       {/* Capacity Info */}
       <View className="mb-3">
-        <Text className="text-gray-400 text-sm">{groupClass.capacity}</Text>
+        <Text className="text-gray-400 text-sm">
+          {groupClass.currentCapacity}/{groupClass.capacity} Kişi
+        </Text>
       </View>
 
       {/* Instructor Info */}

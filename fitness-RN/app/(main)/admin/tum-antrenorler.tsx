@@ -78,7 +78,7 @@ export default function TumAntrenorlerScreen() {
     let matchesFilter = true;
     switch (selectedFilter) {
       case "İzinli":
-        matchesFilter = trainer.status === "İzinli";
+        matchesFilter = trainer.onLeave === true;
         break;
       case "Tümü":
       default:
@@ -93,7 +93,7 @@ export default function TumAntrenorlerScreen() {
   const getSegmentCount = (filter: string) => {
     switch (filter) {
       case "İzinli":
-        return trainers.filter((t) => t.status === "İzinli").length;
+        return trainers.filter((t) => t.onLeave === true).length;
       case "Tümü":
       default:
         return trainers.length;
@@ -182,14 +182,16 @@ export default function TumAntrenorlerScreen() {
         )}
       </ScrollView>
 
-      {/* Add Trainer FAB */}
-      <TouchableOpacity
-        className="absolute bottom-20 right-6 w-14 h-14 bg-[#21BBD5] rounded-full items-center justify-center shadow-lg"
-        style={{ elevation: 8 }}
-        onPress={handleAddTrainer}
-      >
-        <Ionicons name="add" size={28} color="white" />
-      </TouchableOpacity>
+      {/* Add Trainer FAB - Only show when not on "İzinli" filter */}
+      {selectedFilter !== "İzinli" && (
+        <TouchableOpacity
+          className="absolute bottom-20 right-6 w-14 h-14 bg-[#21BBD5] rounded-full items-center justify-center shadow-lg"
+          style={{ elevation: 8 }}
+          onPress={handleAddTrainer}
+        >
+          <Ionicons name="add" size={28} color="white" />
+        </TouchableOpacity>
+      )}
 
       <EditTrainerModal
         visible={showEditModal}

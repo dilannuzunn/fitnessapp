@@ -1,24 +1,41 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, TouchableOpacity, ScrollView, Image } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
+import MemberMenu from "../member/components/MemberMenu";
 import { useUserProfile } from "@/context/UserProfileContext";
 import { router } from "expo-router";
 
 export default function MemberScreen() {
   const { profile } = useUserProfile();
+  const [menuVisible, setMenuVisible] = useState(false);
+  
+  console.log("=== Member Screen Profile ===");
+  console.log("Name:", profile.name);
+  console.log("Package:", profile.package);
+  console.log("Status:", profile.status);
+  console.log("Remaining Days:", profile.remainingDays);
+  console.log("Total Visits:", profile.totalVisits);
 
   const menuItems = [
-    { title: "Abonelik\nDetayları", icon: "card-outline", path: null },
+    {
+      title: "Abonelik\nDetayları",
+      icon: "card-outline",
+      path: "../member/abonelik-detaylari",
+    },
     {
       title: "Spor\nProgramım",
       icon: "fitness-outline",
       path: "../member/sporProgramim",
     },
     { title: "Randevular", icon: "calendar-outline", path: null },
-    { title: "Grup Dersleri", icon: "people-outline", path: null },
+    {
+      title: "Grup Dersleri",
+      icon: "people-outline",
+      path: "../member/grup-dersleri",
+    },
     { title: "Aktivite Takibi", icon: "analytics-outline", path: null },
     { title: "MyQR", icon: "qr-code-outline", path: null },
   ];
@@ -48,7 +65,12 @@ export default function MemberScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="DIDPOOLFIT" showBackButton={true} />
+      <PageHeader 
+        title="DIDPOOLFIT" 
+        showBackButton={false}
+        showMenuButton={true}
+        onPressMenu={() => setMenuVisible(true)}
+      />
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Kullanıcı Profil Kartı */}
@@ -117,6 +139,8 @@ export default function MemberScreen() {
       </ScrollView>
 
       <RoleBasedBottomNav role="member" activeTab="home" />
+
+      <MemberMenu visible={menuVisible} onClose={() => setMenuVisible(false)} />
     </View>
   );
 }

@@ -4,6 +4,7 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import EditPackageModal from "@/components/EditPackageModal";
+import CampaignModal from "@/components/CampaignModal";
 import { Ionicons } from "@expo/vector-icons";
 
 interface Package {
@@ -15,11 +16,31 @@ interface Package {
   isPopular: boolean;
 }
 
+interface Campaign {
+  id: number;
+  title: string;
+  description: string;
+  discountPercentage: number;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+}
+
 export default function SalonPaketleriScreen() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingPackage, setEditingPackage] = useState<Package | null>(null);
-
-  const packages = [
+  const [isNewPackage, setIsNewPackage] = useState(false);
+  const [showCampaignModal, setShowCampaignModal] = useState(false);
+  const [campaign, setCampaign] = useState<Campaign>({
+    id: 1,
+    title: "6 ay al 1'i hediye",
+    description: "6 aylık paket satın alanlar 1 ay ücretsiz kullanabilirler",
+    discountPercentage: 16,
+    startDate: "01.11.2025",
+    endDate: "31.12.2025",
+    isActive: true,
+  });
+  const [packages, setPackages] = useState([
     {
       id: 1,
       name: "Fit Premium",
@@ -44,7 +65,7 @@ export default function SalonPaketleriScreen() {
       features: ["Sınırsız Giriş", "Grup Dersleri(sınırlı %30 indirim)"],
       isPopular: false,
     },
-  ];
+  ]);
 
   // Veritabanından gelecek özellikler listesi
   const availableFeatures = [
@@ -62,19 +83,54 @@ export default function SalonPaketleriScreen() {
 
   const handleEditPackage = useCallback((pkg: Package) => {
     setEditingPackage(pkg);
+    setIsNewPackage(false);
+    setShowEditModal(true);
+  }, []);
+
+  const handleAddNewPackage = useCallback(() => {
+    setEditingPackage(null);
+    setIsNewPackage(true);
     setShowEditModal(true);
   }, []);
 
   const handleCloseModal = useCallback(() => {
     setShowEditModal(false);
     setEditingPackage(null);
+    setIsNewPackage(false);
   }, []);
 
-  const handleSavePackage = useCallback((packageData: any) => {
-    // Burada API'ye kaydetme işlemi yapılacak
-    console.log("Package saved:", packageData);
-    // Paketler listesini güncelle
-    // setPackages(prev => prev.map(p => p.id === packageData.id ? packageData : p));
+  const handleSavePackage = useCallback(
+    (packageData: any) => {
+      if (isNewPackage) {
+        // Yeni paket ekle
+        setPackages((prev) => [...prev, packageData]);
+      } else {
+        // Mevcut paket güncelle
+        setPackages((prev) =>
+          prev.map((p) => (p.id === packageData.id ? packageData : p))
+        );
+      }
+      console.log("Package saved:", packageData);
+    },
+    [isNewPackage]
+  );
+
+  const handleOpenCampaignModal = useCallback(() => {
+    setShowCampaignModal(true);
+  }, []);
+
+  const handleCloseCampaignModal = useCallback(() => {
+    setShowCampaignModal(false);
+  }, []);
+
+  const handleDeletePackage = useCallback((packageId: number) => {
+    setPackages((prev) => prev.filter((p) => p.id !== packageId));
+    console.log("Package deleted:", packageId);
+  }, []);
+
+  const handleSaveCampaign = useCallback((updatedCampaign: Campaign) => {
+    setCampaign(updatedCampaign);
+    console.log("Campaign saved:", updatedCampaign);
   }, []);
 
   const PackageCard = ({ pkg }: { pkg: Package }) => (
@@ -87,11 +143,19 @@ export default function SalonPaketleriScreen() {
             <Text className="text-[#21BBD5] text-sm ml-1">{pkg.duration}</Text>
           </View>
         </View>
-        {pkg.isPopular && (
-          <View className="bg-gradient-to-r from-purple-500 to-pink-500 px-3 py-1 rounded-full">
-            <Text className="text-white text-xs font-medium">Popüler</Text>
-          </View>
-        )}
+        <View className="flex-row items-center gap-2">
+          {pkg.isPopular && (
+            <View className="bg-gradient-to-r from-purple-500 to-pink-500 px-3 py-1 rounded-full">
+              <Text className="text-white text-xs font-medium">Popüler</Text>
+            </View>
+          )}
+          <TouchableOpacity
+            onPress={() => handleDeletePackage(pkg.id)}
+            className="p-2 rounded-lg hover:bg-red-500/20"
+          >
+            <Ionicons name="trash-outline" size={20} color="#ef4444" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View className="mb-4">
@@ -142,9 +206,12 @@ export default function SalonPaketleriScreen() {
               <Text className="text-white text-sm font-medium">
                 Devam eden kampanya:
               </Text>
-              <Text className="text-white text-xs">6 ay al 1'i hediye</Text>
+              <Text className="text-white text-xs">{campaign.title}</Text>
             </View>
-            <TouchableOpacity className="bg-[#21BBD5] bg-opacity-20 px-4 py-3 rounded-full">
+            <TouchableOpacity
+              className="bg-[#21BBD5] bg-opacity-20 px-4 py-3 rounded-full"
+              onPress={handleOpenCampaignModal}
+            >
               <Text className="text-white text-xs font-medium">
                 Kampanyayı Yönet
               </Text>
@@ -153,12 +220,27 @@ export default function SalonPaketleriScreen() {
         </View>
       </ScrollView>
 
+      {/* Yeni Paket Ekleme Butonu (FAB) */}
+      <TouchableOpacity
+        className="absolute bottom-20 right-6 bg-[#21BBD5] rounded-full w-16 h-16 items-center justify-center shadow-lg"
+        onPress={handleAddNewPackage}
+      >
+        <Ionicons name="add" size={32} color="white" />
+      </TouchableOpacity>
+
       <EditPackageModal
         visible={showEditModal}
         package={editingPackage}
         availableFeatures={availableFeatures}
         onClose={handleCloseModal}
         onSave={handleSavePackage}
+        isNew={isNewPackage}
+      />
+      <CampaignModal
+        visible={showCampaignModal}
+        campaign={campaign}
+        onClose={handleCloseCampaignModal}
+        onSave={handleSaveCampaign}
       />
       <RoleBasedBottomNav role="admin" activeTab="home" />
     </View>

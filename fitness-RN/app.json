@@ -12,13 +12,19 @@
       "bundleIdentifier": "com.dilarakahraman.fitnessapp",
       "buildNumber": "1.0.0",
       "infoPlist": {
-        "CFBundleDisplayName": "Fitness App"
+        "CFBundleDisplayName": "Fitness App",
+        "NSCameraUsageDescription": "Fitness App, giriş için kamera kullanması gerekiyor.",
+        "NSMicrophoneUsageDescription": "Fitness App, kamera fonksiyonu için mikrofon erişimine ihtiyaç duyabilir."
       }
     },
     "android": {
       "package": "com.dilarakahraman.fitnessapp",
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static"

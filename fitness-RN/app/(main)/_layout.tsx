@@ -1,5 +1,5 @@
+// app/(main)/_layout.tsx
 import { Stack } from "expo-router";
-import { View } from "react-native";
 
 export default function MainLayout() {
   return (

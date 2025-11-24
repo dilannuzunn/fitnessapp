@@ -21,13 +21,21 @@ public class Kullanici
     public cinsiyet_enum cinsiyet { get; set; }
     public DateTime? dogum_tarihi { get; set; }
     public string? telefon { get; set; } 
+    [Column("acil_durum_telefon")]
+    public string? AcilDurumTel { get; set; }
     public rol_tipi rol { get; set; }
     public DateTime kayit_tarihi { get; set; } = DateTime.Now;
     public Guid token { get; set; } 
     public string? myqr { get; set; }
     [Column("gelme_sayisi")]
     public int gelme_sayisi { get; set; }
+
+    [Column("notlar")]
+    public string? Notlar { get; set; }
     public AntrenorBilgi? antrenorbilgi { get; set; }
     public ICollection<Randevular> randevular { get; set; }
+
+    public ICollection<Abonelik> Abonelikler { get; set; }
+
 
 }

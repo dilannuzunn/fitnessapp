@@ -8,18 +8,18 @@ namespace FitnessApp.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class DogrulamaKodlarıController : ControllerBase
+    public class DogrulamaKodlariController : ControllerBase
     {
         private readonly FitnessDbContext _context;
         private readonly MailService _mailService;
 
-        public DogrulamaKodlarıController(MailService mailService, FitnessDbContext context)
+        public DogrulamaKodlariController(MailService mailService, FitnessDbContext context)
         {
             _mailService = mailService;
             _context = context;
         }
 
-        [HttpPost("kod-gönder")]
+        [HttpPost("kod-gonder")]
         public async Task<IActionResult> SendCode([FromBody] EmailDto dto)
         {
             var email = dto.email.Trim().ToLower();
@@ -43,7 +43,7 @@ namespace FitnessApp.Controllers
             return Ok(new { message = "Kod e-postanıza gönderildi." });
         }
 
-        [HttpPost("kod-doğrula")]
+        [HttpPost("kod-dogrula")]
         public async Task<IActionResult> VerifyCode([FromBody] DogrulamaKoduDto dto)
         {
             var email = dto.Email.Trim().ToLower();

@@ -23,11 +23,9 @@ public class AntrenorController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<AntrenorDto>>> GetAllAntrenorler()
     {
-        var query = _context.kullanici
+        var list = await _context.kullanici
             .Include(k => k.antrenorbilgi)
-            .Where(k => k.rol == rol_tipi.antrenor);
-
-        var antrenorler = await query
+            .Where(k => k.rol == rol_tipi.antrenor)
             .Select(k => new AntrenorDto
             {
                 Id = k.kullanici_id,
@@ -40,52 +38,41 @@ public class AntrenorController : ControllerBase
                 DogumTarihi = k.dogum_tarihi,
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
                 {
-                    Uzmanlik = k.antrenorbilgi.uzmanlik,
-                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
                     Fotograf = k.antrenorbilgi.fotograf,
+                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
                     İzinDurumu = k.antrenorbilgi.izin_durumu,
                     SalonId = k.antrenorbilgi.salon_id,
                     DeneyimYili = k.antrenorbilgi.deneyim_yili,
                     SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
-                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi
+                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+                    Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
+                        .Select(au => au.Uzmanlik.Adi)
+                        .ToList()
                 }
-            }).ToListAsync();
+            })
+            .ToListAsync();
 
-        return Ok(antrenorler);
+        return Ok(list);
     }
 
     [HttpGet("izinli")]
-    public async Task<ActionResult<List<AntrenorDto>>> GetIzinliAntrenorler()
+   public async Task<IActionResult> GetAntrenorİzinliList()
     {
-        var query = _context.kullanici
-            .Include(k => k.antrenorbilgi)
-            .Where(k => k.rol == rol_tipi.antrenor && k.antrenorbilgi.izin_durumu == izin_durumu_enum.izinli);
-
-        var antrenorler = await query
-            .Select(k => new AntrenorDto
+        var list = await _context.kullanici
+            .Where(k => k.rol == rol_tipi.antrenor && k.antrenorbilgi.izin_durumu == izin_durumu_enum.izinli)
+            .Select(k => new AntrenorKisaDto
             {
-                Id = k.kullanici_id,
                 Ad = k.ad,
                 Soyad = k.soyad,
-                Email = k.email,
-                Telefon = k.telefon,
-                Rol = k.rol,
-                Cinsiyet = k.cinsiyet,
-                DogumTarihi = k.dogum_tarihi,
-                AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
-                {
-                    Uzmanlik = k.antrenorbilgi.uzmanlik,
-                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
-                    Fotograf = k.antrenorbilgi.fotograf,
-                    İzinDurumu = k.antrenorbilgi.izin_durumu,
-                    SalonId = k.antrenorbilgi.salon_id,
-                    DeneyimYili = k.antrenorbilgi.deneyim_yili,
-                    SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
-                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi
-                }
-            }).ToListAsync();
+                Fotograf = k.antrenorbilgi.fotograf,
+                AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+                Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
+                    .Select(au => au.Uzmanlik.Adi)
+                    .ToList()
+            })
+            .ToListAsync();
 
-        return Ok(antrenorler);
+        return Ok(list);
     }
 
     // GET: ID ile detay
@@ -94,6 +81,8 @@ public class AntrenorController : ControllerBase
     {
         var k = await _context.kullanici
             .Include(k => k.antrenorbilgi)
+                .ThenInclude(ab => ab.AntrenorUzmanliklar)
+                    .ThenInclude(au => au.Uzmanlik)
             .Where(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor)
             .Select(k => new AntrenorDto
             {
@@ -106,43 +95,36 @@ public class AntrenorController : ControllerBase
                 DogumTarihi = k.dogum_tarihi,
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
                 {
-                    Uzmanlik = k.antrenorbilgi.uzmanlik,
-                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
                     Fotograf = k.antrenorbilgi.fotograf,
+                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
                     İzinDurumu = k.antrenorbilgi.izin_durumu,
                     SalonId = k.antrenorbilgi.salon_id,
                     DeneyimYili = k.antrenorbilgi.deneyim_yili,
                     SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
-                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi
+                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+                    Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
+                        .Select(au => au.Uzmanlik.Adi)
+                        .ToList()
                 }
             })
             .FirstOrDefaultAsync();
 
-        if (k == null) return NotFound();
+        if (k == null) return NotFound(new { message = "Antrenör bulunamadı." });
         return Ok(k);
     }
 
-    // POST: Yeni antrenör
+
     [HttpPost]
-    public async Task<ActionResult> CreateKullanici(
-    [FromBody] AntrenorDto dto,
-    [FromHeader(Name = "Authorization")] string token)
+    public async Task<IActionResult> CreateAntrenor([FromBody] AntrenorDto dto)
     {
-        // Token GUID formatında mı kontrol et
-        if (!Guid.TryParse(token, out Guid tokenGuid))
-            return BadRequest("Token formatı geçersiz.");
-
-        // Admin kontrolü
-        if (!await _authHelper.IsAdminAsync(tokenGuid))
-            return Unauthorized("Bu işlemi yapmaya yetkiniz yok.");
-
-        // Kullanıcı oluştur
         var kullanici = new Kullanici
         {
             ad = dto.Ad,
             soyad = dto.Soyad,
             email = dto.Email,
             telefon = dto.Telefon,
+            AcilDurumTel = null,
+            Notlar = null,
             rol = rol_tipi.antrenor,
             cinsiyet = dto.Cinsiyet,
             dogum_tarihi = dto.DogumTarihi?.ToUniversalTime(),
@@ -153,15 +135,13 @@ public class AntrenorController : ControllerBase
         _context.kullanici.Add(kullanici);
         await _context.SaveChangesAsync();
 
-        // Antrenör bilgisi varsa ekle
         if (dto.AntrenorBilgi != null)
         {
             var antrenorBilgi = new AntrenorBilgi
             {
-                antrenor_id = kullanici.kullanici_id, // FK bağlantısı
-                uzmanlik = dto.AntrenorBilgi.Uzmanlik,
-                saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret,
+                antrenor_id = kullanici.kullanici_id,
                 fotograf = dto.AntrenorBilgi.Fotograf,
+                saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret,
                 izin_durumu = dto.AntrenorBilgi.İzinDurumu,
                 salon_id = dto.AntrenorBilgi.SalonId,
                 deneyim_yili = dto.AntrenorBilgi.DeneyimYili,
@@ -171,15 +151,34 @@ public class AntrenorController : ControllerBase
 
             _context.AntrenorBilgiler.Add(antrenorBilgi);
             await _context.SaveChangesAsync();
+
+            // Uzmanlık alanları ekle
+            if (dto.AntrenorBilgi.Uzmanliklar != null)
+            {
+                foreach (var uzmAdi in dto.AntrenorBilgi.Uzmanliklar)
+                {
+                    var uzmanlik = await _context.Uzmanliklar
+                        .FirstOrDefaultAsync(u => u.Adi.ToLower() == uzmAdi.ToLower());
+
+                    if (uzmanlik == null)
+                    {
+                        uzmanlik = new Uzmanlik { Adi = uzmAdi };
+                        _context.Uzmanliklar.Add(uzmanlik);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
+                    {
+                        AntrenorId = kullanici.kullanici_id,
+                        UzmanlikId = uzmanlik.UzmanlikId
+                    });
+                }
+
+                await _context.SaveChangesAsync();
+            }
         }
 
-        return Ok(new
-        {
-            success = true,
-            message = "Antrenör başarıyla oluşturuldu.",
-            kullanici.kullanici_id,
-            kullanici.myqr
-        });
+        return Ok(new { kullanici.kullanici_id, success = true });
     }
 
     [HttpDelete("{id}")]
@@ -208,35 +207,32 @@ public class AntrenorController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult> UpdateAntrenor(int id, AntrenorDto dto)
+    public async Task<IActionResult> UpdateAntrenor(int id, [FromBody] AntrenorDto dto)
     {
         var kullanici = await _context.kullanici
             .Include(k => k.antrenorbilgi)
+                .ThenInclude(ab => ab.AntrenorUzmanliklar)
+                    .ThenInclude(au => au.Uzmanlik)
             .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor);
 
-        if (kullanici == null)
-            return NotFound(new { message = "Antrenör bulunamadı." });
-
+        if (kullanici == null) return NotFound();
 
         kullanici.ad = dto.Ad ?? kullanici.ad;
         kullanici.soyad = dto.Soyad ?? kullanici.soyad;
         kullanici.email = dto.Email ?? kullanici.email;
         kullanici.telefon = dto.Telefon ?? kullanici.telefon;
-        kullanici.dogum_tarihi = dto.DogumTarihi ?? kullanici.dogum_tarihi;
         kullanici.cinsiyet = dto.Cinsiyet;
+        kullanici.dogum_tarihi = dto.DogumTarihi ?? kullanici.dogum_tarihi;
 
-        // Eğer antrenör bilgisi varsa güncelle
         if (dto.AntrenorBilgi != null)
         {
             if (kullanici.antrenorbilgi == null)
             {
-                // Eğer yoksa yeni oluştur
                 kullanici.antrenorbilgi = new AntrenorBilgi
                 {
                     antrenor_id = kullanici.kullanici_id,
-                    uzmanlik = dto.AntrenorBilgi.Uzmanlik,
-                    saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret,
                     fotograf = dto.AntrenorBilgi.Fotograf,
+                    saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret,
                     izin_durumu = dto.AntrenorBilgi.İzinDurumu,
                     salon_id = dto.AntrenorBilgi.SalonId,
                     deneyim_yili = dto.AntrenorBilgi.DeneyimYili,
@@ -247,20 +243,43 @@ public class AntrenorController : ControllerBase
             }
             else
             {
-
-                kullanici.antrenorbilgi.uzmanlik = dto.AntrenorBilgi.Uzmanlik ?? kullanici.antrenorbilgi.uzmanlik;
-                kullanici.antrenorbilgi.saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret ?? kullanici.antrenorbilgi.saatlik_ucret;
                 kullanici.antrenorbilgi.fotograf = dto.AntrenorBilgi.Fotograf ?? kullanici.antrenorbilgi.fotograf;
+                kullanici.antrenorbilgi.saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret ?? kullanici.antrenorbilgi.saatlik_ucret;
                 kullanici.antrenorbilgi.izin_durumu = dto.AntrenorBilgi.İzinDurumu;
                 kullanici.antrenorbilgi.salon_id = dto.AntrenorBilgi.SalonId;
                 kullanici.antrenorbilgi.deneyim_yili = dto.AntrenorBilgi.DeneyimYili;
                 kullanici.antrenorbilgi.sertifika_yolu = dto.AntrenorBilgi.SertifikaYolu ?? kullanici.antrenorbilgi.sertifika_yolu;
                 kullanici.antrenorbilgi.aylik_uye_kapasitesi = dto.AntrenorBilgi.AylikUyeKapasitesi;
+
+                var mevcutUzmanliklar = kullanici.antrenorbilgi.AntrenorUzmanliklar.ToList();
+                _context.AntrenorUzmanlikler.RemoveRange(mevcutUzmanliklar);
+
+                if (dto.AntrenorBilgi.Uzmanliklar != null)
+                {
+                    foreach (var uzmAdi in dto.AntrenorBilgi.Uzmanliklar)
+                    {
+                        var uzmanlik = await _context.Uzmanliklar
+                            .FirstOrDefaultAsync(u => u.Adi.ToLower() == uzmAdi.ToLower());
+
+                        if (uzmanlik == null)
+                        {
+                            uzmanlik = new Uzmanlik { Adi = uzmAdi };
+                            _context.Uzmanliklar.Add(uzmanlik);
+                            await _context.SaveChangesAsync();
+                        }
+
+                        _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
+                        {
+                            AntrenorId = kullanici.kullanici_id,
+                            UzmanlikId = uzmanlik.UzmanlikId
+                        });
+                    }
+                }
             }
         }
 
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Antrenör bilgileri başarıyla güncellendi." });
+        return Ok(new { message = "Antrenör güncellendi." });
     }
     [HttpPost("CalismaGunleriEkle")]
     public async Task<IActionResult> CalismaGunleriEkle([FromBody] AntrenorGunleriDto model)
@@ -362,4 +381,53 @@ public class AntrenorController : ControllerBase
         }
 
     }
+
+    //Liste halinde  isim soyisimleri ve kapasite kalanları getirir
+    [HttpGet("antrenorlerlistesi")]
+    public IActionResult GetAntrenorList()
+    {
+        var ay = DateTime.Now.Month;
+        var yil = DateTime.Now.Year;
+
+        var list = _context.kullanici
+            .Where(x => x.rol == rol_tipi.antrenor)
+            .Select(x => new
+            {
+                x.kullanici_id,
+                AdSoyad = x.ad + " " + x.soyad,
+                KalanKapasite = x.antrenorbilgi.aylik_uye_kapasitesi
+                    - _context.randevular
+                        .Where(r => r.antrenor_id == x.kullanici_id
+                                    && r.tur == randevu_tur_enum.ozel
+                                    && (r.durum == randevu_durum_enum.onaylandi || r.durum == randevu_durum_enum.beklemede)
+                                    && r.baslangic_zamani.Month == ay
+                                    && r.baslangic_zamani.Year == yil)
+                        .Count()
+            })
+            .ToList();
+
+        return Ok(list);
+    }
+    // Antrenorler sayfasınaki listede gözükücekler
+    [HttpGet("antrenorler-sayfa-listesi")]
+    public async Task<IActionResult> GetAntrenorKisaList()
+    {
+        var list = await _context.kullanici
+            .Where(k => k.rol == rol_tipi.antrenor)
+            .Select(k => new AntrenorKisaDto
+            {
+                Ad = k.ad,
+                Soyad = k.soyad,
+                Fotograf = k.antrenorbilgi.fotograf,
+                AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+                Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
+                    .Select(au => au.Uzmanlik.Adi)
+                    .ToList()
+            })
+            .ToListAsync();
+
+        return Ok(list);
+    }
+
+
 }

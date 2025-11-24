@@ -3,15 +3,31 @@ using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Dto
 {
-    public class UyeDto
+    public class UyeListeDto
     {
-        public int Id { get; set; }
         public string Ad { get; set; } = null!;
         public string Soyad { get; set; } = null!;
-        public string Email { get; set; } = null!;
-        public string? Telefon { get; set; }
+        public string Telefon { get; set; } = null!;
+        public string? PaketAdi { get; set; }
+        public int KalanGun { get; set; }
+    }
+
+    public class UyeDetayDto
+    {
+        public int Id { get; set; }
+        public string Ad { get; set; }
+        public string Soyad { get; set; }
+        public string Email { get; set; }
+        public string Telefon { get; set; }
+        public string AcilDurumTel { get; set; }
+        public string PaketAdi { get; set; }
+        public int KalanGun { get; set; }
         public rol_tipi Rol { get; set; }
         public DateTime? DogumTarihi { get; set; }
         public cinsiyet_enum Cinsiyet { get; set; }
+        public string? Notlar { get; set; }
+        public Guid Token { get; set; }
     }
+
+
 }

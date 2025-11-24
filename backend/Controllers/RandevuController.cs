@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
 using static FitnessApp.Enums.Enums;
 using FitnessApp.Dto;
+using fitnessApp.Models;
+using FitnessApp.Models;
 
 namespace FitnessApp.Controllers
 {
@@ -16,40 +18,12 @@ namespace FitnessApp.Controllers
         {
             _context = context;
         }
-
-        // Tüm dersler (Özel ve Grup)
+        /*
         [HttpGet("dersler")]
         public async Task<IActionResult> GetDersler()
         {
             var dersler = await _context.randevular
-                .Include(r => r.Antrenor) // Navigation property ile antrenör bilgisi
-                .OrderByDescending(r => r.baslangic_zamani)
-                .Select(r => new
-                {
-                    r.randevu_id,
-                    r.antrenor_id,
-                    AntrenorAd = r.Antrenor.ad,
-                    AntrenorSoyad = r.Antrenor.soyad,
-                    r.baslangic_zamani,
-                    r.bitis_zamani,
-                    Tur = r.tur,    
-                    Durum = r.durum
-                })
-                .ToListAsync();
-
-            return Ok(dersler);
-        }
-
-        // Sadece Özel veya Grup dersleri
-        [HttpGet("dersler/{tur}")]
-        public async Task<IActionResult> GetDerslerByTur(string tur)
-        {
-            if (tur != "Ozel" && tur != "Grup")
-                return BadRequest("Geçersiz tür. 'Ozel' veya 'Grup' olmalı.");
-
-            var dersler = await _context.randevular
                 .Include(r => r.Antrenor)
-                .Where(r => r.tur.ToString() == tur)
                 .OrderByDescending(r => r.baslangic_zamani)
                 .Select(r => new
                 {
@@ -66,44 +40,117 @@ namespace FitnessApp.Controllers
 
             return Ok(dersler);
         }
-
-        [HttpPost("ekle")]
-        public async Task<IActionResult> AddDers([FromBody] RandevuCreateDto dto)
+        */
+        [HttpPost("ozel-ders")]
+        public async Task<IActionResult> CreateOzelDers([FromBody] RandevuDto dto)
         {
-            // Enum dönüşümleri
-            if (!Enum.TryParse<randevu_tur_enum>(dto.Tur.ToString(), out var tur))
-                return BadRequest("Geçersiz tür. 'Ozel' veya 'Grup' olmalı.");
+            var antrenor = await _context.kullanici.FindAsync(dto.AntrenorId);
+            var uye = await _context.kullanici.FindAsync(dto.UyeId);
+            var salon = await _context.Salonlar.FindAsync(dto.SalonId);
 
-            if (!Enum.TryParse<randevu_durum_enum>(dto.Durum.ToString(), out var durum))
-                return BadRequest("Geçersiz durum.");
+            if (antrenor == null || uye == null || salon == null)
+                return BadRequest("Geçersiz antrenör, üye veya salon.");
 
             var randevu = new Randevular
             {
                 antrenor_id = dto.AntrenorId,
                 baslangic_zamani = dto.BaslangicZamani,
                 bitis_zamani = dto.BitisZamani,
-                tur = tur,
-                durum = durum
+                tur = randevu_tur_enum.ozel,
+                durum = randevu_durum_enum.beklemede,
+                olusturma_tarihi = DateTime.UtcNow,
+                Antrenor = antrenor
             };
 
             _context.randevular.Add(randevu);
             await _context.SaveChangesAsync();
 
-            return Ok(randevu);
+
+            var randevuuye = new Randevuuye
+            {
+                RandevuId = randevu.randevu_id,
+                UyeId = dto.UyeId
+            };
+            _context.RandevuUye.Add(randevuuye);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { RandevuId = randevu.randevu_id, Message = "Özel ders planlandı." });
         }
+
+        [HttpPost("grupdersler")]
+        public async Task<IActionResult> CreateGrupDers([FromBody] GrupDersDto dto)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var uygunGunler = await _context.AntrenorCalismaGunleri
+                .Where(x => x.AntrenorId == dto.AntrenorId &&
+                            dto.Gunler.Contains(x.Gun) &&
+                            !x.Dolu)
+                .Select(x => x.Gun)
+                .ToListAsync();
+
+            if (uygunGunler.Count != dto.Gunler.Count)
+                return BadRequest("Antrenör seçilen günlerde uygun değil.");
+
+
+            var ders = new Dersler
+            {
+                DersAdi = dto.DersAdi,
+                Kapasite = dto.Kapasite
+            };
+            _context.Dersler.Add(ders);
+            await _context.SaveChangesAsync();
+
+
+            _context.DersAntrenor.Add(new DersAntrenor
+            {
+                DersId = ders.DersId,
+                AntrenorId = dto.AntrenorId
+            });
+            await _context.SaveChangesAsync();
+
+            foreach (var gun in dto.Gunler)
+            {
+                _context.DersGunleri.Add(new DersGunleri
+                {
+                    DersId = ders.DersId,
+                    Gun = gun,
+                    BaslangicSaati = dto.BaslangicSaati,
+                    BitisSaati = dto.BitisSaati
+                });
+
+                var gunKayit = await _context.AntrenorCalismaGunleri
+                    .FirstOrDefaultAsync(a => a.AntrenorId == dto.AntrenorId && a.Gun == gun);
+
+                if (gunKayit != null)
+                    gunKayit.Dolu = true;
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                dersId = ders.DersId,
+                ders.DersAdi,
+                dto.Kapasite,
+                Gunler= dto.Gunler,
+                AntrenorId = dto.AntrenorId
+            });
+        }
+
         [HttpPut("iptal/{randevuId}")]
         public async Task<IActionResult> IptalDers(int randevuId, [FromQuery] int antrenorId)
         {
-            // Ders bulunuyor mu?
+
             var ders = await _context.randevular.FindAsync(randevuId);
             if (ders == null)
                 return NotFound("Ders bulunamadı.");
 
-            // Sadece kendi dersini iptal edebilir
+
             if (ders.antrenor_id != antrenorId)
                 return Forbid("Sadece kendi verdiğiniz dersi iptal edebilirsiniz.");
 
-            // Enum'u Iptal olarak güncelle
             ders.durum = randevu_durum_enum.iptal;
 
             _context.randevular.Update(ders);

@@ -20,7 +20,7 @@ namespace FitnessApp.Dto
 
     public class AntrenorBilgiDto
     {
-        public string? Uzmanlik { get; set; }
+    
         public decimal? SaatlikUcret { get; set; }
         public string? Fotograf { get; set; }
         public izin_durumu_enum İzinDurumu { get; set; }
@@ -28,5 +28,15 @@ namespace FitnessApp.Dto
         public int DeneyimYili { get; set; }
         public string? SertifikaYolu { get; set; }
         public int AylikUyeKapasitesi { get; set; }
+        public List<string> Uzmanliklar { get; set; } = new List<string>();
+    }
+    public class AntrenorKisaDto
+    {
+        public int AntrenorId { get; set; }
+        public string Ad { get; set; } = null!;
+        public string Soyad { get; set; } = null!;
+        public string? Fotograf { get; set; }
+        public int AylikUyeKapasitesi { get; set; }
+        public List<string>? Uzmanliklar { get; set; } 
     }
 }

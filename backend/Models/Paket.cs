@@ -31,6 +31,32 @@ namespace FitnessApp.Models
 
         [ForeignKey("salon_id")]
         [JsonIgnore] // POST/PUT sırasında salon nesnesini göndermeye gerek yok
-        public Salon? salon { get; set; } 
+        public Salon? salon { get; set; }
     }
+    [Table("paket_ozellikleri")]
+    public class PaketOzellik
+    {
+        [Key]
+        [Column("ozellik_id")]
+        public int OzellikId { get; set; }
+        [Column("ozellik_adi")]
+        public string OzellikAdi { get; set; }
+
+    }
+    [Table("paket_ozellik_atama")]
+    public class PaketOzellikAtama
+    {
+
+        [Column("paket_id")]
+        public int paket_id { get; set; }
+
+        [Column("ozellik_id")]
+        public int ozellik_id { get; set; }
+
+        public Paket Paket { get; set; }
+        public PaketOzellik Ozellik { get; set; }
+
+    }
+
+
 }

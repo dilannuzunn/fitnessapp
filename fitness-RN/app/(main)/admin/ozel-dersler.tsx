@@ -12,6 +12,7 @@ interface PrivateLesson {
   time: string;
   room: string;
   member: string;
+  memberPhone?: string;
   trainer: string;
   status: "Planlandı" | "Onaylandı";
 }
@@ -22,6 +23,9 @@ export default function OzelDerslerScreen() {
   >("Hepsi");
 
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingLesson, setEditingLesson] = useState<PrivateLesson | null>(
+    null
+  );
 
   const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([
     {
@@ -77,8 +81,8 @@ export default function OzelDerslerScreen() {
   });
 
   const handleEditLesson = (lesson: PrivateLesson) => {
-    console.log("Editing lesson:", lesson);
-    // Burada düzenleme modalı açılacak
+    setEditingLesson(lesson);
+    setModalVisible(true);
   };
 
   const handleApproveLesson = (lesson: PrivateLesson) => {
@@ -91,15 +95,28 @@ export default function OzelDerslerScreen() {
   };
 
   const handleAddNewLesson = () => {
+    setEditingLesson(null);
     setModalVisible(true);
   };
 
   const handleSaveLesson = (lessonData: Omit<PrivateLesson, "id">) => {
-    const newLesson: PrivateLesson = {
-      ...lessonData,
-      id: Math.max(...privateLessons.map((l) => l.id), 0) + 1,
-    };
-    setPrivateLessons((prevLessons) => [...prevLessons, newLesson]);
+    if (editingLesson) {
+      // Düzenleme
+      setPrivateLessons((prevLessons) =>
+        prevLessons.map((lesson) =>
+          lesson.id === editingLesson.id ? { ...lesson, ...lessonData } : lesson
+        )
+      );
+    } else {
+      // Yeni ders ekleme
+      const newLesson: PrivateLesson = {
+        ...lessonData,
+        id: Math.max(...privateLessons.map((l) => l.id), 0) + 1,
+      };
+      setPrivateLessons((prevLessons) => [...prevLessons, newLesson]);
+    }
+    setModalVisible(false);
+    setEditingLesson(null);
   };
 
   const tabs = ["Hepsi", "Planlandı", "Onaylandı"] as const;
@@ -171,6 +188,7 @@ export default function OzelDerslerScreen() {
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
         onSave={handleSaveLesson}
+        editingLesson={editingLesson}
       />
     </View>
   );

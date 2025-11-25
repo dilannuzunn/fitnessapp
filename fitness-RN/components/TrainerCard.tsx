@@ -1,5 +1,5 @@
 import React from "react";
-import { View, TouchableOpacity } from "react-native";
+import { View, TouchableOpacity, Image } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -10,6 +10,9 @@ interface Trainer {
   students: number;
   experience: string;
   status: string;
+  onLeave?: boolean;
+  gender?: "Erkek" | "Kadın";
+  photo?: string;
   phone?: string;
   email?: string;
   certification?: string;
@@ -29,11 +32,23 @@ export default function TrainerCard({ trainer, onEdit }: TrainerCardProps) {
       {/* Header Section */}
       <View className="flex-row items-start justify-between">
         <View className="flex-row items-center flex-1">
-          <View className="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full items-center justify-center mr-4">
-            <Text className="text-white font-bold text-lg">
-              {trainer.name.charAt(0)}
-            </Text>
-          </View>
+          {trainer.photo ? (
+            <Image
+              source={{ uri: trainer.photo }}
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 28,
+                marginRight: 16,
+              }}
+            />
+          ) : (
+            <View className="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full items-center justify-center mr-4">
+              <Text className="text-white font-bold text-lg">
+                {trainer.name.charAt(0)}
+              </Text>
+            </View>
+          )}
           <View className="flex-1">
             <Text className="text-white font-bold text-lg mb-1">
               {trainer.name}
@@ -42,8 +57,8 @@ export default function TrainerCard({ trainer, onEdit }: TrainerCardProps) {
           </View>
         </View>
         {/* Only show badge for trainers on leave */}
-        {trainer.status === "İzinli" && (
-          <View className="px-3 py-1 rounded-full bg-orange-500">
+        {trainer.onLeave && (
+          <View className="px-3 py-1 rounded-full bg-orange-600">
             <Text className="text-white text-xs font-medium">İzinli</Text>
           </View>
         )}

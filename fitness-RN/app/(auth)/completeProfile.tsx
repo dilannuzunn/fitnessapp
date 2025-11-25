@@ -8,7 +8,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useUserProfile } from "@/context/UserProfileContext";
 
 export default function CompleteProfileScreen() {
-  const { role, phone } = useLocalSearchParams<{ role: string; phone?: string }>();
+  const { role, phone, email } = useLocalSearchParams<{
+    role: string;
+    phone?: string;
+    email?: string;
+  }>();
   const { updateProfile } = useUserProfile();
   const [gender, setGender] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -36,11 +40,11 @@ export default function CompleteProfileScreen() {
   };
   const handleComplete = () => {
     // Form validasyonu
-    if (!gender || !birthDate || !weight || !height) {
+    if (!weight || !height) {
       Alert.alert("Hata", "Lütfen tüm alanları doldurun");
       return;
     }
-    
+
     // Profil bilgilerini context'e kaydet
     updateProfile({
       gender,
@@ -48,11 +52,12 @@ export default function CompleteProfileScreen() {
       weight,
       height,
       phone: phone,
+      email: email,
     });
-    
+
     // Profil tamamlama işlemi
     console.log("Profile completed:", { gender, birthDate, weight, height });
-    
+
     // Rol'e göre yönlendirme
     if (role === "trainer") {
       router.push("/(main)/(tabs)/trainer");
@@ -84,62 +89,8 @@ export default function CompleteProfileScreen() {
           </Text>
         </View>
 
-        {/* Cinsiyet Seçimi */}
-        <View className="mb-6">
-          <Text className="text-white text-md mb-3">Cinsiyetinizi Seçin</Text>
-          <View className="flex-row gap-3">
-            <TouchableOpacity
-              onPress={() => setGender("erkek")}
-              className={`flex-1 p-4 rounded-lg border ${
-                gender === "erkek"
-                  ? "bg-[#21BBD5] border-[#21BBD5]"
-                  : "bg-[#3A3D4A] border-[#4A4D5A]"
-              }`}
-            >
-              <Text
-                className={`text-center font-medium ${
-                  gender === "erkek" ? "text-white" : "text-gray-300"
-                }`}
-              >
-                Erkek
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setGender("kadın")}
-              className={`flex-1 p-4 rounded-lg border ${
-                gender === "kadın"
-                  ? "bg-[#21BBD5] border-[#21BBD5]"
-                  : "bg-[#3A3D4A] border-[#4A4D5A]"
-              }`}
-            >
-              <Text
-                className={`text-center font-medium ${
-                  gender === "kadın" ? "text-white" : "text-gray-300"
-                }`}
-              >
-                Kadın
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Doğum Tarihi */}
-        <View className="mb-6">
-          <Text className="text-white text-md mb-3">Doğum Tarihi</Text>
-          <TextInput
-            className="bg-[#3A3D4A] text-white p-4 rounded-lg border border-[#4A4D5A] w-full h-14"
-            placeholder="GG/AA/YYYY"
-            placeholderTextColor="#8E8E93"
-            value={birthDate}
-            onChangeText={handleBirthDateChange}
-            keyboardType="numeric"
-            maxLength={10}
-          />
-        </View>
-
         {/* Kilo ve Boy */}
-        <View className="flex-row gap-3 mb-8">
+        <View className="gap-4 mb-8">
           <View className="flex-1">
             <Text className="text-white text-md mb-3">Kilonuz (kg)</Text>
             <TextInput

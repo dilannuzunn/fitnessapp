@@ -23,6 +23,7 @@ interface MemberStorageContextType {
   updateMember: (id: number, memberData: Partial<Member>) => void;
   deleteMember: (id: number) => void;
   getMemberByPhone: (phone: string) => Member | undefined;
+  getMemberByEmail: (email: string) => Member | undefined;
 }
 
 const MemberStorageContext = createContext<
@@ -69,7 +70,7 @@ export const MemberStorageProvider = ({
       package: "Standard",
       status: "Aktif",
       remainingDays: 47,
-      totalVisits: 89,
+      totalVisits: 102,
     },
   ]);
 
@@ -104,6 +105,14 @@ export const MemberStorageProvider = ({
     );
   };
 
+  const getMemberByEmail = (email: string): Member | undefined => {
+    // Email'i küçük harfe dönüştür ve ara
+    const normalizedEmail = email.toLowerCase().trim();
+    return members.find(
+      (member) => member.email?.toLowerCase() === normalizedEmail
+    );
+  };
+
   return (
     <MemberStorageContext.Provider
       value={{
@@ -112,6 +121,7 @@ export const MemberStorageProvider = ({
         updateMember,
         deleteMember,
         getMemberByPhone,
+        getMemberByEmail,
       }}
     >
       {children}

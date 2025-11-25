@@ -4,7 +4,7 @@ using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Models
 {
-    [Table("abonelik")]
+    [Table("abonelikler")]
     public class Abonelik
     {
         [Key]

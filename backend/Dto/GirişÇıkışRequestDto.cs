@@ -2,7 +2,7 @@ namespace FitnessApp.Dto
 {
     public class GirişÇıkışRequestDto
     {
-        public int KullaniciId { get; set; }
+        public Guid KullaniciToken { get; set; }
         public Guid QrToken { get; set; }
     }
 }

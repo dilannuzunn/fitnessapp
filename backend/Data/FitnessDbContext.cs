@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
 using fitneessapp.Models;
+using fitnessApp.Models;
 
 namespace FitnessApp.Data;
 
@@ -24,6 +25,18 @@ public class FitnessDbContext : DbContext
     public DbSet<Dogrulamakodlari> Dogrulamakodlari { get; set; } = null!;
 
     public DbSet<AntrenorCalismaGunleri> AntrenorCalismaGunleri { get; set; } = null!;
+
+    public DbSet<Randevuuye> RandevuUye { get; set; } = null!;
+
+    public DbSet<Dersler> Dersler { get; set; } = null!;
+    public DbSet<DersAntrenor> DersAntrenor { get; set; } = null!;
+
+    public DbSet<DersGunleri> DersGunleri { get; set; } = null!;
+    public DbSet<PaketOzellik> PaketOzellikler { get; set; } = null!;
+    public DbSet<PaketOzellikAtama> PaketOzellikAtama { get; set; } = null!;
+
+    public DbSet<AntrenorUzmanlik> AntrenorUzmanlikler { get; set; } = null!;
+    public DbSet<Uzmanlik> Uzmanliklar { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -89,7 +102,7 @@ public class FitnessDbContext : DbContext
 
         modelBuilder.Entity<Abonelik>()
             .HasOne(a => a.Kullanici)
-            .WithMany()
+            .WithMany(k => k.Abonelikler)
             .HasForeignKey(a => a.KullaniciId)
             .OnDelete(DeleteBehavior.Cascade);
 
@@ -110,7 +123,73 @@ public class FitnessDbContext : DbContext
                 entity.Property(e => e.Gun).HasColumnName("gun");
                 entity.Property(e => e.Dolu).HasColumnName("dolu");
             });
+        modelBuilder.Entity<Randevuuye>()
+            .HasKey(ru => new { ru.RandevuId, ru.UyeId });
+
+        modelBuilder.Entity<Randevuuye>()
+            .HasOne(ru => ru.Randevu)
+            .WithOne(r => r.Randevuuye)
+            .HasForeignKey<Randevuuye>(ru => ru.RandevuId);
+
+        modelBuilder.Entity<Randevuuye>()
+            .HasOne(ru => ru.Uye)
+            .WithMany()
+            .HasForeignKey(ru => ru.UyeId);
+
+        modelBuilder.Entity<DersAntrenor>()
+        .HasKey(da => new { da.DersId, da.AntrenorId });
+
+        modelBuilder.Entity<DersAntrenor>()
+            .HasOne(da => da.Dersler)
+            .WithMany(d => d.DersAntrenorList)
+            .HasForeignKey(da => da.DersId);
+
+        modelBuilder.Entity<DersAntrenor>()
+            .HasOne(da => da.Antrenor)
+            .WithMany()
+            .HasForeignKey(da => da.AntrenorId);
+
+        modelBuilder.Entity<PaketOzellikAtama>()
+        .HasKey(p => new { p.paket_id, p.ozellik_id });
+
+        modelBuilder.Entity<PaketOzellikAtama>()
+            .HasOne(p => p.Paket)
+            .WithMany()
+            .HasForeignKey(p => p.paket_id);
+
+        modelBuilder.Entity<PaketOzellikAtama>()
+            .HasOne(p => p.Ozellik)
+            .WithMany()
+            .HasForeignKey(p => p.ozellik_id);
+        modelBuilder.Entity<AntrenorUzmanlik>()
+            .HasKey(au => new { au.AntrenorId, au.UzmanlikId });
+        modelBuilder.Entity<AntrenorUzmanlik>()
+    .ToTable("antrenor_uzmanlik")
+    .HasKey(au => new { au.AntrenorId, au.UzmanlikId });
+
+        modelBuilder.Entity<AntrenorUzmanlik>()
+            .HasOne(au => au.AntrenorBilgi)
+            .WithMany(a => a.AntrenorUzmanliklar)
+            .HasForeignKey(au => au.AntrenorId)
+            .HasConstraintName("FK_AntrenorUzmanlik_AntrenorBilgi")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<AntrenorUzmanlik>()
+            .HasOne(au => au.Uzmanlik)
+            .WithMany(u => u.AntrenorUzmanliklar)
+            .HasForeignKey(au => au.UzmanlikId)
+            .HasConstraintName("FK_AntrenorUzmanlik_Uzmanlik")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<AntrenorUzmanlik>()
+            .Property(au => au.AntrenorId)
+            .HasColumnName("antrenor_id");
+
+        modelBuilder.Entity<AntrenorUzmanlik>()
+            .Property(au => au.UzmanlikId)
+            .HasColumnName("uzmanlik_id");
+
     }
     
+        
 }
-    

@@ -6,17 +6,23 @@ import GradientButton from "@/components/GradientButton";
 import { router } from "expo-router";
 import { useMemberStorage } from "@/context/MemberStorageContext";
 import { useUserProfile } from "@/context/UserProfileContext";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function OTPScreen() {
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [showOTP, setShowOTP] = useState(false);
-  const { getMemberByPhone } = useMemberStorage();
+  const { getMemberByEmail } = useMemberStorage();
   const { setProfileFromMember } = useUserProfile();
 
+  const isValidEmail = (emailStr: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(emailStr);
+  };
+
   const handleSendOTP = () => {
-    if (phoneNumber.length < 10) {
-      Alert.alert("Hata", "Geçerli bir telefon numarası girin");
+    if (!isValidEmail(email)) {
+      Alert.alert("Hata", "Geçerli bir email adresi girin");
       return;
     }
     setShowOTP(true);
@@ -37,16 +43,26 @@ export default function OTPScreen() {
         router.push("/(main)/(tabs)/admin");
         break;
       case "3333":
-        // Telefon numarasına göre üye kontrolü
-        const existingMember = getMemberByPhone(phoneNumber);
-        
+        // Email'e göre üye kontrolü
+        const existingMember = getMemberByEmail(email);
+
+        console.log("=== OTP Code 3333 ===");
+        console.log("Email searched:", email);
+        console.log("Member found:", existingMember);
+        console.log("Member package:", existingMember?.package);
+
         if (existingMember) {
           // Kayıtlı üye bulundu, profil bilgilerini aktar
           setProfileFromMember(existingMember);
+          console.log("setProfileFromMember called with:", existingMember);
           router.push("/(main)/(tabs)/member");
         } else {
           // Yeni üye, profil tamamlama sayfasına git
-          router.push(`/(auth)/completeProfile?role=member&phone=${encodeURIComponent(phoneNumber)}`);
+          router.push(
+            `/(auth)/completeProfile?role=member&email=${encodeURIComponent(
+              email
+            )}`
+          );
         }
         break;
       default:
@@ -58,24 +74,34 @@ export default function OTPScreen() {
     <View className="flex-1 bg-[#2A2C38] px-6 pt-16 justify-center">
       <View className="mb-8">
         <Text className="text-white text-center text-md">
-          Telefon numaranızı girin ve SMS ile gelen kodu doğrulayın:
+          Email adresinizi girin ve kod ile doğrulayın:
         </Text>
       </View>
 
       <View className="mb-6">
-        <Text className="text-white text-md mb-4">Telefon Numarası: </Text>
-        <TextInput
-          className="bg-[#161818] text-white text-xl p-4 rounded-lg border border-[#4A4D5A] w-full h-16"
-          placeholder="05XX XXX XX XX"
-          placeholderTextColor="#8E8E93"
-          value={phoneNumber}
-          onChangeText={setPhoneNumber}
-          keyboardType="phone-pad"
-          maxLength={11}
-        />
+        {/* Email Input */}
+        <View className="mb-4">
+          <Text className="text-white text-sm font-semibold mb-2">Email</Text>
+          <View className="flex-row items-center bg-[#161818] rounded-lg border border-[#4A4D5A] px-4">
+            <Ionicons name="mail-outline" size={20} color="#21BBD5" />
+            <TextInput
+              className="flex-1 text-white p-3 ml-2"
+              placeholder="example@email.com"
+              placeholderTextColor="#8E8E93"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+          </View>
+        </View>
+
         {!showOTP && (
           <View className="mt-4">
-            <GradientButton title="SMS Gönder" onPress={handleSendOTP} />
+            <GradientButton
+              title="Doğrulama Kodu Gönder"
+              onPress={handleSendOTP}
+            />
           </View>
         )}
       </View>
@@ -84,7 +110,7 @@ export default function OTPScreen() {
       {showOTP && (
         <View className="mb-6">
           <Text className="text-white text-md mb-2">
-            {phoneNumber} numarasına gönderilen 4 haneli kodu girin
+            {email} adresine gönderilen 4 haneli kodu girin
           </Text>
           <TextInput
             className="bg-[#161818] text-white p-2 rounded-lg border border-[#4A4D5A] text-center text-xl w-full h-16"
@@ -103,7 +129,7 @@ export default function OTPScreen() {
 
           <TouchableOpacity onPress={() => setShowOTP(false)} className="mt-4">
             <Text className="text-[#21BBD5] text-center text-sm">
-              Telefon numarasını değiştir
+              Email adresini değiştir
             </Text>
           </TouchableOpacity>
         </View>
@@ -115,6 +141,9 @@ export default function OTPScreen() {
         <Text className="text-[#21BBD5] text-xs">1111 - Antrenör Paneli</Text>
         <Text className="text-[#21BBD5] text-xs">2222 - Admin Paneli</Text>
         <Text className="text-[#21BBD5] text-xs">3333 - Üye Paneli</Text>
+        <Text className="text-white/50 text-xs mt-3">
+          Test Üye: dilarakahramnn@gmail.com
+        </Text>
       </View>
     </View>
   );

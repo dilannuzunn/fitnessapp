@@ -4,14 +4,17 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import GroupClassCard from "@/components/GroupClassCard";
 import GroupClassModal from "@/components/GroupClassModal";
+import { useGroupClassStorage } from "@/context/GroupClassStorageContext";
 import { Ionicons } from "@expo/vector-icons";
 
 interface GroupClass {
   id: number;
   name: string;
-  time: string;
-  day: string;
-  capacity: string;
+  startTime: string;
+  endTime: string;
+  days: string[];
+  capacity: number;
+  currentCapacity: number;
   instructor: string;
   status: "Düzenle";
 }
@@ -20,55 +23,9 @@ export default function GrupDersleriScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingClass, setEditingClass] = useState<GroupClass | null>(null);
 
-  const [groupClasses, setGroupClasses] = useState<GroupClass[]>([
-    {
-      id: 1,
-      name: "Pilates",
-      time: "09:00-10:00",
-      day: "Pazartesi",
-      capacity: "12/15 Kişi",
-      instructor: "Ayşe Yılmaz",
-      status: "Düzenle",
-    },
-    {
-      id: 2,
-      name: "Yoga",
-      time: "11:00-12:00",
-      day: "Salı",
-      capacity: "8/12 Kişi",
-      instructor: "Mehmet Kaya",
-      status: "Düzenle",
-    },
-    {
-      id: 3,
-      name: "Crossfit",
-      time: "18:00-19:00",
-      day: "Çarşamba",
-      capacity: "15/20 Kişi",
-      instructor: "Fatma Şahin",
-      status: "Düzenle",
-    },
-    {
-      id: 4,
-      name: "Zumba",
-      time: "19:30-20:30",
-      day: "Perşembe",
-      capacity: "10/15 Kişi",
-      instructor: "Selin Arslan",
-      status: "Düzenle",
-    },
-    {
-      id: 5,
-      name: "Body Pump",
-      time: "07:00-08:00",
-      day: "Cuma",
-      capacity: "6/10 Kişi",
-      instructor: "Ali Çelik",
-      status: "Düzenle",
-    },
-  ]);
+  const { groupClasses, addGroupClass, updateGroupClass, deleteGroupClass } =
+    useGroupClassStorage();
 
-  // No filtering needed, show all classes
   const filteredClasses = groupClasses;
 
   const handleEditClass = (groupClass: GroupClass) => {
@@ -84,17 +41,12 @@ export default function GrupDersleriScreen() {
   const handleSaveClass = (classData: Omit<GroupClass, "id"> | GroupClass) => {
     if ("id" in classData) {
       // Editing existing class
-      setGroupClasses((prevClasses) =>
-        prevClasses.map((c) => (c.id === classData.id ? classData : c))
-      );
+      updateGroupClass(classData.id, classData);
     } else {
       // Adding new class
-      const newClass: GroupClass = {
-        ...classData,
-        id: Math.max(...groupClasses.map((c) => c.id), 0) + 1,
-      };
-      setGroupClasses((prevClasses) => [...prevClasses, newClass]);
+      addGroupClass(classData);
     }
+    setModalVisible(false);
   };
 
   return (

@@ -7,6 +7,8 @@ import {
   TextInput as RNTextInput,
 } from "react-native";
 import { Text } from "@/components/Text";
+import PhoneNumberInput from "@/components/PhoneNumberInput";
+import BirthDateInput from "@/components/BirthDateInput";
 import { Ionicons } from "@expo/vector-icons";
 
 interface Member {
@@ -148,19 +150,12 @@ export default function EditMemberModal({
               />
             </View>
 
-            <View className="mb-6">
-              <Text className="text-white text-base font-medium mb-2">
-                Telefon
-              </Text>
-              <RNTextInput
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-                value={phone}
-                onChangeText={setPhone}
-                placeholder="0500 000 00 00"
-                keyboardType="phone-pad"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
+            <PhoneNumberInput
+              value={phone}
+              onChangeText={setPhone}
+              label="Telefon"
+              showIcon={true}
+            />
 
             <View className="mb-6">
               <Text className="text-white text-base font-medium mb-2">
@@ -201,18 +196,12 @@ export default function EditMemberModal({
               />
             </View>
 
-            <View className="mb-6">
-              <Text className="text-white text-base font-medium mb-2">
-                Doğum Tarihi
-              </Text>
-              <RNTextInput
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-                value={birthDate}
-                onChangeText={setBirthDate}
-                placeholder="DD/MM/YYYY"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
+            <BirthDateInput
+              value={birthDate}
+              onChangeText={setBirthDate}
+              label="Doğum Tarihi"
+              placeholder="GG.AA.YYYY"
+            />
           </View>
 
           {/* Paket Seçimi */}

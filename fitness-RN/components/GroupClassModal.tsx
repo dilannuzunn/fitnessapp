@@ -1,15 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { View, Modal, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { View, Modal, ScrollView, TouchableOpacity, Alert, TextInput as RNTextInput } from "react-native";
 import { Text } from "@/components/Text";
-import { TextInput } from "react-native";
+import TimeInput from "@/components/TimeInput";
+import SimpleDropdown from "@/components/SimpleDropdown";
+import { useTrainerStorage } from "@/context/TrainerStorageContext";
 import { Ionicons } from "@expo/vector-icons";
 
 interface GroupClass {
   id: number;
   name: string;
-  time: string;
-  day: string;
-  capacity: string;
+  startTime: string;
+  endTime: string;
+  days: string[];
+  capacity: number;
+  currentCapacity: number;
   instructor: string;
   status: "Düzenle";
 }
@@ -37,41 +41,50 @@ export default function GroupClassModal({
   onSave,
   editingClass,
 }: GroupClassModalProps) {
+  const { trainers } = useTrainerStorage();
+
   const [name, setName] = useState("");
-  const [time, setTime] = useState("");
-  const [day, setDay] = useState("Pazartesi");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [capacity, setCapacity] = useState("");
+  const [currentCapacity, setCurrentCapacity] = useState("");
   const [instructor, setInstructor] = useState("");
-  const [showDayPicker, setShowDayPicker] = useState(false);
 
   useEffect(() => {
     if (editingClass) {
       setName(editingClass.name);
-      setTime(editingClass.time);
-      setDay(editingClass.day);
-      setCapacity(editingClass.capacity);
+      setStartTime(editingClass.startTime);
+      setEndTime(editingClass.endTime);
+      setSelectedDays(editingClass.days || []);
+      setCapacity(editingClass.capacity.toString());
+      setCurrentCapacity(editingClass.currentCapacity.toString());
       setInstructor(editingClass.instructor);
     } else {
       // Reset form for new class
       setName("");
-      setTime("");
-      setDay("Pazartesi");
+      setStartTime("");
+      setEndTime("");
+      setSelectedDays([]);
       setCapacity("");
+      setCurrentCapacity("");
       setInstructor("");
     }
   }, [editingClass, visible]);
 
   const handleSave = () => {
-    if (!name || !time || !day || !capacity || !instructor) {
+    if (!name || !startTime || !endTime || selectedDays.length === 0 || !capacity || !currentCapacity || !instructor) {
       Alert.alert("Hata", "Lütfen tüm alanları doldurun");
       return;
     }
 
     const classData = {
       name,
-      time,
-      day,
-      capacity,
+      startTime,
+      endTime,
+      days: selectedDays,
+      capacity: parseInt(capacity),
+      currentCapacity: parseInt(currentCapacity),
       instructor,
       status: "Düzenle" as const,
     };
@@ -105,13 +118,13 @@ export default function GroupClassModal({
           </TouchableOpacity>
         </View>
 
-        <ScrollView className="flex-1 p-6">
+        <ScrollView className="flex-1 p-6" nestedScrollEnabled={true}>
           {/* Class Name */}
           <View className="mb-6">
             <Text className="text-white text-base font-medium mb-2">
               Ders Adı
             </Text>
-            <TextInput
+            <RNTextInput
               className="bg-[#3A4857] text-white p-4 rounded-xl"
               value={name}
               onChangeText={setName}
@@ -120,84 +133,107 @@ export default function GroupClassModal({
             />
           </View>
 
-          {/* Time */}
+          {/* Start Time */}
           <View className="mb-6">
-            <Text className="text-white text-base font-medium mb-2">Saat</Text>
-            <TextInput
-              className="bg-[#3A4857] text-white p-4 rounded-xl"
-              value={time}
-              onChangeText={setTime}
-              placeholder="Örn: 09:00-10:00"
-              placeholderTextColor="#9CA3AF"
+            <TimeInput
+              value={startTime}
+              onChangeText={setStartTime}
+              label="Başlangıç Saati"
             />
           </View>
 
-          {/* Day Picker */}
+          {/* End Time */}
           <View className="mb-6">
-            <Text className="text-white text-base font-medium mb-2">Gün</Text>
-            <TouchableOpacity
-              className="bg-[#3A4857] p-4 rounded-xl flex-row items-center justify-between"
-              onPress={() => setShowDayPicker(!showDayPicker)}
-            >
-              <Text className="text-white">{day}</Text>
-              <Ionicons
-                name={showDayPicker ? "chevron-up" : "chevron-down"}
-                size={20}
-                color="#9CA3AF"
-              />
-            </TouchableOpacity>
-
-            {showDayPicker && (
-              <View className="bg-[#3A4857] rounded-xl mt-2 overflow-hidden">
-                {days.map((dayOption) => (
-                  <TouchableOpacity
-                    key={dayOption}
-                    className="p-4 border-b border-gray-600 last:border-b-0"
-                    onPress={() => {
-                      setDay(dayOption);
-                      setShowDayPicker(false);
-                    }}
-                  >
-                    <Text
-                      className={`${
-                        day === dayOption ? "text-[#21BBD5]" : "text-white"
-                      }`}
-                    >
-                      {dayOption}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
+            <TimeInput
+              value={endTime}
+              onChangeText={setEndTime}
+              label="Bitiş Saati"
+            />
           </View>
 
-          {/* Capacity */}
+          {/* Trainer Selection Dropdown - Before Days */}
+          <View className="mb-6">
+            <SimpleDropdown
+              options={trainers
+                .filter((t) => t.offersGroupLessons === true)
+                .map((t) => ({
+                  id: t.id,
+                  name: t.name,
+                }))}
+              selectedValue={instructor}
+              onSelect={(option) => setInstructor(option.name)}
+              label="Eğitmen"
+              placeholder="Eğitmen seçiniz"
+              searchEnabled={true}
+            />
+          </View>
+
+          {/* Days Picker - Multiple selection */}
+          <View className="mb-6">
+            <Text className="text-white text-base font-medium mb-3">Günler</Text>
+            <View className="flex-row flex-wrap gap-2">
+              {days.map((dayOption) => (
+                <TouchableOpacity
+                  key={dayOption}
+                  onPress={() => {
+                    if (selectedDays.includes(dayOption)) {
+                      setSelectedDays(selectedDays.filter((d) => d !== dayOption));
+                    } else {
+                      setSelectedDays([...selectedDays, dayOption]);
+                    }
+                  }}
+                  className={`px-4 py-2 rounded-lg ${
+                    selectedDays.includes(dayOption)
+                      ? "bg-[#21BBD5]"
+                      : "bg-[#3A4857]"
+                  }`}
+                >
+                  <Text
+                    className={`${
+                      selectedDays.includes(dayOption)
+                        ? "text-white font-semibold"
+                        : "text-gray-400"
+                    } text-sm`}
+                  >
+                    {dayOption.slice(0, 3)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          {/* Total Capacity */}
           <View className="mb-6">
             <Text className="text-white text-base font-medium mb-2">
-              Kapasite
+              Toplam Kapasite (Kişi Sayısı)
             </Text>
-            <TextInput
+            <RNTextInput
               className="bg-[#3A4857] text-white p-4 rounded-xl"
               value={capacity}
               onChangeText={setCapacity}
-              placeholder="Örn: 12/15 Kişi"
+              placeholder="Örn: 15"
               placeholderTextColor="#9CA3AF"
+              keyboardType="numeric"
             />
           </View>
 
-          {/* Instructor */}
+          {/* Current Capacity */}
           <View className="mb-6">
             <Text className="text-white text-base font-medium mb-2">
-              Eğitmen
+              Mevcut Katılımcı
             </Text>
-            <TextInput
+            <RNTextInput
               className="bg-[#3A4857] text-white p-4 rounded-xl"
-              value={instructor}
-              onChangeText={setInstructor}
-              placeholder="Eğitmen adı"
+              value={currentCapacity}
+              onChangeText={setCurrentCapacity}
+              placeholder="Örn: 12"
               placeholderTextColor="#9CA3AF"
+              keyboardType="numeric"
             />
           </View>
+
+          {/* Spacer to push dropdown below visible content */}
+          <View className="h-16" />
         </ScrollView>
       </View>
     </Modal>

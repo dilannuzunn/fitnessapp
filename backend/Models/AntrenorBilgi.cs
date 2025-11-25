@@ -6,10 +6,7 @@ namespace FitnessApp.Models
     public class AntrenorBilgi
     {
         [Key, ForeignKey("kullanici")]
-        public int antrenor_id { get; set; } // PK ve FK aynı
-
-        [MaxLength(100)]
-        public string? uzmanlik { get; set; }
+        public int antrenor_id { get; set; }
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal? saatlik_ucret { get; set; }
@@ -24,5 +21,7 @@ namespace FitnessApp.Models
         // Navigation property
         [JsonIgnore]
         public Kullanici kullanici { get; set; }
+
+        public ICollection<AntrenorUzmanlik>? AntrenorUzmanliklar { get; set; }
     }
 }

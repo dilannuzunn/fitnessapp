@@ -26,5 +26,7 @@ namespace  FitnessApp.Models
         [Column("durum")]
         [StringLength(50)]
         public giris_durum_enum Durum { get; set; }
+
+         public Kullanici Kullanici { get; set; }
     }
 }

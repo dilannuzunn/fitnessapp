@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using FitnessApp.Data;
+using FitnessApp.Dto;
 
 namespace FitnessApp.Controllers
 {
@@ -16,20 +17,31 @@ namespace FitnessApp.Controllers
             _context = context;
         }
 
-        // 🔹 Tüm paketleri getir
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Paket>>> GetPaketler()
+        public async Task<ActionResult<IEnumerable<object>>> GetPaketler()
         {
             var paketler = await _context.Paketler
-                .Include(p => p.salon) // salon bilgisini dahil et (isteğe bağlı)
+                .Include(p => p.salon)
+                .Select(p => new
+                {
+                    p.paket_id,
+                    p.paket_adi,
+                    p.paket_detayi,
+                    p.fiyat,
+                    p.sure_gun,
+                    Salon = p.salon != null ? p.salon.ad : null,
+                    Ozellikler = _context.PaketOzellikAtama
+                        .Where(pa => pa.paket_id == p.paket_id)
+                        .Include(pa => pa.Ozellik)
+                        .Select(pa => pa.Ozellik.OzellikAdi)
+                        .ToList()
+                })
                 .ToListAsync();
 
             return Ok(paketler);
         }
-
-        // 🔹 ID’ye göre tek paket getir
         [HttpGet("{id}")]
-        public async Task<ActionResult<Paket>> GetPaketById(int id)
+        public async Task<ActionResult<object>> GetPaketById(int id)
         {
             var paket = await _context.Paketler
                 .Include(p => p.salon)
@@ -38,68 +50,79 @@ namespace FitnessApp.Controllers
             if (paket == null)
                 return NotFound(new { message = "Paket bulunamadı." });
 
-            return Ok(paket);
+            var ozellikler = await _context.PaketOzellikAtama
+                .Where(pa => pa.paket_id == paket.paket_id)
+                .Include(pa => pa.Ozellik)
+                .Select(pa => pa.Ozellik.OzellikAdi)
+                .ToListAsync();
+
+            return Ok(new
+            {
+                paket.paket_id,
+                paket.paket_adi,
+                paket.paket_detayi,
+                paket.fiyat,
+                paket.sure_gun,
+                Salon = paket.salon != null ? paket.salon.ad : null,
+                Ozellikler = ozellikler
+            });
         }
 
-        // 🔹 Yeni paket ekle
-        [HttpPost]
-        public async Task<ActionResult<Paket>> AddPaket([FromBody] Paket paket)
-        {
-            // 1️⃣ Model validation
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            // 2️⃣ salon_id'nin geçerli olup olmadığını kontrol et
-            if (paket.salon_id <= 0) // 0 veya negatif değerler için ekstra kontrol
-                return BadRequest("Salon ID must be greater than 0.");
-
-            var salonExists = await _context.Salonlar.AnyAsync(s => s.salon_id == paket.salon_id);
-            if (!salonExists)
-                return BadRequest($"Salon with ID {paket.salon_id} does not exist.");
-
-            // 3️⃣ Paket ekleme
-            _context.Paketler.Add(paket);
-            await _context.SaveChangesAsync();
-
-            // 4️⃣ Başarılı yanıt döndür
-            return CreatedAtAction(nameof(GetPaketById), new { id = paket.paket_id }, paket);
-        }
-
-
-
-
-
-        // 🔹 Paket güncelle
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdatePaket(int id, [FromBody] Paket paket)
+        public async Task<IActionResult> UpdatePaket(int id, [FromBody] PaketDto dto)
         {
-            // URL'deki id ile paketi bul
-            var mevcutPaket = await _context.Paketler.FindAsync(id);
-            if (mevcutPaket == null)
+            var paket = await _context.Paketler.FindAsync(id);
+            if (paket == null)
                 return NotFound(new { message = "Güncellenecek paket bulunamadı." });
 
-            // Güncellenecek alanlar
-            mevcutPaket.salon_id = paket.salon_id;
-            mevcutPaket.paket_adi = paket.paket_adi;
-            mevcutPaket.paket_detayi = paket.paket_detayi;
-            mevcutPaket.fiyat = paket.fiyat;
-            mevcutPaket.sure_gun = paket.sure_gun;
+            paket.salon_id = dto.salon_id;
+            paket.paket_adi = dto.paket_adi;
+            paket.paket_detayi = dto.paket_detayi;
+            paket.fiyat = dto.fiyat;
+            paket.sure_gun = dto.sure_gun;
 
-            // Değişiklikleri kaydet
+            // Özellik güncellemesi
+            var mevcutOzellikAtamalar = await _context.PaketOzellikAtama
+                .Where(pa => pa.paket_id == paket.paket_id)
+                .ToListAsync();
+
+            _context.PaketOzellikAtama.RemoveRange(mevcutOzellikAtamalar);
             await _context.SaveChangesAsync();
 
-            return Ok(mevcutPaket);
+            foreach (var ozellikAdi in dto.ozellikler)
+            {
+                var ozellik = await _context.PaketOzellikler
+                    .FirstOrDefaultAsync(o => o.OzellikAdi.ToLower() == ozellikAdi.ToLower());
+
+                if (ozellik == null)
+                {
+                    ozellik = new PaketOzellik { OzellikAdi = ozellikAdi };
+                    _context.PaketOzellikler.Add(ozellik);
+                    await _context.SaveChangesAsync();
+                }
+
+                _context.PaketOzellikAtama.Add(new PaketOzellikAtama
+                {
+                    paket_id = paket.paket_id,
+                    ozellik_id = ozellik.OzellikId
+                });
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Paket güncellendi." });
         }
 
-
-
-        // 🔹 Paket sil
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletePaket(int id)
         {
             var paket = await _context.Paketler.FindAsync(id);
             if (paket == null)
                 return NotFound(new { message = "Silinecek paket bulunamadı." });
+
+            // Önce aratabloları temizle
+            var atamalar = _context.PaketOzellikAtama.Where(pa => pa.paket_id == id);
+            _context.PaketOzellikAtama.RemoveRange(atamalar);
 
             _context.Paketler.Remove(paket);
             await _context.SaveChangesAsync();
@@ -109,16 +132,84 @@ namespace FitnessApp.Controllers
 
         // 🔹 Belirli salona ait paketleri getir
         [HttpGet("salon/{salonId}")]
-        public async Task<ActionResult<IEnumerable<Paket>>> GetPaketlerBySalonId(int salonId)
+        public async Task<ActionResult<IEnumerable<object>>> GetPaketlerBySalonId(int salonId)
         {
             var paketler = await _context.Paketler
                 .Where(p => p.salon_id == salonId)
+                .Select(p => new
+                {
+                    p.paket_id,
+                    p.paket_adi,
+                    p.paket_detayi,
+                    p.fiyat,
+                    p.sure_gun,
+                    Ozellikler = _context.PaketOzellikAtama
+                        .Where(pa => pa.paket_id == p.paket_id)
+                        .Include(pa => pa.Ozellik)
+                        .Select(pa => pa.Ozellik.OzellikAdi)
+                        .ToList()
+                })
                 .ToListAsync();
 
-            if (paketler == null || !paketler.Any())
+            if (!paketler.Any())
                 return NotFound(new { message = "Bu salona ait paket bulunamadı." });
 
             return Ok(paketler);
         }
+
+        [HttpPost("paket-ekle")]
+        public async Task<IActionResult> CreatePaket([FromBody] PaketDto dto)
+        {
+            var paket = new Paket
+            {
+                salon_id = dto.salon_id,
+                paket_adi = dto.paket_adi,
+                paket_detayi = dto.paket_detayi,
+                fiyat = dto.fiyat,
+                sure_gun = dto.sure_gun
+            };
+
+            _context.Paketler.Add(paket);
+            await _context.SaveChangesAsync();
+
+
+            foreach (var ozellikAdi in dto.ozellikler)
+            {
+                var ozellik = await _context.PaketOzellikler
+                    .FirstOrDefaultAsync(o => o.OzellikAdi.ToLower() == ozellikAdi.ToLower());
+
+
+                if (ozellik == null)
+                {
+                    ozellik = new PaketOzellik
+                    {
+                        OzellikAdi = ozellikAdi
+                    };
+
+                    _context.PaketOzellikler.Add(ozellik);
+                    await _context.SaveChangesAsync();
+                }
+
+                // 3) Atama tablosuna ekle
+                _context.PaketOzellikAtama.Add(new PaketOzellikAtama
+                {
+                    paket_id = paket.paket_id,
+                    ozellik_id = ozellik.OzellikId
+                });
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                paket.paket_id,
+                paket.paket_adi,
+                paket.fiyat,
+                paket.sure_gun,
+                ozellikler = dto.ozellikler
+            });
+
+        }
+
     }
 }

@@ -9,12 +9,17 @@ interface UserProfile {
   age?: number;
   email?: string;
   phone?: string;
+  package?: string;
+  status?: string;
+  remainingDays?: number;
+  totalVisits?: number;
 }
 
 interface UserProfileContextType {
   profile: UserProfile;
   updateProfile: (newProfile: Partial<UserProfile>) => void;
   setProfileFromMember: (memberData: any) => void;
+  clearProfile: () => void;
 }
 
 const UserProfileContext = createContext<UserProfileContextType | undefined>(
@@ -40,6 +45,10 @@ export const UserProfileProvider = ({ children }: UserProfileProviderProps) => {
     birthDate: "",
     weight: "",
     height: "",
+    package: "Fit Premium",
+    status: "Aktif",
+    remainingDays: 0,
+    totalVisits: 0,
   });
 
   const calculateAge = (birthDate: string): number => {
@@ -82,13 +91,31 @@ export const UserProfileProvider = ({ children }: UserProfileProviderProps) => {
       gender: memberData.gender || prev.gender,
       weight: memberData.weight || prev.weight,
       height: memberData.height || prev.height,
+      package: memberData.package || prev.package,
+      status: memberData.status || prev.status,
+      remainingDays: memberData.remainingDays ?? prev.remainingDays,
+      totalVisits: memberData.totalVisits ?? prev.totalVisits,
       age: memberData.birthDate ? calculateAge(memberData.birthDate) : prev.age,
     }));
   };
 
+  const clearProfile = () => {
+    setProfile({
+      name: "Anonymus User",
+      gender: "",
+      birthDate: "",
+      weight: "",
+      height: "",
+      package: "Fit Premium",
+      status: "Aktif",
+      remainingDays: 0,
+      totalVisits: 0,
+    });
+  };
+
   return (
     <UserProfileContext.Provider
-      value={{ profile, updateProfile, setProfileFromMember }}
+      value={{ profile, updateProfile, setProfileFromMember, clearProfile }}
     >
       {children}
     </UserProfileContext.Provider>

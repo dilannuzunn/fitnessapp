@@ -1,11 +1,69 @@
-import React from "react";
-import { View, ScrollView } from "react-native";
+import React, { useState } from "react";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  SectionList,
+  Alert,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
+import EditMovementModal from "@/components/EditMovementModal";
 import { Ionicons } from "@expo/vector-icons";
+import { useMovements, Movement } from "@/context/MovementsContext";
 
 export default function HareketlerScreen() {
+  const { movements, categories, addMovement, removeMovement, updateMovement } =
+    useMovements();
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedMovement, setSelectedMovement] = useState<
+    Movement | undefined
+  >();
+  const [isNewMovement, setIsNewMovement] = useState(true);
+
+  // Kategoriye göre hareketleri grupla
+  const groupedMovements = categories.map((category) => ({
+    title: category,
+    data: movements.filter((m) => m.categories.includes(category)),
+  }));
+
+  const handleAddMovement = () => {
+    setSelectedMovement(undefined);
+    setIsNewMovement(true);
+    setModalVisible(true);
+  };
+
+  const handleEditMovement = (movement: Movement) => {
+    setSelectedMovement(movement);
+    setIsNewMovement(false);
+    setModalVisible(true);
+  };
+
+  const handleDeleteMovement = (id: string) => {
+    Alert.alert(
+      "Hareket Sil",
+      "Bu hareketi silmek istediğinizden emin misiniz?",
+      [
+        { text: "İptal", onPress: () => {}, style: "cancel" },
+        {
+          text: "Sil",
+          onPress: () => removeMovement(id),
+          style: "destructive",
+        },
+      ]
+    );
+  };
+
+  const handleSaveMovement = (movement: Movement) => {
+    if (selectedMovement) {
+      updateMovement(selectedMovement.id, movement);
+    } else {
+      addMovement(movement);
+    }
+    setModalVisible(false);
+  };
+
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
@@ -14,19 +72,95 @@ export default function HareketlerScreen() {
         showMenuButton={false}
       />
 
-      <ScrollView className="flex-1 px-6" showsVerticalScrollIndicator={false}>
-        {/* Empty State */}
-        <View className="flex-1 items-center justify-center mt-20">
-          <Ionicons name="trending-up-outline" size={64} color="#6B7280" />
-          <Text className="text-gray-400 text-lg mt-4 text-center">
-            Hareketler ekranı yakında aktif olacak
-          </Text>
-          <Text className="text-gray-500 text-sm mt-2 text-center px-8">
-            Bu bölümde üye aktiviteleri, giriş-çıkış raporları ve diğer
-            hareketleri takip edebileceksiniz.
-          </Text>
-        </View>
-      </ScrollView>
+      {movements.length === 0 ? (
+        <ScrollView
+          className="flex-1 px-6"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="flex-1 items-center justify-center mt-20">
+            <Ionicons name="barbell-outline" size={64} color="#6B7280" />
+            <Text className="text-gray-400 text-lg mt-4 text-center">
+              Henüz hareket eklenmemiş
+            </Text>
+            <Text className="text-gray-500 text-sm mt-2 text-center px-8">
+              Lütfen başlamak için aşağıdaki butonu kullanarak yeni hareket
+              ekleyin.
+            </Text>
+          </View>
+        </ScrollView>
+      ) : (
+        <SectionList
+          sections={groupedMovements}
+          keyExtractor={(item, index) => item.id + index}
+          showsVerticalScrollIndicator={false}
+          className="flex-1 px-4"
+          renderItem={({ item: movement }) => (
+            <View className="bg-[#3A4857] rounded-lg p-4 mb-3">
+              <View className="flex-row items-center justify-between mb-2">
+                <Text className="text-white font-semibold text-base flex-1">
+                  {movement.name}
+                </Text>
+                <View className="flex-row gap-2 ml-3">
+                  <TouchableOpacity
+                    onPress={() => handleEditMovement(movement)}
+                    className="bg-[#21BBD5] p-2 rounded-lg"
+                  >
+                    <Ionicons name="pencil" size={18} color="white" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleDeleteMovement(movement.id)}
+                    className="bg-red-600 p-2 rounded-lg"
+                  >
+                    <Ionicons name="trash" size={18} color="white" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Kategoriler */}
+              <View className="flex-row flex-wrap gap-1 mb-2">
+                {movement.categories.map((cat) => (
+                  <View key={cat} className="bg-[#21BBD5]/20 px-2 py-1 rounded">
+                    <Text className="text-[#21BBD5] text-xs font-semibold">
+                      {cat}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              {movement.description && (
+                <Text className="text-gray-400 text-xs">
+                  {movement.description}
+                </Text>
+              )}
+            </View>
+          )}
+          renderSectionHeader={({ section: { title } }) => (
+            <View className="mt-6 mb-3">
+              <Text className="text-white text-lg font-bold">{title}</Text>
+              <View className="h-0.5 bg-[#21BBD5]/30 mt-2" />
+            </View>
+          )}
+          contentContainerStyle={{ paddingBottom: 100 }}
+        />
+      )}
+
+      {/* FAB - Yeni Hareket Ekle */}
+      <TouchableOpacity
+        onPress={handleAddMovement}
+        className="absolute bottom-28 right-6 bg-[#21BBD5] w-14 h-14 rounded-full items-center justify-center shadow-lg"
+      >
+        <Ionicons name="add" size={32} color="white" />
+      </TouchableOpacity>
+
+      {/* Modal */}
+      <EditMovementModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onSave={handleSaveMovement}
+        movement={selectedMovement}
+        categories={categories}
+        isNew={isNewMovement}
+      />
 
       <RoleBasedBottomNav role="admin" activeTab="movements" />
     </View>

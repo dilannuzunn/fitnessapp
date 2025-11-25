@@ -33,7 +33,6 @@ export default function RoleBasedBottomNav({
             icon: "qr-code-outline",
             activeIcon: "qr-code",
             isCenter: true,
-            path: "/(main)/admin/qrAdmin",
           },
           {
             id: "trainers",
@@ -64,9 +63,9 @@ export default function RoleBasedBottomNav({
             path: "/(main)/trainer/antrenman-takibi",
           },
           {
-            id: "search",
-            icon: "search",
-            activeIcon: "search",
+            id: "qr",
+            icon: "qr-code-outline",
+            activeIcon: "qr-code",
             isCenter: true,
             path: "/(main)/trainer/qr-kod",
           },
@@ -99,9 +98,9 @@ export default function RoleBasedBottomNav({
             path: "/(main)/shared/spor-programim",
           },
           {
-            id: "search",
-            icon: "search",
-            activeIcon: "search",
+            id: "qr",
+            icon: "qr-code-outline",
+            activeIcon: "qr-code",
             isCenter: true,
           },
           {
@@ -126,12 +125,9 @@ export default function RoleBasedBottomNav({
   const tabs = getTabsForRole(role);
 
   const handleTabPress = (tab: any) => {
-    if (tab.isCenter && role === "admin") {
-      router.push("/(main)/admin/qrAdmin");
-    } else if (tab.isCenter && role === "trainer") {
-      router.push("/(main)/trainer/qr-kod");
-    } else if (tab.isCenter) {
-      console.log("Search pressed");
+    if (tab.id === "qr") {
+      // Tüm roller için QR tarama sayfasına git
+      router.push("/(main)/shared/qr");
     } else if (tab.path) {
       router.push(tab.path);
     }

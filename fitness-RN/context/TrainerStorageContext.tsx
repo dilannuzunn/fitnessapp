@@ -7,12 +7,20 @@ export interface Trainer {
   students: number;
   experience: string;
   status: string;
+  gender?: "Erkek" | "Kadın";
+  onLeave?: boolean;
+  leaveStartDate?: string;
+  leaveEndDate?: string;
+  photo?: string;
   phone?: string;
   email?: string;
   certification?: string;
   hourlyRate?: string;
   availability?: string[];
   bio?: string;
+  offersPrivateLessons?: boolean;
+  offersGroupLessons?: boolean;
+  monthlyPrivateLessonHours?: number;
 }
 
 interface TrainerStorageContextType {
@@ -57,6 +65,9 @@ export const TrainerStorageProvider = ({
       hourlyRate: "150₺/saat",
       availability: ["Pazartesi", "Çarşamba", "Cuma"],
       bio: "5 yıllık deneyime sahip pilates ve mobility uzmanı.",
+      offersPrivateLessons: true,
+      offersGroupLessons: true,
+      monthlyPrivateLessonHours: 8,
     },
     {
       id: 2,
@@ -71,6 +82,9 @@ export const TrainerStorageProvider = ({
       hourlyRate: "200₺/saat",
       availability: ["Salı", "Perşembe", "Cumartesi"],
       bio: "8 yıllık deneyime sahip kuvvet ve kondisyon antrenörü.",
+      offersPrivateLessons: true,
+      offersGroupLessons: false,
+      monthlyPrivateLessonHours: 12,
     },
     {
       id: 3,
@@ -85,6 +99,9 @@ export const TrainerStorageProvider = ({
       hourlyRate: "120₺/saat",
       availability: ["Pazartesi", "Salı", "Perşembe"],
       bio: "Enerjik ve motivasyonu yüksek zumba antrenörü.",
+      offersPrivateLessons: false,
+      offersGroupLessons: true,
+      monthlyPrivateLessonHours: 0,
     },
     {
       id: 4,
@@ -99,6 +116,9 @@ export const TrainerStorageProvider = ({
       hourlyRate: "180₺/saat",
       availability: ["Çarşamba", "Cuma", "Pazar"],
       bio: "6 yıllık yoga ve fitness deneyimi olan uzman antrenör.",
+      offersPrivateLessons: true,
+      offersGroupLessons: true,
+      monthlyPrivateLessonHours: 10,
     },
     {
       id: 5,
@@ -113,6 +133,9 @@ export const TrainerStorageProvider = ({
       hourlyRate: "130₺/saat",
       availability: ["Salı", "Cuma", "Cumartesi"],
       bio: "Dinamik ve güçlü antrenmanlarıyla tanınan boks antrenörü.",
+      offersPrivateLessons: true,
+      offersGroupLessons: true,
+      monthlyPrivateLessonHours: 6,
     },
     {
       id: 6,
@@ -127,6 +150,9 @@ export const TrainerStorageProvider = ({
       hourlyRate: "170₺/saat",
       availability: ["Pazartesi", "Çarşamba", "Cumartesi"],
       bio: "4 yıllık crossfit deneyimi olan profesyonel antrenör.",
+      offersPrivateLessons: true,
+      offersGroupLessons: false,
+      monthlyPrivateLessonHours: 8,
     },
     {
       id: 7,
@@ -141,6 +167,9 @@ export const TrainerStorageProvider = ({
       hourlyRate: "100₺/saat",
       availability: ["Perşembe", "Cuma", "Pazar"],
       bio: "Genç ve hevesli yoga-pilates antrenörü.",
+      offersPrivateLessons: true,
+      offersGroupLessons: true,
+      monthlyPrivateLessonHours: 4,
     },
   ]);
 

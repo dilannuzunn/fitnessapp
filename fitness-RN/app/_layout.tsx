@@ -1,7 +1,9 @@
-import { StatusBar } from "expo-status-bar";
+// app/_layout.tsx
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 import "../global.css";
+import { ProgramProvider } from "../contexts/ProgramContext";
 import { UserProfileProvider } from "@/context/UserProfileContext";
 import { MemberStorageProvider } from "@/context/MemberStorageContext";
 import { UserProgramsProvider } from "@/context/UserProgramsContext";

@@ -60,25 +60,26 @@ export default function RoleBasedBottomNav({
             id: "program",
             icon: "fitness-outline",
             activeIcon: "fitness",
-            path: "/(main)/shared/spor-programim",
+            path: "/(main)/trainer/antrenman-takibi",
           },
           {
             id: "qr",
             icon: "qr-code-outline",
             activeIcon: "qr-code",
             isCenter: true,
+            path: "/(main)/trainer/qr-kod",
           },
           {
             id: "calendar",
             icon: "calendar-outline",
             activeIcon: "calendar",
-            path: "/(main)/shared/randevular",
+            path: "/(main)/trainer/hazir-programlar",
           },
           {
             id: "profile",
             icon: "person-outline",
             activeIcon: "person",
-            path: "/(main)/shared/profil",
+            path: "/(main)/trainer/hocaprofil",
           },
         ];
 

@@ -94,7 +94,7 @@ export default function AntrenmanTakibiScreen() {
   const { addProgram } = usePrograms();
 
   return (
-    <View className="flex-1 bg-slate-900">
+    <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="Antrenman Takibi" showBackButton={true} />
 
       <ScrollView
@@ -140,18 +140,18 @@ export default function AntrenmanTakibiScreen() {
         {/* Stats Section */}
         <View className="mx-6 mt-6 mb-2">
           <View className="flex-row justify-between">
-            <View className="bg-slate-800 rounded-2xl p-4 flex-1 mr-2 border border-slate-700/50">
+            <View className="bg-[#3A3D4A] rounded-2xl p-4 flex-1 mr-2 border border-[#4A5568]">
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-sky-400 text-2xl font-bold">36</Text>
-                <Ionicons name="fitness" size={20} color="#38bdf8" />
+                <Text className="text-[#4F93FF] text-2xl font-bold">36</Text>
+                <Ionicons name="fitness" size={20} color="#4F93FF" />
               </View>
               <Text className="text-gray-400 text-sm">Toplam Hareket</Text>
             </View>
 
-            <View className="bg-slate-800 rounded-2xl p-4 flex-1 ml-2 border border-slate-700/50">
+            <View className="bg-[#3A3D4A] rounded-2xl p-4 flex-1 ml-2 border border-[#4A5568]">
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-cyan-400 text-2xl font-bold">6</Text>
-                <Ionicons name="grid" size={20} color="#22d3ee" />
+                <Text className="text-[#21BBD5] text-2xl font-bold">6</Text>
+                <Ionicons name="grid" size={20} color="#21BBD5" />
               </View>
               <Text className="text-gray-400 text-sm">Kategori</Text>
             </View>
@@ -167,7 +167,7 @@ export default function AntrenmanTakibiScreen() {
                 Kategorilere göre düzenlenmiş
               </Text>
             </View>
-            <View className="bg-slate-800 rounded-full p-2">
+            <View className="bg-[#3A3D4A] rounded-full p-2">
               <Ionicons name="options" size={20} color="#9ca3af" />
             </View>
           </View>
@@ -176,7 +176,7 @@ export default function AntrenmanTakibiScreen() {
           {exerciseCategories.map((category, index) => (
             <View key={index} className="mb-8">
               {/* Kategori Başlığı - Enhanced */}
-              <View className="bg-slate-800 rounded-2xl p-4 mb-4 border border-slate-700/50">
+              <View className="bg-[#3A3D4A] rounded-2xl p-4 mb-4 border border-[#4A5568]">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center">
                     <View
@@ -201,7 +201,7 @@ export default function AntrenmanTakibiScreen() {
                       </Text>
                     </View>
                   </View>
-                  <View className="bg-slate-700 rounded-full px-3 py-1">
+                  <View className="bg-[#4A5568] rounded-full px-3 py-1">
                     <Text className="text-gray-300 text-xs font-medium">
                       {category.exercises.length}
                     </Text>
@@ -214,7 +214,7 @@ export default function AntrenmanTakibiScreen() {
                 {category.exercises.map((exercise, exerciseIndex) => (
                   <View key={exerciseIndex} className="w-1/2 px-1 mb-2">
                     <TouchableOpacity
-                      className="bg-slate-800 rounded-2xl p-4 border border-slate-700/50"
+                      className="bg-[#3A3D4A] rounded-2xl p-4 border border-[#4A5568]"
                       style={{
                         shadowColor: category.color,
                         shadowOffset: { width: 0, height: 4 },
@@ -238,7 +238,7 @@ export default function AntrenmanTakibiScreen() {
                         <Ionicons
                           name="add-circle-outline"
                           size={16}
-                          color="#64748b"
+                          color="#6B7280"
                         />
                       </View>
 

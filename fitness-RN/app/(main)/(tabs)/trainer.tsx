@@ -1,3 +1,4 @@
+// app/(main)/(tabs)/trainer.tsx
 import React, { useState } from "react";
 import {
   View,
@@ -48,7 +49,7 @@ export default function TrainerScreen() {
           router.push("/(main)/trainer/hazir-programlar");
           break;
         case "Grup Dersleri":
-          router.push("/(main)/trainer/grup-dersleri");
+          router.push("/(main)/trainer/grup_dersleri");
           break;
         case "Özel Dersler":
           router.push("/(main)/trainer/ozel-dersler");
@@ -106,13 +107,7 @@ export default function TrainerScreen() {
               <Text className="text-gray-400 text-sm">{userInfo.role}</Text>
             </View>
 
-            {/* Düzenle Butonu - AKTİFLEŞTİRİLDİ */}
-            <TouchableOpacity
-              className="bg-[#6366F1] px-6 py-2 rounded-full"
-              onPress={() => setIsEditModalVisible(true)}
-            >
-              <Text className="text-white text-sm font-medium">Düzenle</Text>
-            </TouchableOpacity>
+            {/* Düzenle Butonu - KALDIRILDI */}
           </View>
 
           {/* İstatistikler */}

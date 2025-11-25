@@ -1,19 +1,23 @@
 // app/(main)/trainer/hocaprofil.tsx
 import React from "react";
-import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { View, ScrollView, TouchableOpacity, Image } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 
 export default function HocaProfilScreen() {
-  const trainerInfo = {
+  // Trainer profile data
+  const trainerProfile = {
     name: "Ayşe Demir",
+    email: "ayse.demir@fitnesscenter.com",
     phone: "0500 000 00 00",
     experience: "5 yıl",
-    email: "ayse.demir@fitnesscenter.com",
+    gender: "Kadın",
+    birthDate: "15/03/1990",
+    hourlyRate: "250",
+    activeMembers: "32",
+    experienceYears: "5",
     specialties: [
       "Functional Training",
       "HIIT",
@@ -23,227 +27,256 @@ export default function HocaProfilScreen() {
       "Nutrition Coaching",
     ],
     certificates: "ACSM Certified Personal Trainer, Nutrition Specialist",
-    hourlyRate: "250",
     availableDays: ["Pazartesi", "Perşembe", "Pazar"],
   };
 
-  const allDays = [
-    "Pazartesi",
-    "Salı",
-    "Çarşamba",
-    "Perşembe",
-    "Cuma",
-    "Cumartesi",
-    "Pazar",
-  ];
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((word) => word.charAt(0))
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
 
-  const handleLogout = () => {
-    Alert.alert(
-      "Çıkış Yap",
-      "Hesabınızdan çıkmak istediğinizden emin misiniz?",
-      [
-        { text: "İptal", style: "cancel" },
-        {
-          text: "Çıkış Yap",
-          style: "destructive",
-          onPress: () => router.replace("/(auth)/otp"),
-        },
-      ]
-    );
+  const formatDate = (dateString: string) => {
+    if (!dateString) return "Belirtilmemiş";
+    const [day, month, year] = dateString.split("/");
+    return `${day}.${month}.${year}`;
   };
 
   return (
-    <View className="flex-1" style={{ backgroundColor: "#2A2C38" }}>
-      <PageHeader title="Profilim" showBackButton={true} />
+    <View className="flex-1 bg-[#2A2C38]">
+      <PageHeader title="Profil" showBackButton={true} showMenuButton={false} />
 
-      <ScrollView className="flex-1 px-6" showsVerticalScrollIndicator={false}>
-        {/* Profil Kartı */}
-        <View
-          className="rounded-3xl p-6 mt-4 mb-6"
-          style={{ backgroundColor: "#3A3D4A" }}
-        >
-          {/* Avatar ve İsim */}
-          <View className="items-center mb-6">
-            <View className="w-24 h-24 rounded-full overflow-hidden mb-4">
-              <LinearGradient
-                colors={["#4F93FF", "#21BBD5"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                className="flex-1 items-center justify-center"
-              >
-                <Text className="text-white text-2xl font-bold">
-                  {trainerInfo.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </Text>
-              </LinearGradient>
-            </View>
-            <Text className="text-white text-xl font-bold mb-1">
-              {trainerInfo.name}
-            </Text>
-            <Text className="text-sm font-medium" style={{ color: "#21BBD5" }}>
-              Kişisel Antrenör
-            </Text>
-            <Text className="text-sm" style={{ color: "#9CA3AF" }}>
-              {trainerInfo.experience} deneyim
-            </Text>
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        {/* Profile Header */}
+        <View className="items-center py-8 px-6">
+          {/* Avatar */}
+          <View className="w-20 h-20 rounded-full mb-4 overflow-hidden">
+            <Image
+              source={
+                trainerProfile.gender &&
+                (trainerProfile.gender.toLowerCase() === "kadın" ||
+                  trainerProfile.gender.toLowerCase() === "woman")
+                  ? require("@/assets/images/woman.png")
+                  : require("@/assets/images/man.png")
+              }
+              className="w-20 h-20 rounded-full"
+              resizeMode="cover"
+            />
           </View>
 
-          {/* İstatistikler */}
-          <View className="flex-row mb-6">
-            <View
-              className="flex-1 items-center rounded-2xl py-4 mr-2"
-              style={{ backgroundColor: "#2A2C38" }}
-            >
-              <Text className="text-lg font-bold" style={{ color: "#4F93FF" }}>
-                ₺{trainerInfo.hourlyRate}
+          {/* Name and Role */}
+          <Text className="text-white text-xl font-bold mb-1">
+            {trainerProfile.name}
+          </Text>
+          <Text className="text-[#21BBD5] text-sm mb-1">Kişisel Antrenör</Text>
+          <Text className="text-gray-400 text-xs">
+            Başlangıç: 12.03.2019 • {trainerProfile.experience} deneyim
+          </Text>
+
+          {/* Edit Button */}
+          <TouchableOpacity className="bg-[#21BBD5] px-6 py-2 rounded-full mt-4">
+            <Text className="text-white text-sm font-medium">Düzenle</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Stats */}
+        <View className="flex-row px-6 mb-8">
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
+              ₺{trainerProfile.hourlyRate}
+            </Text>
+            <Text className="text-gray-400 text-sm">Saatlik</Text>
+          </View>
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
+              {trainerProfile.activeMembers}
+            </Text>
+            <Text className="text-gray-400 text-sm">Aktif Üye</Text>
+          </View>
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
+              {trainerProfile.experienceYears}yo
+            </Text>
+            <Text className="text-gray-400 text-sm">Deneyim</Text>
+          </View>
+        </View>
+
+        {/* Profile Details */}
+        <View className="px-6 space-y-4">
+          {/* Ad Soyad */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="person" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Ad Soyad
               </Text>
-              <Text className="text-xs" style={{ color: "#9CA3AF" }}>
-                Saatlik Ücret
-              </Text>
-            </View>
-            <View
-              className="flex-1 items-center rounded-2xl py-4 mx-1"
-              style={{ backgroundColor: "#2A2C38" }}
-            >
-              <Text className="text-lg font-bold" style={{ color: "#21BBD5" }}>
-                32
-              </Text>
-              <Text className="text-xs" style={{ color: "#9CA3AF" }}>
-                Aktif Üye
-              </Text>
-            </View>
-            <View
-              className="flex-1 items-center rounded-2xl py-4 ml-2"
-              style={{ backgroundColor: "#2A2C38" }}
-            >
-              <Text className="text-lg font-bold" style={{ color: "#4F93FF" }}>
-                5
-              </Text>
-              <Text className="text-xs" style={{ color: "#9CA3AF" }}>
-                Yıl Deneyim
+              <Text className="text-white text-base">
+                {trainerProfile.name}
               </Text>
             </View>
           </View>
 
-          {/* İletişim */}
-          <View className="mb-6">
-            <Text className="text-white text-base font-semibold mb-3">
-              İletişim Bilgileri
-            </Text>
-            <View className="flex-row items-center mb-3">
-              <View
-                className="w-8 h-8 rounded-lg items-center justify-center mr-3"
-                style={{ backgroundColor: "#4F93FF33" }}
-              >
-                <Ionicons name="call" size={16} color="#4F93FF" />
-              </View>
-              <Text className="text-sm flex-1" style={{ color: "#D1D5DB" }}>
-                {trainerInfo.phone}
+          {/* E-posta */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="mail" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                E-posta
+              </Text>
+              <Text className="text-white text-base">
+                {trainerProfile.email}
               </Text>
             </View>
-            <View className="flex-row items-center">
-              <View
-                className="w-8 h-8 rounded-lg items-center justify-center mr-3"
-                style={{ backgroundColor: "#21BBD533" }}
-              >
-                <Ionicons name="mail" size={16} color="#21BBD5" />
-              </View>
-              <Text className="text-sm flex-1" style={{ color: "#D1D5DB" }}>
-                {trainerInfo.email}
+          </View>
+
+          {/* Deneyim */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="trophy" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Deneyim
+              </Text>
+              <Text className="text-white text-base">
+                {trainerProfile.experience} deneyim
+              </Text>
+            </View>
+          </View>
+
+          {/* Doğum tarihi */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="calendar" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Doğum tarihi
+              </Text>
+              <Text className="text-white text-base">
+                {formatDate(trainerProfile.birthDate)}
+              </Text>
+            </View>
+          </View>
+
+          {/* Telefon numarası */}
+          <View className="flex-row items-center py-3">
+            <Ionicons name="call" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Telefon numarası
+              </Text>
+              <Text className="text-white text-base">
+                {trainerProfile.phone}
               </Text>
             </View>
           </View>
 
           {/* Uzmanlık Alanları */}
-          <View className="mb-6">
-            <Text className="text-white text-base font-semibold mb-3">
-              Uzmanlık Alanları
-            </Text>
-            <View className="flex-row flex-wrap">
-              {trainerInfo.specialties.map((specialty, index) => (
-                <View
-                  key={index}
-                  className="px-3 py-2 rounded-full mr-2 mb-2 border"
-                  style={{
-                    backgroundColor: "#4F93FF26",
-                    borderColor: "#4F93FF4D",
-                  }}
-                >
-                  <Text
-                    className="text-xs font-medium"
-                    style={{ color: "#4F93FF" }}
+          <View className="flex-row items-start py-3">
+            <Ionicons name="fitness" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                Uzmanlık Alanları
+              </Text>
+              <View className="flex-row flex-wrap">
+                {trainerProfile.specialties.map((specialty, index) => (
+                  <View
+                    key={index}
+                    className="bg-[#4F93FF26] border border-[#4F93FF4D] rounded-full px-3 py-1 mr-2 mb-2"
                   >
-                    {specialty}
-                  </Text>
-                </View>
-              ))}
+                    <Text className="text-[#4F93FF] text-xs">{specialty}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
           </View>
 
           {/* Sertifikalar */}
-          <View className="mb-6">
-            <Text className="text-white text-base font-semibold mb-3">
-              Sertifikalar
-            </Text>
-            <Text
-              className="text-sm"
-              style={{ color: "#D1D5DB", lineHeight: 20 }}
-            >
-              {trainerInfo.certificates}
-            </Text>
+          <View className="flex-row items-start py-3">
+            <Ionicons name="school" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium">
+                Sertifikalar
+              </Text>
+              <Text className="text-white text-base leading-5 mt-1">
+                {trainerProfile.certificates}
+              </Text>
+            </View>
           </View>
 
           {/* Müsaitlik Durumu */}
-          <View>
-            <Text className="text-white text-base font-semibold mb-3">
-              Müsaitlik Durumu
-            </Text>
-            <View className="flex-row flex-wrap">
-              {allDays.map((day, index) => {
-                const isAvailable = trainerInfo.availableDays.includes(day);
-                return (
-                  <View
-                    key={index}
-                    className="px-3 py-2 rounded-full border mr-2 mb-2"
-                    style={{
-                      backgroundColor: isAvailable ? "#21BBD526" : "#6B728033",
-                      borderColor: isAvailable ? "#21BBD54D" : "#6B72804D",
-                    }}
-                  >
-                    <Text
-                      className="text-xs font-medium"
-                      style={{
-                        color: isAvailable ? "#21BBD5" : "#6B7280",
-                      }}
+          <View className="flex-row items-start py-3">
+            <Ionicons name="calendar-outline" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                Müsaitlik Durumu
+              </Text>
+              <View className="flex-row flex-wrap">
+                {[
+                  "Pazartesi",
+                  "Salı",
+                  "Çarşamba",
+                  "Perşembe",
+                  "Cuma",
+                  "Cumartesi",
+                  "Pazar",
+                ].map((day, index) => {
+                  const isAvailable =
+                    trainerProfile.availableDays.includes(day);
+                  return (
+                    <View
+                      key={index}
+                      className={`rounded-full px-3 py-1 mr-2 mb-2 border ${
+                        isAvailable
+                          ? "bg-[#21BBD526] border-[#21BBD54D]"
+                          : "bg-[#6B728033] border-[#6B72804D]"
+                      }`}
                     >
-                      {day}
-                    </Text>
-                  </View>
-                );
-              })}
+                      <Text
+                        className="text-xs"
+                        style={{
+                          color: isAvailable ? "#21BBD5" : "#6B7280",
+                        }}
+                      >
+                        {day}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+
+          {/* Bildirimler açık/kapalı */}
+          <View className="flex-row items-center justify-between py-3">
+            <View className="flex-row items-center flex-1">
+              <Ionicons name="notifications" size={20} color="#21BBD5" />
+              <View className="ml-4">
+                <Text className="text-[#21BBD5] text-sm font-medium">
+                  Bildirimler aç/kapat
+                </Text>
+              </View>
+            </View>
+            <View className="w-12 h-6 bg-[#21BBD5] rounded-full p-1">
+              <View className="w-4 h-4 bg-white rounded-full ml-auto" />
             </View>
           </View>
         </View>
 
-        {/* Çıkış Yap */}
-        <TouchableOpacity
-          className="rounded-2xl p-4 mb-20 flex-row items-center justify-center border"
-          style={{
-            backgroundColor: "#EF444433",
-            borderColor: "#EF44444D",
-          }}
-          onPress={handleLogout}
-        >
-          <Ionicons name="log-out-outline" size={20} color="#EF4444" />
-          <Text
-            className="text-base font-medium ml-2"
-            style={{ color: "#EF4444" }}
-          >
-            Çıkış Yap
-          </Text>
-        </TouchableOpacity>
+        {/* Bottom Actions */}
+        <View className="px-6 py-8 space-y-4">
+          <TouchableOpacity className="flex-row items-center py-3">
+            <Ionicons name="shield-checkmark" size={20} color="#21BBD5" />
+            <Text className="text-[#21BBD5] text-base ml-4">
+              Privacy Policy
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity className="flex-row items-center py-3">
+            <Ionicons name="settings" size={20} color="#21BBD5" />
+            <Text className="text-[#21BBD5] text-base ml-4">Ayarlar</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
 
       <RoleBasedBottomNav role="trainer" activeTab="profile" />

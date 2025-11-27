@@ -91,7 +91,7 @@ const exerciseCategories = [
 
 export default function AntrenmanTakibiScreen() {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
-  const { addProgram } = usePrograms();
+  const { createTemplateProgram } = usePrograms(); // addProgram yerine createTemplateProgram
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
@@ -123,7 +123,7 @@ export default function AntrenmanTakibiScreen() {
                   Program Oluştur
                 </Text>
                 <Text className="text-white/80 text-base">
-                  Yeni antrenman programı ekle
+                  Aşağıdaki hareketlerden seçerek özel program oluştur
                 </Text>
                 <View className="flex-row items-center mt-3">
                   <View className="w-2 h-2 bg-white/60 rounded-full mr-2" />
@@ -162,9 +162,11 @@ export default function AntrenmanTakibiScreen() {
         <View className="mx-6 mt-8">
           <View className="flex-row items-center justify-between mb-6">
             <View>
-              <Text className="text-white text-2xl font-bold">Hareketler</Text>
+              <Text className="text-white text-2xl font-bold">
+                Mevcut Hareketler
+              </Text>
               <Text className="text-gray-400 text-base mt-1">
-                Kategorilere göre düzenlenmiş
+                Program oluştururken bu hareketlerden seçebilirsiniz
               </Text>
             </View>
             <View className="bg-[#3A3D4A] rounded-full p-2">
@@ -223,6 +225,7 @@ export default function AntrenmanTakibiScreen() {
                         elevation: 3,
                       }}
                       activeOpacity={0.8}
+                      onPress={() => setIsCreateModalVisible(true)}
                     >
                       {/* Header */}
                       <View className="flex-row items-center justify-between mb-3">
@@ -238,7 +241,7 @@ export default function AntrenmanTakibiScreen() {
                         <Ionicons
                           name="add-circle-outline"
                           size={16}
-                          color="#6B7280"
+                          color={category.color}
                         />
                       </View>
 
@@ -247,7 +250,7 @@ export default function AntrenmanTakibiScreen() {
                         {exercise}
                       </Text>
                       <Text className="text-gray-500 text-xs">
-                        {category.title} kategorisi
+                        Programa eklemek için tıklayın
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -256,6 +259,24 @@ export default function AntrenmanTakibiScreen() {
             </View>
           ))}
         </View>
+
+        {/* Alt Bilgi */}
+        <View className="mx-6 mb-8">
+          <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/20 rounded-2xl p-4">
+            <View className="flex-row items-center">
+              <Ionicons name="information-circle" size={20} color="#21BBD5" />
+              <Text className="text-[#21BBD5] text-sm font-semibold ml-2">
+                Nasıl Çalışır?
+              </Text>
+            </View>
+            <Text className="text-gray-300 text-sm mt-2 leading-5">
+              1. "Program Oluştur" butonuna tıklayın{"\n"}
+              2. Program adını girin{"\n"}
+              3. Yukarıdaki kategorilerden istediğiniz hareketleri seçin{"\n"}
+              4. Programınız "Hazır Programlar" sekmesinde görünecek
+            </Text>
+          </View>
+        </View>
       </ScrollView>
 
       {/* Modal */}
@@ -263,7 +284,7 @@ export default function AntrenmanTakibiScreen() {
         visible={isCreateModalVisible}
         onClose={() => setIsCreateModalVisible(false)}
         onProgramCreated={() => setIsCreateModalVisible(false)}
-        onAddProgram={addProgram}
+        onAddProgram={createTemplateProgram} // Template olarak kaydet
       />
 
       <RoleBasedBottomNav role="trainer" activeTab="home" />

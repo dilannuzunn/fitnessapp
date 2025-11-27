@@ -70,9 +70,9 @@ export default function OzelDerslerScreen() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "scheduled":
-        return "#8B5CF6";
+        return "#21BBD5"; // Üye paneli mavi
       case "completed":
-        return "#10B981";
+        return "#10B981"; // Üye paneli yeşil
       case "cancelled":
         return "#EF4444";
       default:
@@ -97,7 +97,7 @@ export default function OzelDerslerScreen() {
     <View
       className="rounded-2xl p-5 mb-4 border-l-4"
       style={{
-        backgroundColor: "#3A4857",
+        backgroundColor: "#3A3D4A", // Üye paneli card rengi
         borderLeftColor: getStatusColor(item.status),
       }}
     >
@@ -162,7 +162,7 @@ export default function OzelDerslerScreen() {
   );
 
   return (
-    <View className="flex-1" style={{ backgroundColor: "#2A2C38" }}>
+    <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
         title="Özel Dersler"
         showBackButton={true}
@@ -174,13 +174,13 @@ export default function OzelDerslerScreen() {
         <View className="flex-row mx-6 mt-5 mb-5 justify-between">
           <View
             className="rounded-xl p-4 flex-1 mr-2"
-            style={{ backgroundColor: "#3A4857" }}
+            style={{ backgroundColor: "#3A3D4A" }}
           >
             <View className="flex-row items-center justify-between">
               <View>
                 <Text
                   className="text-2xl font-bold"
-                  style={{ color: "#8B5CF6" }}
+                  style={{ color: "#21BBD5" }}
                 >
                   {
                     privateLessons.filter((l) => l.status === "scheduled")
@@ -191,13 +191,13 @@ export default function OzelDerslerScreen() {
                   Planlanmış
                 </Text>
               </View>
-              <Ionicons name="calendar-outline" size={24} color="#8B5CF6" />
+              <Ionicons name="calendar-outline" size={24} color="#21BBD5" />
             </View>
           </View>
 
           <View
             className="rounded-xl p-4 flex-1 ml-2"
-            style={{ backgroundColor: "#3A4857" }}
+            style={{ backgroundColor: "#3A3D4A" }}
           >
             <View className="flex-row items-center justify-between">
               <View>
@@ -236,7 +236,7 @@ export default function OzelDerslerScreen() {
               className="px-5 py-2.5 rounded-full mr-3"
               style={{
                 backgroundColor:
-                  selectedFilter === filter.key ? "#21BBD5" : "#3A4857",
+                  selectedFilter === filter.key ? "#21BBD5" : "#3A3D4A",
               }}
             >
               <Text
@@ -264,7 +264,7 @@ export default function OzelDerslerScreen() {
             <View className="items-center justify-center py-15">
               <View className="w-20 h-20 rounded-full mb-4 overflow-hidden">
                 <LinearGradient
-                  colors={["#8B5CF6", "#EC4899"]}
+                  colors={["#21BBD5", "#4F93FF"]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   className="flex-1 items-center justify-center"

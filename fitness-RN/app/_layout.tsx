@@ -24,14 +24,16 @@ export default function RootLayout() {
               <CouponStorageProvider>
                 <UserProfileProvider>
                   <UserProgramsProvider>
-                    <MovementsProvider>
-                      <Stack screenOptions={{ headerShown: false }}>
-                        <Stack.Screen name="index" />
-                        <Stack.Screen name="(auth)" />
-                        <Stack.Screen name="(main)" />
-                      </Stack>
-                      <StatusBar style="auto" />
-                    </MovementsProvider>
+                    <ProgramProvider>
+                      <MovementsProvider>
+                        <Stack screenOptions={{ headerShown: false }}>
+                          <Stack.Screen name="index" />
+                          <Stack.Screen name="(auth)" />
+                          <Stack.Screen name="(main)" />
+                        </Stack>
+                        <StatusBar style="auto" />
+                      </MovementsProvider>
+                    </ProgramProvider>
                   </UserProgramsProvider>
                 </UserProfileProvider>
               </CouponStorageProvider>

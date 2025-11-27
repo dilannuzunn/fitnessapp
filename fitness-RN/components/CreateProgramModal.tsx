@@ -1,8 +1,8 @@
 // components/CreateProgramModal.tsx
 import React, { useState } from "react";
 import {
-  View,
   Modal,
+  View,
   ScrollView,
   TouchableOpacity,
   TextInput,
@@ -10,101 +10,62 @@ import {
 } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
+import { Program, Exercise } from "@/contexts/ProgramContext";
 
-interface Exercise {
-  id: string;
-  name: string;
-  category: string;
-}
-
-interface Program {
-  id: string;
-  name: string;
-  exercises: Exercise[];
-  createdAt: Date;
-  isTemplate?: boolean;
-}
-
-interface Props {
+interface CreateProgramModalProps {
   visible: boolean;
   onClose: () => void;
   onProgramCreated: () => void;
-  onAddProgram: (program: Omit<Program, "id" | "createdAt">) => void;
+  onAddProgram?: (program: Program) => void;
 }
 
-const exerciseCategories = [
-  {
-    title: "Full Body",
-    exercises: [
-      "Burpees",
-      "Mountain Climbers",
-      "Jumping Jacks",
-      "Plank",
-      "High Knees",
-      "Bear Crawl",
-    ],
-    color: "#4F93FF",
-  },
-  {
-    title: "Göğüs",
-    exercises: [
-      "Push-ups",
-      "Bench Press",
-      "Chest Fly",
-      "Dips",
-      "Incline Press",
-      "Cable Fly",
-    ],
-    color: "#21BBD5",
-  },
-  {
-    title: "Kollar",
-    exercises: [
-      "Bicep Curls",
-      "Tricep Dips",
-      "Hammer Curls",
-      "Overhead Press",
-      "Close Grip Push-ups",
-      "Tricep Extension",
-    ],
-    color: "#4F93FF",
-  },
-  {
-    title: "Bacaklar",
-    exercises: [
-      "Squats",
-      "Lunges",
-      "Deadlifts",
-      "Calf Raises",
-      "Bulgarian Split Squats",
-      "Leg Press",
-    ],
-    color: "#21BBD5",
-  },
-  {
-    title: "Sırt",
-    exercises: [
-      "Pull-ups",
-      "Rows",
-      "Lat Pulldown",
-      "Deadlifts",
-      "Reverse Fly",
-      "Shrugs",
-    ],
-    color: "#4F93FF",
-  },
-  {
-    title: "Karın",
-    exercises: [
-      "Crunches",
-      "Plank",
-      "Russian Twists",
-      "Leg Raises",
-      "Bicycle Crunches",
-      "Dead Bug",
-    ],
-    color: "#21BBD5",
-  },
+// Tüm hareketlerin tek listesi
+const allExercises = [
+  // Full Body
+  { name: "Burpees", category: "Full Body", color: "#4F93FF" },
+  { name: "Mountain Climbers", category: "Full Body", color: "#4F93FF" },
+  { name: "Jumping Jacks", category: "Full Body", color: "#4F93FF" },
+  { name: "Plank", category: "Full Body", color: "#4F93FF" },
+  { name: "High Knees", category: "Full Body", color: "#4F93FF" },
+  { name: "Bear Crawl", category: "Full Body", color: "#4F93FF" },
+
+  // Göğüs
+  { name: "Push-ups", category: "Göğüs", color: "#21BBD5" },
+  { name: "Bench Press", category: "Göğüs", color: "#21BBD5" },
+  { name: "Chest Fly", category: "Göğüs", color: "#21BBD5" },
+  { name: "Dips", category: "Göğüs", color: "#21BBD5" },
+  { name: "Incline Press", category: "Göğüs", color: "#21BBD5" },
+  { name: "Cable Fly", category: "Göğüs", color: "#21BBD5" },
+
+  // Kollar
+  { name: "Bicep Curls", category: "Kollar", color: "#4F93FF" },
+  { name: "Tricep Dips", category: "Kollar", color: "#4F93FF" },
+  { name: "Hammer Curls", category: "Kollar", color: "#4F93FF" },
+  { name: "Overhead Press", category: "Kollar", color: "#4F93FF" },
+  { name: "Close Grip Push-ups", category: "Kollar", color: "#4F93FF" },
+  { name: "Tricep Extension", category: "Kollar", color: "#4F93FF" },
+
+  // Bacaklar
+  { name: "Squats", category: "Bacaklar", color: "#21BBD5" },
+  { name: "Lunges", category: "Bacaklar", color: "#21BBD5" },
+  { name: "Deadlifts", category: "Bacaklar", color: "#21BBD5" },
+  { name: "Calf Raises", category: "Bacaklar", color: "#21BBD5" },
+  { name: "Bulgarian Split Squats", category: "Bacaklar", color: "#21BBD5" },
+  { name: "Leg Press", category: "Bacaklar", color: "#21BBD5" },
+
+  // Sırt
+  { name: "Pull-ups", category: "Sırt", color: "#4F93FF" },
+  { name: "Rows", category: "Sırt", color: "#4F93FF" },
+  { name: "Lat Pulldown", category: "Sırt", color: "#4F93FF" },
+  { name: "Reverse Fly", category: "Sırt", color: "#4F93FF" },
+  { name: "Shrugs", category: "Sırt", color: "#4F93FF" },
+
+  // Karın
+  { name: "Crunches", category: "Karın", color: "#21BBD5" },
+  { name: "Russian Twists", category: "Karın", color: "#21BBD5" },
+  { name: "Leg Raises", category: "Karın", color: "#21BBD5" },
+  { name: "Bicycle Crunches", category: "Karın", color: "#21BBD5" },
+  { name: "Dead Bug", category: "Karın", color: "#21BBD5" },
 ];
 
 export default function CreateProgramModal({
@@ -112,36 +73,23 @@ export default function CreateProgramModal({
   onClose,
   onProgramCreated,
   onAddProgram,
-}: Props) {
+}: CreateProgramModalProps) {
   const [programName, setProgramName] = useState("");
-  const [selectedExercises, setSelectedExercises] = useState<Exercise[]>([]);
+  const [selectedExercises, setSelectedExercises] = useState<string[]>([]);
 
-  const toggleExercise = (exerciseName: string, category: string) => {
-    const exerciseId = `${category}-${exerciseName}`;
-    const existingIndex = selectedExercises.findIndex(
-      (e) => e.id === exerciseId
-    );
-
-    if (existingIndex > -1) {
-      setSelectedExercises((prev) => prev.filter((e) => e.id !== exerciseId));
-    } else {
-      const newExercise: Exercise = {
-        id: exerciseId,
-        name: exerciseName,
-        category: category,
-      };
-      setSelectedExercises((prev) => [...prev, newExercise]);
-    }
+  const toggleExercise = (exerciseName: string) => {
+    setSelectedExercises((prev) => {
+      if (prev.includes(exerciseName)) {
+        return prev.filter((ex) => ex !== exerciseName);
+      } else {
+        return [...prev, exerciseName];
+      }
+    });
   };
 
-  const isExerciseSelected = (exerciseName: string, category: string) => {
-    const exerciseId = `${category}-${exerciseName}`;
-    return selectedExercises.some((e) => e.id === exerciseId);
-  };
-
-  const handleSaveProgram = () => {
+  const handleCreateProgram = () => {
     if (!programName.trim()) {
-      Alert.alert("Hata", "Program adı boş olamaz!");
+      Alert.alert("Hata", "Program adı gereklidir!");
       return;
     }
 
@@ -150,42 +98,56 @@ export default function CreateProgramModal({
       return;
     }
 
-    console.log("💾 Program kaydediliyor...");
-    console.log("📝 Program adı:", programName.trim());
-    console.log("🏃 Exercises:", selectedExercises);
-    console.log("🎯 isTemplate:", true);
+    // Seçilen hareketleri Exercise formatına çevir
+    const exercises: Exercise[] = selectedExercises.map(
+      (exerciseName, index) => {
+        const exerciseData = allExercises.find(
+          (ex) => ex.name === exerciseName
+        );
 
-    // Program'ı template olarak kaydet
-    onAddProgram({
+        return {
+          id: `ex-${index}-${Date.now()}`,
+          name: exerciseName,
+          category: exerciseData?.category || "Genel",
+          sets: 3,
+          reps: 12,
+        };
+      }
+    );
+
+    const newProgram: Program = {
+      id: `template-${Date.now()}`,
       name: programName.trim(),
-      exercises: selectedExercises,
-      isTemplate: true, // ÖNEMLİ: Bu mutlaka true olmalı
-    });
+      description: `${selectedExercises.length} hareket içeren özel program`,
+      exercises: exercises,
+      duration: `${selectedExercises.length * 3} dakika`,
+      difficulty: "Orta",
+      category: "Özel Program",
+      createdAt: new Date(),
+      isTemplate: true,
+    };
 
-    console.log("✅ onAddProgram çağrıldı!");
+    if (onAddProgram) {
+      onAddProgram(newProgram);
+    }
 
-    // Başarı mesajı
+    resetForm();
+    onProgramCreated();
+    onClose();
+
     Alert.alert(
-      "Başarılı",
-      `"${programName.trim()}" hazır programı oluşturuldu!`,
-      [
-        {
-          text: "Tamam",
-          onPress: () => {
-            // State'leri temizle
-            setProgramName("");
-            setSelectedExercises([]);
-            // Modal'ı kapat
-            onProgramCreated();
-          },
-        },
-      ]
+      "Başarılı!",
+      `"${programName}" programı oluşturuldu!\n${selectedExercises.length} hareket eklendi.\nHazır Programlar sekmesinde görüntüleyebilirsiniz.`
     );
   };
 
-  const handleClose = () => {
+  const resetForm = () => {
     setProgramName("");
     setSelectedExercises([]);
+  };
+
+  const handleClose = () => {
+    resetForm();
     onClose();
   };
 
@@ -196,268 +158,133 @@ export default function CreateProgramModal({
       transparent={true}
       onRequestClose={handleClose}
     >
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "rgba(0,0,0,0.9)",
-          justifyContent: "flex-end",
-        }}
-      >
-        <View
-          style={{
-            backgroundColor: "#1E1E2E",
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            maxHeight: "90%",
-            flex: 1,
-            paddingTop: 20,
-          }}
-        >
-          {/* Modal Header */}
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              paddingHorizontal: 20,
-              marginBottom: 20,
-            }}
-          >
-            <Text
-              style={{
-                color: "white",
-                fontSize: 20,
-                fontWeight: "bold",
-              }}
-            >
-              Hazır Program Oluştur
+      <View className="flex-1 bg-black/60 justify-center items-center p-4">
+        <View className="bg-[#3A3D4A] rounded-2xl p-6 w-full h-[85%]">
+          {/* Header */}
+          <View className="flex-row items-center justify-between mb-6">
+            <Text className="text-white text-xl font-bold">
+              Program Oluştur
             </Text>
             <TouchableOpacity
               onPress={handleClose}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 16,
-                backgroundColor: "#3A3D4A",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              className="w-8 h-8 rounded-full bg-gray-600 items-center justify-center"
             >
               <Ionicons name="close" size={20} color="white" />
             </TouchableOpacity>
           </View>
 
+          {/* Program Adı */}
+          <View className="mb-4">
+            <Text className="text-gray-300 text-sm mb-2 font-medium">
+              Program Adı *
+            </Text>
+            <TextInput
+              value={programName}
+              onChangeText={setProgramName}
+              placeholder="Örn: Kuvvet Antrenmanım"
+              placeholderTextColor="#9CA3AF"
+              className="bg-[#4A5568] text-white p-4 rounded-xl text-base border border-gray-600"
+            />
+          </View>
+
+          {/* Seçilen Hareketler */}
+          <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/30 rounded-xl p-3 mb-4">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[#21BBD5] text-sm font-semibold">
+                Seçilen: {selectedExercises.length} hareket
+              </Text>
+              {selectedExercises.length > 0 && (
+                <Text className="text-gray-400 text-xs">
+                  {selectedExercises.length * 3} dakika
+                </Text>
+              )}
+            </View>
+          </View>
+
+          {/* Hareketler Başlığı */}
+          <Text className="text-white text-lg font-bold mb-4">
+            Tüm Hareketler ({allExercises.length})
+          </Text>
+
+          {/* Hareketler Listesi */}
           <ScrollView
-            style={{ flex: 1 }}
+            className="flex-1"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 20 }}
           >
-            {/* Program Adı */}
-            <View style={{ paddingHorizontal: 20, marginBottom: 24 }}>
-              <Text
-                style={{
-                  color: "white",
-                  fontSize: 16,
-                  fontWeight: "600",
-                  marginBottom: 12,
-                }}
-              >
-                Hazır Program Adı
-              </Text>
-              <TextInput
-                style={{
-                  backgroundColor: "#2A2D3A",
-                  borderRadius: 12,
-                  padding: 16,
-                  color: "white",
-                  fontSize: 16,
-                  borderWidth: 1,
-                  borderColor: programName.trim() ? "#4F93FF" : "#3A3D4A",
-                }}
-                placeholder="Örn: Pazartesi Full Body"
-                placeholderTextColor="#9CA3AF"
-                value={programName}
-                onChangeText={setProgramName}
-                autoCapitalize="words"
-              />
-            </View>
-
-            {/* Seçilen Hareketler Önizlemesi */}
-            {selectedExercises.length > 0 && (
-              <View style={{ paddingHorizontal: 20, marginBottom: 24 }}>
-                <Text
-                  style={{
-                    color: "white",
-                    fontSize: 16,
-                    fontWeight: "600",
-                    marginBottom: 12,
-                  }}
+            {allExercises.map((exercise, index) => {
+              const isSelected = selectedExercises.includes(exercise.name);
+              return (
+                <TouchableOpacity
+                  key={index}
+                  onPress={() => toggleExercise(exercise.name)}
+                  className={`flex-row items-center p-4 rounded-xl mb-2 border-2 ${
+                    isSelected
+                      ? "bg-[#21BBD5]/20 border-[#21BBD5]"
+                      : "bg-[#4A5568] border-gray-600"
+                  }`}
+                  activeOpacity={0.8}
                 >
-                  Seçilen Hareketler ({selectedExercises.length})
-                </Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={{ flexDirection: "row" }}
-                >
-                  {selectedExercises.map((exercise) => (
-                    <View
-                      key={exercise.id}
-                      style={{
-                        backgroundColor: "#4F93FF20",
-                        borderWidth: 1,
-                        borderColor: "#4F93FF40",
-                        borderRadius: 8,
-                        padding: 8,
-                        marginRight: 8,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        minWidth: 80,
-                      }}
+                  {/* Sol taraf */}
+                  <View className="flex-1">
+                    <Text
+                      className={`text-base font-semibold ${
+                        isSelected ? "text-white" : "text-gray-300"
+                      }`}
                     >
-                      <Text
-                        style={{
-                          color: "#4F93FF",
-                          fontSize: 12,
-                          fontWeight: "500",
-                          marginRight: 6,
-                        }}
-                      >
-                        {exercise.name}
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() =>
-                          toggleExercise(exercise.name, exercise.category)
-                        }
-                      >
-                        <Ionicons
-                          name="close-circle"
-                          size={16}
-                          color="#4F93FF"
-                        />
-                      </TouchableOpacity>
-                    </View>
-                  ))}
-                </ScrollView>
-              </View>
-            )}
-
-            {/* Hareket Seçimi */}
-            <View style={{ paddingHorizontal: 20 }}>
-              <Text
-                style={{
-                  color: "white",
-                  fontSize: 16,
-                  fontWeight: "600",
-                  marginBottom: 16,
-                }}
-              >
-                Hareket Seç
-              </Text>
-
-              {exerciseCategories.map((category, categoryIndex) => (
-                <View key={categoryIndex} style={{ marginBottom: 20 }}>
-                  <Text
-                    style={{
-                      color: category.color,
-                      fontSize: 14,
-                      fontWeight: "600",
-                      marginBottom: 12,
-                    }}
-                  >
-                    {category.title}
-                  </Text>
-
-                  <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-                    {category.exercises.map((exercise, exerciseIndex) => {
-                      const isSelected = isExerciseSelected(
-                        exercise,
-                        category.title
-                      );
-
-                      return (
-                        <TouchableOpacity
-                          key={exerciseIndex}
-                          style={{
-                            backgroundColor: isSelected
-                              ? category.color + "30"
-                              : "#2A2D3A",
-                            borderWidth: 1,
-                            borderColor: isSelected
-                              ? category.color
-                              : "#3A3D4A",
-                            borderRadius: 8,
-                            padding: 10,
-                            marginRight: 8,
-                            marginBottom: 8,
-                            flexDirection: "row",
-                            alignItems: "center",
-                          }}
-                          onPress={() =>
-                            toggleExercise(exercise, category.title)
-                          }
-                          activeOpacity={0.7}
-                        >
-                          <Text
-                            style={{
-                              color: isSelected ? category.color : "#D1D5DB",
-                              fontSize: 12,
-                              fontWeight: isSelected ? "600" : "400",
-                            }}
-                          >
-                            {exercise}
-                          </Text>
-                          {isSelected && (
-                            <Ionicons
-                              name="checkmark-circle"
-                              size={14}
-                              color={category.color}
-                              style={{ marginLeft: 6 }}
-                            />
-                          )}
-                        </TouchableOpacity>
-                      );
-                    })}
+                      {exercise.name}
+                    </Text>
+                    <Text
+                      className="text-xs font-medium mt-1"
+                      style={{ color: exercise.color }}
+                    >
+                      {exercise.category} • 3 set x 12 tekrar
+                    </Text>
                   </View>
-                </View>
-              ))}
-            </View>
+
+                  {/* Sağ taraf - Seçim ikonu */}
+                  <View className="ml-3">
+                    {isSelected ? (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={24}
+                        color="#21BBD5"
+                      />
+                    ) : (
+                      <Ionicons
+                        name="add-circle-outline"
+                        size={24}
+                        color="#6B7280"
+                      />
+                    )}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
 
-          {/* Kaydet Butonu - Sabit Alt Kısım */}
-          <View
-            style={{
-              padding: 20,
-              backgroundColor: "#1E1E2E",
-              borderTopWidth: 1,
-              borderTopColor: "#3A3D4A",
-            }}
-          >
+          {/* Alt Butonlar */}
+          <View className="flex-row gap-3 mt-4">
             <TouchableOpacity
-              style={{
-                backgroundColor:
-                  programName.trim() && selectedExercises.length > 0
-                    ? "#87CEEB"
-                    : "#3A3D4A",
-                borderRadius: 12,
-                padding: 16,
-                alignItems: "center",
-              }}
-              onPress={handleSaveProgram}
-              disabled={!programName.trim() || selectedExercises.length === 0}
-              activeOpacity={0.8}
+              onPress={handleClose}
+              className="flex-1 bg-gray-600 p-4 rounded-xl"
             >
-              <Text
-                style={{
-                  color:
-                    programName.trim() && selectedExercises.length > 0
-                      ? "white"
-                      : "#9CA3AF",
-                  fontSize: 16,
-                  fontWeight: "600",
-                }}
-              >
-                Hazır Programı Kaydet ({selectedExercises.length} hareket)
+              <Text className="text-white text-center font-medium text-base">
+                İptal
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleCreateProgram}
+              className={`flex-1 p-4 rounded-xl ${
+                programName.trim() && selectedExercises.length > 0
+                  ? "bg-[#21BBD5]"
+                  : "bg-gray-500"
+              }`}
+              disabled={!programName.trim() || selectedExercises.length === 0}
+            >
+              <Text className="text-white text-center font-medium text-base">
+                Oluştur ({selectedExercises.length})
               </Text>
             </TouchableOpacity>
           </View>

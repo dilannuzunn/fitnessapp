@@ -1,4 +1,4 @@
-// app/(main)/trainer/grup-dersleri.tsx
+// app/(main)/trainer/grup_dersleri.tsx
 import React, { useState } from "react";
 import { View, ScrollView, TouchableOpacity, Animated } from "react-native";
 import { Text } from "@/components/Text";
@@ -46,16 +46,8 @@ const AccordionItem = ({
     outputRange: ["0deg", "180deg"],
   });
 
-  const percentage = (item.currentStudents / item.capacity) * 100;
-  const capacityStyle =
-    percentage >= 90
-      ? "text-red-500 bg-red-500/20"
-      : percentage >= 70
-      ? "text-yellow-500 bg-yellow-500/20"
-      : "text-green-500 bg-green-500/20";
-
   return (
-    <View className="bg-slate-700 rounded-2xl mb-4 overflow-hidden">
+    <View className="bg-[#3A3D4A] rounded-2xl mb-4 overflow-hidden">
       <TouchableOpacity
         onPress={onToggle}
         className="p-5 flex-row justify-between items-center"
@@ -65,14 +57,8 @@ const AccordionItem = ({
             <Text className="text-white text-lg font-bold mr-3">
               {item.name}
             </Text>
-            <View
-              className={`px-2 py-1 rounded-xl ${capacityStyle.split(" ")[1]}`}
-            >
-              <Text
-                className={`text-xs font-semibold ${
-                  capacityStyle.split(" ")[0]
-                }`}
-              >
+            <View className="px-2 py-1 rounded-xl bg-green-500/20">
+              <Text className="text-xs font-semibold text-green-500">
                 {item.currentStudents}/{item.capacity}
               </Text>
             </View>
@@ -88,7 +74,7 @@ const AccordionItem = ({
       </TouchableOpacity>
 
       <Animated.View style={{ height: heightInterpolate, overflow: "hidden" }}>
-        <View className="bg-slate-800 px-5 pt-4 pb-5">
+        <View className="bg-[#2A2C38] px-5 pt-4 pb-5">
           <View className="flex-row items-center mb-3">
             <Ionicons name="people" size={16} color="#21BBD5" />
             <Text className="text-cyan-400 text-sm font-semibold ml-2">
@@ -101,7 +87,7 @@ const AccordionItem = ({
               className={`flex-row items-center py-2 ${
                 index === item.participants.length - 1
                   ? ""
-                  : "border-b border-slate-700"
+                  : "border-b border-[#4A5568]"
               }`}
             >
               <View className="w-8 h-8 rounded-2xl bg-purple-500 items-center justify-center mr-3">
@@ -181,7 +167,7 @@ export default function GrupDersleriScreen() {
   };
 
   return (
-    <View className="flex-1 bg-slate-800">
+    <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
         title="Grup Dersleri"
         showBackButton={true}
@@ -191,7 +177,7 @@ export default function GrupDersleriScreen() {
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Stats Cards */}
         <View className="flex-row mx-6 mt-5 mb-5 justify-between">
-          <View className="bg-slate-700 rounded-xl p-4 flex-1 mr-2">
+          <View className="bg-[#3A3D4A] rounded-xl p-4 flex-1 mr-2">
             <View className="flex-row items-center justify-between">
               <View>
                 <Text className="text-cyan-400 text-2xl font-bold">
@@ -203,7 +189,7 @@ export default function GrupDersleriScreen() {
             </View>
           </View>
 
-          <View className="bg-slate-700 rounded-xl p-4 flex-1 ml-2">
+          <View className="bg-[#3A3D4A] rounded-xl p-4 flex-1 ml-2">
             <View className="flex-row items-center justify-between">
               <View>
                 <Text className="text-green-500 text-2xl font-bold">

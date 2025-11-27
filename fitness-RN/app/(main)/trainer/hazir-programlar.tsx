@@ -108,12 +108,12 @@ export default function HazirProgramlarScreen() {
   };
 
   return (
-    <View className="flex-1 bg-slate-800">
+    <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="Hazır Programlar" showBackButton={true} />
 
       {/* Header Stats */}
       <View className="px-5 pt-5 pb-2.5">
-        <View className="bg-slate-700 rounded-2xl p-5 flex-row justify-between items-center">
+        <View className="bg-[#3A3D4A] rounded-2xl p-5 flex-row justify-between items-center">
           <View>
             <Text className="text-white text-2xl font-bold">
               {templatePrograms.length}
@@ -144,7 +144,7 @@ export default function HazirProgramlarScreen() {
               {programs.slice(0, 3).map((program) => (
                 <View
                   key={program.id}
-                  className="bg-slate-700 rounded-xl p-4 mb-2 flex-row justify-between items-center"
+                  className="bg-[#3A3D4A] rounded-xl p-4 mb-2 flex-row justify-between items-center"
                 >
                   <View className="flex-1">
                     <Text className="text-white font-medium">
@@ -173,7 +173,7 @@ export default function HazirProgramlarScreen() {
           </Text>
 
           {templatePrograms.length === 0 ? (
-            <View className="bg-slate-700 rounded-2xl p-10 items-center border border-slate-600 border-dashed mt-10">
+            <View className="bg-[#3A3D4A] rounded-2xl p-10 items-center border border-[#4A5568] border-dashed mt-10">
               <Ionicons name="fitness-outline" size={48} color="#9CA3AF" />
               <Text className="text-gray-400 text-lg font-semibold mt-4 text-center">
                 Henüz hazır program yok
@@ -200,8 +200,8 @@ export default function HazirProgramlarScreen() {
               return (
                 <View key={program.id} className="mb-4">
                   <TouchableOpacity
-                    className={`bg-slate-700 rounded-2xl p-5 border ${
-                      isExpanded ? "border-sky-400/40" : "border-slate-600"
+                    className={`bg-[#3A3D4A] rounded-2xl p-5 border ${
+                      isExpanded ? "border-sky-400/40" : "border-[#4A5568]"
                     }`}
                     onPress={() => toggleProgram(program.id)}
                   >
@@ -241,7 +241,7 @@ export default function HazirProgramlarScreen() {
 
                   {/* Program Detayları */}
                   {isExpanded && (
-                    <View className="bg-slate-800 rounded-xl mt-2 p-4 border border-slate-600">
+                    <View className="bg-[#2A2C38] rounded-xl mt-2 p-4 border border-[#4A5568]">
                       {Object.entries(exercisesByCategory).map(
                         ([category, exercises]: [string, Exercise[]]) => (
                           <View key={category} className="mb-4">

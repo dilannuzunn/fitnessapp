@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import React from "react";
+import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
@@ -8,18 +8,31 @@ import { useUserPrograms } from "@/context/UserProgramsContext";
 
 export default function SporProgramimScreen() {
   const { addedPrograms, removeProgram } = useUserPrograms();
-  const [expandedProgram, setExpandedProgram] = useState<string | null>(null);
 
-  const toggleProgramExpansion = (programId: string) => {
-    setExpandedProgram(expandedProgram === programId ? null : programId);
-  };
+  console.log("Spor Programım sayfasında addedPrograms:", addedPrograms);
 
   const handleRemoveProgram = (programId: string) => {
     removeProgram(programId);
-    // Eğer silinen program açıksa, kapat
-    if (expandedProgram === programId) {
-      setExpandedProgram(null);
-    }
+  };
+
+  const handleCreateProgram = () => {
+    Alert.alert(
+      "Program Oluştur",
+      "Kendi spor programınızı oluşturmak istiyor musunuz?",
+      [
+        { text: "İptal", style: "cancel" },
+        {
+          text: "Oluştur",
+          onPress: () => {
+            // TODO: Program oluşturma sayfasına yönlendir
+            Alert.alert(
+              "Bilgi",
+              "Program oluşturma özelliği yakında eklenecek"
+            );
+          },
+        },
+      ]
+    );
   };
 
   if (addedPrograms.length === 0) {
@@ -40,9 +53,12 @@ export default function SporProgramimScreen() {
             Antrenman hareketleri sayfasından size uygun programları seçip
             ekleyebilirsiniz.
           </Text>
-          <TouchableOpacity className="bg-[#21BBD5] px-8 py-4 rounded-xl">
+          <TouchableOpacity
+            className="bg-[#21BBD5] px-8 py-4 rounded-xl"
+            onPress={handleCreateProgram}
+          >
             <Text className="text-white text-base font-semibold">
-              Program Ekle
+              Program Oluştur
             </Text>
           </TouchableOpacity>
         </View>
@@ -87,58 +103,32 @@ export default function SporProgramimScreen() {
                   </TouchableOpacity>
                 </View>
 
-                {/* Action Buttons */}
-                <View className="flex-row gap-3 ">
-                  <TouchableOpacity
-                    className="bg-gray-600 py-3 px-4 rounded-full flex-row items-center"
-                    onPress={() => toggleProgramExpansion(program.id)}
-                  >
-                    <Text className="text-white text-sm font-medium mr-2">
-                      Detaylar
-                    </Text>
-                    <Ionicons
-                      name={
-                        expandedProgram === program.id
-                          ? "chevron-up"
-                          : "chevron-down"
-                      }
-                      size={16}
-                      color="white"
-                    />
-                  </TouchableOpacity>
-                </View>
+                {/* Program Content - Always Expanded */}
+                <View className="border-t border-gray-600 pt-4 mt-4">
+                  <Text className="text-white text-base font-semibold mb-4">
+                    Hareket Listesi ({program.exercises.length} hareket)
+                  </Text>
 
-                {/* Expandable Content */}
-                {expandedProgram === program.id && (
-                  <View className="border-t border-gray-600 pt-4">
-                    <Text className="text-white text-base font-semibold mb-4">
-                      Hareket Listesi ({program.exercises.length} hareket)
-                    </Text>
-
-                    <View className="gap-3">
-                      {program.exercises.map((exercise, index) => (
-                        <View
-                          key={index}
-                          className="bg-[#2A2C38] rounded-xl p-4"
-                        >
-                          <View className="flex-row justify-between items-start mb-2">
-                            <Text className="text-white text-base font-semibold flex-1">
-                              {index + 1}. {exercise.name}
-                            </Text>
-                            <View className="bg-[#21BBD5] px-3 py-1 rounded-full">
-                              <Text className="text-white text-xs font-medium">
-                                {exercise.sets} Set × {exercise.reps}
-                              </Text>
-                            </View>
-                          </View>
-                          <Text className="text-gray-400 text-sm">
-                            {exercise.description}
+                  <View className="gap-3">
+                    {program.exercises.map((exercise, index) => (
+                      <View key={index} className="bg-[#2A2C38] rounded-xl p-4">
+                        <View className="flex-row justify-between items-start mb-2">
+                          <Text className="text-white text-base font-semibold flex-1">
+                            {index + 1}. {exercise.name}
                           </Text>
+                          <View className="bg-[#21BBD5] px-3 py-1 rounded-full">
+                            <Text className="text-white text-xs font-medium">
+                              {exercise.sets} Set × {exercise.reps}
+                            </Text>
+                          </View>
                         </View>
-                      ))}
-                    </View>
+                        <Text className="text-gray-400 text-sm">
+                          {exercise.description}
+                        </Text>
+                      </View>
+                    ))}
                   </View>
-                )}
+                </View>
               </View>
             ))}
           </View>

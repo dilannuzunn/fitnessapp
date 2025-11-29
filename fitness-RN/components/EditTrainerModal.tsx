@@ -44,7 +44,8 @@ export default function EditTrainerModal({
   onSave,
   onDelete,
 }: EditTrainerModalProps) {
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -87,7 +88,9 @@ export default function EditTrainerModal({
 
   useEffect(() => {
     if (trainer) {
-      setName(trainer.name);
+      const nameParts = (trainer.name || "").split(" ");
+      setFirstName(nameParts[0] || "");
+      setLastName(nameParts.slice(1).join(" ") || "");
       setPhone(trainer.phone || "");
       setEmail(trainer.email || "");
       setBirthDate(trainer.birthDate || "");
@@ -109,7 +112,8 @@ export default function EditTrainerModal({
       );
     } else {
       // Yeni antrenör ekleme
-      setName("");
+      setFirstName("");
+      setLastName("");
       setPhone("");
       setEmail("");
       setBirthDate("");
@@ -181,9 +185,10 @@ export default function EditTrainerModal({
   };
 
   const handleSave = useCallback(() => {
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
     const trainerData: any = {
       id: trainer?.id,
-      name,
+      name: fullName,
       phone,
       email,
       birthDate,
@@ -207,7 +212,8 @@ export default function EditTrainerModal({
     onSave(trainerData);
     onClose();
   }, [
-    name,
+    firstName,
+    lastName,
     phone,
     email,
     birthDate,
@@ -301,13 +307,26 @@ export default function EditTrainerModal({
 
               <View className="mb-6">
                 <Text className="text-white text-base font-medium mb-2">
-                  Ad Soyad
+                  Ad
                 </Text>
                 <RNTextInput
                   className="bg-[#3A4857] text-white p-4 rounded-xl"
-                  value={name}
-                  onChangeText={setName}
+                  value={firstName}
+                  onChangeText={setFirstName}
                   placeholder="Antrenör adı"
+                  placeholderTextColor="#9CA3AF"
+                />
+              </View>
+
+              <View className="mb-6">
+                <Text className="text-white text-base font-medium mb-2">
+                  Soyad
+                </Text>
+                <RNTextInput
+                  className="bg-[#3A4857] text-white p-4 rounded-xl"
+                  value={lastName}
+                  onChangeText={setLastName}
+                  placeholder="Antrenör soyadı"
                   placeholderTextColor="#9CA3AF"
                 />
               </View>

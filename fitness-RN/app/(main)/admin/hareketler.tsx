@@ -97,41 +97,48 @@ export default function HareketlerScreen() {
           renderItem={({ item: movement }) => (
             <View className="bg-[#3A4857] rounded-lg p-4 mb-3">
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-white font-semibold text-base flex-1">
-                  {movement.name}
-                </Text>
+                <View className="flex-1">
+                  <View className="flex-row items-center flex-wrap mb-1">
+                    <Text className="text-white font-semibold text-base mr-2">
+                      {movement.name}
+                    </Text>
+                    {/* Kategoriler yanında */}
+                    <View className="flex-row flex-wrap gap-1">
+                      {movement.categories.map((cat) => (
+                        <View
+                          key={cat}
+                          className="bg-[#21BBD5]/20 px-2 py-1 rounded"
+                        >
+                          <Text className="text-[#21BBD5] text-xs font-semibold">
+                            {cat}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+
+                  {movement.description && (
+                    <Text className="text-gray-400 text-sm mt-1">
+                      {movement.description}
+                    </Text>
+                  )}
+                </View>
+
                 <View className="flex-row gap-2 ml-3">
                   <TouchableOpacity
                     onPress={() => handleEditMovement(movement)}
                     className="bg-[#21BBD5] p-2 rounded-lg"
                   >
-                    <Ionicons name="pencil" size={18} color="white" />
+                    <Ionicons name="pencil" size={16} color="white" />
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleDeleteMovement(movement.id)}
                     className="bg-red-600 p-2 rounded-lg"
                   >
-                    <Ionicons name="trash" size={18} color="white" />
+                    <Ionicons name="trash" size={16} color="white" />
                   </TouchableOpacity>
                 </View>
               </View>
-
-              {/* Kategoriler */}
-              <View className="flex-row flex-wrap gap-1 mb-2">
-                {movement.categories.map((cat) => (
-                  <View key={cat} className="bg-[#21BBD5]/20 px-2 py-1 rounded">
-                    <Text className="text-[#21BBD5] text-xs font-semibold">
-                      {cat}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              {movement.description && (
-                <Text className="text-gray-400 text-xs">
-                  {movement.description}
-                </Text>
-              )}
             </View>
           )}
           renderSectionHeader={({ section: { title } }) => (

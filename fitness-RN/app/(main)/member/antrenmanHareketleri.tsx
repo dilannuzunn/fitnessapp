@@ -1,164 +1,471 @@
 import React, { useState } from "react";
-import { View, ScrollView } from "react-native";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  SectionList,
+  Alert,
+  TextInput,
+  Modal,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import ProgramCard from "@/components/ProgramCard";
-
-interface Exercise {
-  name: string;
-  sets: number;
-  reps: string;
-  description: string;
-}
-
-interface Program {
-  id: string;
-  name: string;
-  description: string;
-  exercises: Exercise[];
-}
+import { Ionicons } from "@expo/vector-icons";
+import { useMovements, Movement } from "@/context/MovementsContext";
+import { useUserPrograms } from "@/context/UserProgramsContext";
+import { usePrograms } from "@/contexts/ProgramContext";
 
 export default function AntrenmanHareketleriScreen() {
-  const [expandedProgram, setExpandedProgram] = useState<string | null>(null);
+  const { movements, categories } = useMovements();
+  const { addProgram } = useUserPrograms();
+  const { templatePrograms } = usePrograms();
 
-  const programs: Program[] = [
-    {
-      id: "1",
-      name: "Full Body (Başlangıç)",
-      description: "Jumping Jack, Squat, Push Up, Plank...",
-      exercises: [
-        {
-          name: "Jumping Jack",
-          sets: 3,
-          reps: "20",
-          description: "Ayakları birleştir, kolları yukarı kaldır",
-        },
-        {
-          name: "Squat",
-          sets: 3,
-          reps: "15",
-          description: "Dizleri 90 derece bükerek çömel",
-        },
-        {
-          name: "Push Up",
-          sets: 3,
-          reps: "10",
-          description: "Göğüs ve kolları çalıştıran egzersiz",
-        },
-        {
-          name: "Plank",
-          sets: 3,
-          reps: "30 sn",
-          description: "Karın kaslarını güçlendiren statik hareket",
-        },
-      ],
-    },
-    {
-      id: "2",
-      name: "Upper Body Split",
-      description: "Pull Up, Push Up, Shoulder Press, Row...",
-      exercises: [
-        {
-          name: "Pull Up",
-          sets: 3,
-          reps: "8",
-          description: "Sırt ve kol kaslarını çalıştıran hareket",
-        },
-        {
-          name: "Push Up",
-          sets: 4,
-          reps: "12",
-          description: "Göğüs ve triceps için",
-        },
-        {
-          name: "Shoulder Press",
-          sets: 3,
-          reps: "15",
-          description: "Omuz kasları için press hareketi",
-        },
-        {
-          name: "Row",
-          sets: 3,
-          reps: "12",
-          description: "Sırt kasları için çekme hareketi",
-        },
-      ],
-    },
-    {
-      id: "3",
-      name: "ABS Core",
-      description: "Crunch, Leg Raise, Plank, Mountain Climber...",
-      exercises: [
-        {
-          name: "Crunch",
-          sets: 4,
-          reps: "20",
-          description: "Karın kasları için temel hareket",
-        },
-        {
-          name: "Leg Raise",
-          sets: 3,
-          reps: "15",
-          description: "Alt karın kasları için bacak kaldırma",
-        },
-        {
-          name: "Plank",
-          sets: 3,
-          reps: "45 sn",
-          description: "Core stabilizasyonu için",
-        },
-        {
-          name: "Mountain Climber",
-          sets: 3,
-          reps: "30",
-          description: "Dinamik karın egzersizi",
-        },
-      ],
-    },
-  ];
+  const [showMovementSelection, setShowMovementSelection] = useState(false);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedMovements, setSelectedMovements] = useState<Movement[]>([]);
+  const [isNamingModalVisible, setIsNamingModalVisible] = useState(false);
+  const [programName, setProgramName] = useState("");
+  const [programDescription, setProgramDescription] = useState("");
 
-  const toggleProgramExpansion = (programId: string) => {
-    setExpandedProgram(expandedProgram === programId ? null : programId);
+  // Kategoriye göre hareketleri grupla
+  const groupedMovements = categories.map((category) => ({
+    title: category,
+    data: movements.filter((m) => m.categories.includes(category)),
+  }));
+
+  const handleCreateCustomProgram = () => {
+    setShowMovementSelection(true);
+    setIsSelectionMode(true);
+    setSelectedMovements([]);
+  };
+
+  const handleBackToPrograms = () => {
+    setShowMovementSelection(false);
+    setIsSelectionMode(false);
+    setSelectedMovements([]);
+  };
+
+  const handleSaveReadyProgram = (program: any) => {
+    // Hazır programı kullanıcı programlarına ekle
+    const userProgram = {
+      id: Date.now().toString(),
+      name: program.name,
+      description: program.description || "",
+      exercises: program.exercises.map((ex: any) => ({
+        name: ex.name,
+        sets: ex.sets || 3,
+        reps: ex.reps?.toString() || "12",
+        description: ex.category || "",
+      })),
+    };
+
+    addProgram(userProgram);
+    Alert.alert(
+      "Başarılı",
+      `${program.name} programı spor programlarınıza eklendi!`
+    );
+  };
+
+  const handleCancelSelection = () => {
+    setIsSelectionMode(false);
+    setSelectedMovements([]);
+  };
+
+  const handleMovementToggle = (movement: Movement) => {
+    if (selectedMovements.some((m) => m.id === movement.id)) {
+      setSelectedMovements(
+        selectedMovements.filter((m) => m.id !== movement.id)
+      );
+    } else {
+      setSelectedMovements([...selectedMovements, movement]);
+    }
+  };
+
+  const handleCompleteSelection = () => {
+    if (selectedMovements.length === 0) {
+      Alert.alert("Uyarı", "Lütfen en az bir hareket seçin.");
+      return;
+    }
+    setIsNamingModalVisible(true);
+  };
+
+  const handleSaveProgram = () => {
+    if (!programName.trim()) {
+      Alert.alert("Uyarı", "Lütfen program adını girin.");
+      return;
+    }
+
+    const newProgram = {
+      id: Date.now().toString(),
+      name: programName.trim(),
+      description:
+        programDescription.trim() ||
+        `${selectedMovements.length} hareket içeren özel program`,
+      exercises: selectedMovements.map((movement) => ({
+        name: movement.name,
+        sets: 3,
+        reps: "12",
+        description: movement.description || "",
+      })),
+    };
+
+    console.log("Kaydedilen program:", newProgram);
+    addProgram(newProgram);
+    console.log("addProgram çağrıldı");
+
+    // Reset states
+    setIsSelectionMode(false);
+    setSelectedMovements([]);
+    setIsNamingModalVisible(false);
+    setProgramName("");
+    setProgramDescription("");
+
+    Alert.alert(
+      "Başarılı",
+      "Program başarıyla oluşturuldu ve spor programınıza eklendi!"
+    );
   };
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
-        title="Antrenman Hareketleri"
+        title={
+          showMovementSelection
+            ? isSelectionMode
+              ? "Hareket Seç"
+              : "Kendi Programını Oluştur"
+            : "Antrenman Hareketleri"
+        }
         showBackButton={true}
         showMenuButton={false}
       />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Header Description */}
-        <View className="px-6 py-4">
-          <Text className="text-gray-400 text-sm leading-6 text-center">
-            Spor programınız için alt menüden bir spor programı seçebilir veya
-            antrenörünüzden size bir program tanımlamasını isteyebilirsiniz.
-          </Text>
-        </View>
+      {!showMovementSelection ? (
+        // Hazır Programlar Ana Sayfası
+        <>
+          <ScrollView
+            className="flex-1 px-6 py-4"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Hazır Programlar Başlığı */}
+            <View className="mb-6">
+              <Text className="text-white text-xl font-bold mb-2">
+                Hazır Programlar
+              </Text>
+              <Text className="text-gray-400 text-sm">
+                Antrenörlerimiz tarafından hazırlanan programları keşfedin
+              </Text>
+            </View>
 
-        {/* Hazır Programlar Section */}
-        <View className="px-6 mb-6">
-          <Text className="text-white text-xl font-bold mb-4">
-            Hazır Programlar
-          </Text>
+            {/* Hazır Programlar Listesi */}
+            {templatePrograms.length === 0 ? (
+              <View className="flex-1 items-center justify-center mt-20">
+                <Ionicons name="fitness-outline" size={64} color="#6B7280" />
+                <Text className="text-gray-400 text-lg mt-4 text-center">
+                  Henüz hazır program eklenmemiş
+                </Text>
+                <Text className="text-gray-500 text-sm mt-2 text-center px-8">
+                  Antrenörlerimiz tarafından program eklenene kadar bekleyiniz.
+                </Text>
+              </View>
+            ) : (
+              <View className="gap-4 mb-6">
+                {templatePrograms.map((program) => (
+                  <View
+                    key={program.id}
+                    className="bg-[#3A4857] rounded-xl p-5"
+                  >
+                    <View className="flex-row justify-between items-start mb-3">
+                      <View className="flex-1">
+                        <Text className="text-white text-lg font-bold mb-1">
+                          {program.name}
+                        </Text>
+                        {program.description && (
+                          <Text className="text-gray-400 text-sm mb-2">
+                            {program.description}
+                          </Text>
+                        )}
+                        <View className="flex-row items-center gap-3">
+                          <View className="flex-row items-center">
+                            <Ionicons
+                              name="fitness"
+                              size={16}
+                              color="#21BBD5"
+                            />
+                            <Text className="text-[#21BBD5] text-sm ml-1">
+                              {program.exercises.length} hareket
+                            </Text>
+                          </View>
+                          {program.difficulty && (
+                            <View className="flex-row items-center">
+                              <Ionicons
+                                name="speedometer"
+                                size={16}
+                                color="#21BBD5"
+                              />
+                              <Text className="text-[#21BBD5] text-sm ml-1">
+                                {program.difficulty}
+                              </Text>
+                            </View>
+                          )}
+                          {program.duration && (
+                            <View className="flex-row items-center">
+                              <Ionicons name="time" size={16} color="#21BBD5" />
+                              <Text className="text-[#21BBD5] text-sm ml-1">
+                                {program.duration}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                    </View>
 
-          <View>
-            {programs.map((program) => (
-              <ProgramCard
-                key={program.id}
-                program={program}
-                isExpanded={expandedProgram === program.id}
-                onToggleExpanded={() => toggleProgramExpansion(program.id)}
+                    {/* Program Hareketleri */}
+                    <View className="mb-4">
+                      <Text className="text-gray-300 text-sm font-semibold mb-2">
+                        Hareketler:
+                      </Text>
+                      <View className="flex-row flex-wrap gap-2">
+                        {program.exercises
+                          .slice(0, 3)
+                          .map((exercise, index) => (
+                            <Text
+                              key={index}
+                              className="text-gray-400 text-xs bg-[#2A2C38] px-2 py-1 rounded"
+                            >
+                              {exercise.name}
+                            </Text>
+                          ))}
+                        {program.exercises.length > 3 && (
+                          <Text className="text-[#21BBD5] text-xs bg-[#21BBD5]/20 px-2 py-1 rounded">
+                            +{program.exercises.length - 3} daha
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+
+                    {/* Programı Ekle Butonu */}
+                    <TouchableOpacity
+                      onPress={() => handleSaveReadyProgram(program)}
+                      className="bg-[#21BBD5] py-3 rounded-lg flex-row items-center justify-center"
+                    >
+                      <Ionicons
+                        name="add-circle-outline"
+                        size={20}
+                        color="white"
+                      />
+                      <Text className="text-white font-semibold ml-2">
+                        Programı Ekle
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </ScrollView>
+
+          {/* Kendi Programını Oluştur Button */}
+          <View className="px-6 pb-6 pt-4 bg-[#2A2C38] border-t border-[#3A4857]">
+            <TouchableOpacity
+              onPress={handleCreateCustomProgram}
+              className="bg-[#3A4857] border-2 border-[#21BBD5] py-4 rounded-xl flex-row items-center justify-center"
+            >
+              <Ionicons name="create-outline" size={24} color="#21BBD5" />
+              <Text className="text-[#21BBD5] text-lg font-semibold ml-2">
+                Kendi Programını Oluştur
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      ) : (
+        // Hareket Seçimi Sayfası
+        <>
+          {/* Selection Mode Header */}
+          <View className="px-6 py-4 bg-[#21BBD5]/10 border-b border-[#21BBD5]/30">
+            <View className="flex-row items-center justify-between">
+              <TouchableOpacity onPress={handleBackToPrograms}>
+                <Ionicons name="arrow-back" size={24} color="#21BBD5" />
+              </TouchableOpacity>
+              <Text className="text-[#21BBD5] font-semibold">
+                {selectedMovements.length} hareket seçildi
+              </Text>
+              <View className="flex-row gap-2">
+                <TouchableOpacity
+                  onPress={handleCompleteSelection}
+                  className="bg-[#21BBD5] px-4 py-2 rounded-lg"
+                >
+                  <Text className="text-white font-semibold">Tamamla</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+
+          {movements.length === 0 ? (
+            <ScrollView
+              className="flex-1 px-6"
+              showsVerticalScrollIndicator={false}
+            >
+              <View className="flex-1 items-center justify-center mt-20">
+                <Ionicons name="barbell-outline" size={64} color="#6B7280" />
+                <Text className="text-gray-400 text-lg mt-4 text-center">
+                  Henüz hareket eklenmemiş
+                </Text>
+                <Text className="text-gray-500 text-sm mt-2 text-center px-8">
+                  Admin tarafından hareket eklenene kadar bekleyiniz.
+                </Text>
+              </View>
+            </ScrollView>
+          ) : (
+            <SectionList
+              sections={groupedMovements}
+              keyExtractor={(item, index) => item.id + index}
+              showsVerticalScrollIndicator={false}
+              className="flex-1 px-4"
+              renderItem={({ item: movement }) => {
+                const isSelected = selectedMovements.some(
+                  (m) => m.id === movement.id
+                );
+                return (
+                  <TouchableOpacity
+                    onPress={() =>
+                      isSelectionMode && handleMovementToggle(movement)
+                    }
+                    disabled={!isSelectionMode}
+                    className={`bg-[#3A4857] rounded-lg p-4 mb-3 ${
+                      isSelected ? "border-2 border-[#21BBD5]" : ""
+                    }`}
+                  >
+                    <View className="flex-row items-center justify-between mb-2">
+                      <View className="flex-1">
+                        <View className="flex-row items-center flex-wrap mb-1">
+                          <Text className="text-white font-semibold text-base mr-2">
+                            {movement.name}
+                          </Text>
+                          {/* Kategoriler yanında */}
+                          <View className="flex-row flex-wrap gap-1">
+                            {movement.categories.map((cat) => (
+                              <View
+                                key={cat}
+                                className="bg-[#21BBD5]/20 px-2 py-1 rounded"
+                              >
+                                <Text className="text-[#21BBD5] text-xs font-semibold">
+                                  {cat}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        </View>
+
+                        {movement.description && (
+                          <Text className="text-gray-400 text-sm mt-1">
+                            {movement.description}
+                          </Text>
+                        )}
+                      </View>
+
+                      {isSelectionMode && (
+                        <View className="ml-3">
+                          <Ionicons
+                            name={
+                              isSelected
+                                ? "checkmark-circle"
+                                : "radio-button-off"
+                            }
+                            size={24}
+                            color={isSelected ? "#21BBD5" : "#6B7280"}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                );
+              }}
+              renderSectionHeader={({ section: { title } }) => (
+                <View className="mt-6 mb-3">
+                  <Text className="text-white text-lg font-bold">{title}</Text>
+                  <View className="h-0.5 bg-[#21BBD5]/30 mt-2" />
+                </View>
+              )}
+              contentContainerStyle={{ paddingBottom: 120 }}
+            />
+          )}
+        </>
+      )}
+
+      {/* Program İsmi Modal */}
+      <Modal
+        visible={isNamingModalVisible}
+        transparent={true}
+        animationType="slide"
+      >
+        <View className="flex-1 justify-end bg-black/50">
+          <View className="bg-[#2A2C38] rounded-t-3xl p-6">
+            <View className="flex-row items-center justify-between mb-6">
+              <Text className="text-white text-xl font-bold">
+                Programa İsim Ver
+              </Text>
+              <TouchableOpacity onPress={() => setIsNamingModalVisible(false)}>
+                <Ionicons name="close" size={24} color="white" />
+              </TouchableOpacity>
+            </View>
+
+            <View className="mb-4">
+              <Text className="text-gray-300 text-sm mb-2">Program Adı *</Text>
+              <TextInput
+                value={programName}
+                onChangeText={setProgramName}
+                placeholder="Örn: Benim Göğüs Antrenmanım"
+                placeholderTextColor="#9CA3AF"
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
               />
-            ))}
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-gray-300 text-sm mb-2">
+                Açıklama (Opsiyonel)
+              </Text>
+              <TextInput
+                value={programDescription}
+                onChangeText={setProgramDescription}
+                placeholder="Program hakkında kısa açıklama"
+                placeholderTextColor="#9CA3AF"
+                multiline={true}
+                numberOfLines={3}
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+                textAlignVertical="top"
+              />
+            </View>
+
+            <View className="mb-4">
+              <Text className="text-gray-400 text-sm">
+                {selectedMovements.length} hareket seçildi
+              </Text>
+            </View>
+
+            <View className="flex-row gap-3">
+              <TouchableOpacity
+                onPress={() => setIsNamingModalVisible(false)}
+                className="flex-1 bg-gray-600 py-4 rounded-xl"
+              >
+                <Text className="text-white text-center font-semibold">
+                  İptal
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleSaveProgram}
+                className="flex-1 bg-[#21BBD5] py-4 rounded-xl"
+              >
+                <Text className="text-white text-center font-semibold">
+                  Kaydet
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
-      </ScrollView>
+      </Modal>
 
-      <RoleBasedBottomNav role="member" activeTab="movements" />
+      <RoleBasedBottomNav role="member" activeTab="activity" />
     </View>
   );
 }

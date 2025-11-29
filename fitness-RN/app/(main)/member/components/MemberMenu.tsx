@@ -48,6 +48,14 @@ export default function MemberMenu({ visible, onClose }: MemberMenuProps) {
       },
     },
     {
+      icon: "chatbubble-ellipses-outline",
+      label: "Diyet ChatBot",
+      onPress: () => {
+        onClose();
+        router.navigate("../member/chatbot");
+      },
+    },
+    {
       icon: "information-circle-outline",
       label: "Salon Bilgileri",
       onPress: () => {

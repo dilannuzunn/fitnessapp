@@ -54,21 +54,40 @@ export const UserProfileProvider = ({ children }: UserProfileProviderProps) => {
   const calculateAge = (birthDate: string): number => {
     if (!birthDate) return 0;
 
-    const [day, month, year] = birthDate.split("/").map(Number);
-    const today = new Date();
-    const birth = new Date(year, month - 1, day);
+    try {
+      const [day, month, year] = birthDate.split("/").map(Number);
 
-    let age = today.getFullYear() - birth.getFullYear();
-    const monthDiff = today.getMonth() - birth.getMonth();
+      // Sayısal değerleri kontrol et
+      if (isNaN(day) || isNaN(month) || isNaN(year)) {
+        console.warn("Invalid birthDate format:", birthDate);
+        return 0;
+      }
 
-    if (
-      monthDiff < 0 ||
-      (monthDiff === 0 && today.getDate() < birth.getDate())
-    ) {
-      age--;
+      const today = new Date();
+      const birth = new Date(year, month - 1, day);
+
+      // Geçersiz tarih kontrolü
+      if (isNaN(birth.getTime())) {
+        console.warn("Invalid date:", birthDate);
+        return 0;
+      }
+
+      let age = today.getFullYear() - birth.getFullYear();
+      const monthDiff = today.getMonth() - birth.getMonth();
+
+      if (
+        monthDiff < 0 ||
+        (monthDiff === 0 && today.getDate() < birth.getDate())
+      ) {
+        age--;
+      }
+
+      // Yaş değerinin mantıklı olduğunu kontrol et
+      return age >= 0 && age <= 150 ? age : 0;
+    } catch (error) {
+      console.warn("Error calculating age:", error);
+      return 0;
     }
-
-    return age;
   };
 
   const updateProfile = (newProfile: Partial<UserProfile>) => {
@@ -93,9 +112,19 @@ export const UserProfileProvider = ({ children }: UserProfileProviderProps) => {
       height: memberData.height || prev.height,
       package: memberData.package || prev.package,
       status: memberData.status || prev.status,
-      remainingDays: memberData.remainingDays ?? prev.remainingDays,
-      totalVisits: memberData.totalVisits ?? prev.totalVisits,
-      age: memberData.birthDate ? calculateAge(memberData.birthDate) : prev.age,
+      remainingDays:
+        typeof memberData.remainingDays === "number" &&
+        !isNaN(memberData.remainingDays)
+          ? memberData.remainingDays
+          : prev.remainingDays || 0,
+      totalVisits:
+        typeof memberData.totalVisits === "number" &&
+        !isNaN(memberData.totalVisits)
+          ? memberData.totalVisits
+          : prev.totalVisits || 0,
+      age: memberData.birthDate
+        ? calculateAge(memberData.birthDate)
+        : prev.age || 0,
     }));
   };
 

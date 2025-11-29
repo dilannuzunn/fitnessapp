@@ -38,7 +38,8 @@ export default function EditMemberModal({
   onSave,
   onDelete,
 }: EditMemberModalProps) {
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [selectedPackage, setSelectedPackage] = useState("");
@@ -52,7 +53,9 @@ export default function EditMemberModal({
 
   useEffect(() => {
     if (member) {
-      setName(member.name);
+      const nameParts = (member.name || "").split(" ");
+      setFirstName(nameParts[0] || "");
+      setLastName(nameParts.slice(1).join(" ") || "");
       setPhone(member.phone);
       setEmail(member.email || "");
       setSelectedPackage(member.package);
@@ -62,7 +65,8 @@ export default function EditMemberModal({
       setNotes(member.notes || "");
     } else {
       // Yeni üye ekleme
-      setName("");
+      setFirstName("");
+      setLastName("");
       setPhone("");
       setEmail("");
       setSelectedPackage("Standard");
@@ -74,9 +78,10 @@ export default function EditMemberModal({
   }, [member]);
 
   const handleSave = useCallback(() => {
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
     const memberData: Member = {
       id: member?.id,
-      name,
+      name: fullName,
       phone,
       email,
       package: selectedPackage,
@@ -88,7 +93,8 @@ export default function EditMemberModal({
     onSave(memberData);
     onClose();
   }, [
-    name,
+    firstName,
+    lastName,
     phone,
     email,
     selectedPackage,
@@ -138,14 +144,25 @@ export default function EditMemberModal({
             </Text>
 
             <View className="mb-6">
+              <Text className="text-white text-base font-medium mb-2">Ad</Text>
+              <RNTextInput
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+                value={firstName}
+                onChangeText={setFirstName}
+                placeholder="Üye adı"
+                placeholderTextColor="#9CA3AF"
+              />
+            </View>
+
+            <View className="mb-6">
               <Text className="text-white text-base font-medium mb-2">
-                Ad Soyad
+                Soyad
               </Text>
               <RNTextInput
                 className="bg-[#3A4857] text-white p-4 rounded-xl"
-                value={name}
-                onChangeText={setName}
-                placeholder="Üye adı"
+                value={lastName}
+                onChangeText={setLastName}
+                placeholder="Üye soyadı"
                 placeholderTextColor="#9CA3AF"
               />
             </View>

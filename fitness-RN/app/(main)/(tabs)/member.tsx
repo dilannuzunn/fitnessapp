@@ -11,7 +11,7 @@ import { router } from "expo-router";
 export default function MemberScreen() {
   const { profile } = useUserProfile();
   const [menuVisible, setMenuVisible] = useState(false);
-  
+
   console.log("=== Member Screen Profile ===");
   console.log("Name:", profile.name);
   console.log("Package:", profile.package);
@@ -30,14 +30,22 @@ export default function MemberScreen() {
       icon: "fitness-outline",
       path: "../member/sporProgramim",
     },
-    { title: "Randevular", icon: "calendar-outline", path: null },
+    {
+      title: "Randevular",
+      icon: "calendar-outline",
+      path: "../member/randevularim",
+    },
     {
       title: "Grup Dersleri",
       icon: "people-outline",
       path: "../member/grup-dersleri",
     },
-    { title: "Aktivite Takibi", icon: "analytics-outline", path: null },
-    { title: "MyQR", icon: "qr-code-outline", path: null },
+    {
+      title: "Aktivite Takibi",
+      icon: "analytics-outline",
+      path: "../member/antrenmanHareketleri",
+    },
+    { title: "MyQR", icon: "qr-code-outline", path: "../member/myqr" },
   ];
 
   const handleMenuPress = (item: any) => {
@@ -46,17 +54,9 @@ export default function MemberScreen() {
     if (item.path) {
       try {
         console.log("Attempting to navigate to:", item.path);
-        // Farklı navigation yöntemleri deneyelim
-        router.navigate(item.path);
-        // Alternatif: router.replace(item.path);
+        router.push(item.path);
       } catch (error) {
         console.error("Navigation error:", error);
-        // Fallback olarak basit path deneyelim
-        try {
-          router.push("../member/sporProgramim");
-        } catch (fallbackError) {
-          console.error("Fallback navigation error:", fallbackError);
-        }
       }
     } else {
       console.log("No path defined for this menu item");
@@ -65,9 +65,9 @@ export default function MemberScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader 
-        title="DIDPOOLFIT" 
-        showBackButton={false}
+      <PageHeader
+        title="DIDPOOLFIT"
+        showBackButton={true}
         showMenuButton={true}
         onPressMenu={() => setMenuVisible(true)}
       />
@@ -104,19 +104,25 @@ export default function MemberScreen() {
           <View className="flex-row mt-6 space-x-4">
             <View className="flex-1 items-center">
               <Text className="text-white text-2xl font-bold">
-                {profile.height ? `${profile.height}cm` : "180cm"}
+                {profile.height && !isNaN(Number(profile.height))
+                  ? `${profile.height}cm`
+                  : "180cm"}
               </Text>
               <Text className="text-gray-400 text-sm">Boy</Text>
             </View>
             <View className="flex-1 items-center">
               <Text className="text-white text-2xl font-bold">
-                {profile.weight ? `${profile.weight}kg` : "65kg"}
+                {profile.weight && !isNaN(Number(profile.weight))
+                  ? `${profile.weight}kg`
+                  : "65kg"}
               </Text>
               <Text className="text-gray-400 text-sm">Kilo</Text>
             </View>
             <View className="flex-1 items-center">
               <Text className="text-white text-2xl font-bold">
-                {profile.age ? `${profile.age}yo` : "22yo"}
+                {profile.age && !isNaN(Number(profile.age))
+                  ? `${profile.age}yo`
+                  : "22yo"}
               </Text>
               <Text className="text-gray-400 text-sm">Yaş</Text>
             </View>

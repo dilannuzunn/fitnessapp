@@ -1,10 +1,10 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import GroupClassCard from "@/components/GroupClassCard";
 import GroupClassModal from "@/components/GroupClassModal";
-import { useGroupClassStorage } from "@/context/GroupClassStorageContext";
+import groupLessonService, { GroupLesson } from "@/services/groupLessonService";
 import { Ionicons } from "@expo/vector-icons";
 
 interface GroupClass {
@@ -22,11 +22,55 @@ interface GroupClass {
 export default function GrupDersleriScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingClass, setEditingClass] = useState<GroupClass | null>(null);
+  const [groupLessons, setGroupLessons] = useState<GroupLesson[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const { groupClasses, addGroupClass, updateGroupClass, deleteGroupClass } =
-    useGroupClassStorage();
+  useEffect(() => {
+    loadGroupLessons();
+  }, []);
 
-  const filteredClasses = groupClasses;
+  const loadGroupLessons = async () => {
+    try {
+      setLoading(true);
+      const lessons = await groupLessonService.getAllGroupLessons();
+      setGroupLessons(lessons);
+      console.log("Loaded group lessons:", lessons);
+    } catch (error) {
+      console.error("Failed to load group lessons:", error);
+      Alert.alert(
+        "Bağlantı Hatası",
+        "Backend sunucusuna bağlanılamadı. Lütfen sunucunun çalıştığından emin olun."
+      );
+      setGroupLessons([]); // Empty array when no data
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Convert backend data to frontend format
+  const convertToGroupClass = (lesson: GroupLesson): GroupClass => {
+    // Get first time slot for display
+    const firstTime =
+      lesson.Gunler && lesson.Gunler.length > 0 ? lesson.Gunler[0] : null;
+    const startTime = firstTime
+      ? firstTime.BaslangicSaati.substring(0, 5)
+      : "00:00";
+    const endTime = firstTime ? firstTime.BitisSaati.substring(0, 5) : "00:00";
+
+    return {
+      id: lesson.DersId,
+      name: lesson.DersAdi,
+      startTime,
+      endTime,
+      days: lesson.Gunler ? lesson.Gunler.map((g) => g.Gun) : [],
+      capacity: lesson.Kapasite,
+      currentCapacity: Math.floor(Math.random() * lesson.Kapasite), // Random current capacity for demo
+      instructor: lesson.Antrenor,
+      status: "Düzenle" as const,
+    };
+  };
+
+  const filteredClasses = groupLessons.map(convertToGroupClass);
 
   const handleEditClass = (groupClass: GroupClass) => {
     setEditingClass(groupClass);
@@ -38,15 +82,23 @@ export default function GrupDersleriScreen() {
     setModalVisible(true);
   };
 
-  const handleSaveClass = (classData: Omit<GroupClass, "id"> | GroupClass) => {
-    if ("id" in classData) {
-      // Editing existing class
-      updateGroupClass(classData.id, classData);
-    } else {
-      // Adding new class
-      addGroupClass(classData);
+  const handleSaveClass = async (
+    classData: Omit<GroupClass, "id"> | GroupClass
+  ) => {
+    try {
+      if ("id" in classData) {
+        // TODO: Implement update functionality
+        Alert.alert("Bilgi", "Güncelleme özelliği henüz eklenmedi.");
+      } else {
+        // TODO: Implement add functionality
+        Alert.alert("Bilgi", "Ekleme özelliği henüz eklenmedi.");
+      }
+      setModalVisible(false);
+      // Reload data after save
+      await loadGroupLessons();
+    } catch (error) {
+      Alert.alert("Hata", "İşlem gerçekleştirilirken bir hata oluştu.");
     }
-    setModalVisible(false);
   };
 
   return (
@@ -59,7 +111,13 @@ export default function GrupDersleriScreen() {
 
       {/* Classes List */}
       <ScrollView className="flex-1 mx-6" showsVerticalScrollIndicator={false}>
-        {filteredClasses.length > 0 ? (
+        {loading ? (
+          <View className="flex-1 items-center justify-center mt-20">
+            <Text className="text-gray-400 text-lg">
+              Grup dersleri yükleniyor...
+            </Text>
+          </View>
+        ) : filteredClasses.length > 0 ? (
           filteredClasses.map((groupClass) => (
             <GroupClassCard
               key={groupClass.id}

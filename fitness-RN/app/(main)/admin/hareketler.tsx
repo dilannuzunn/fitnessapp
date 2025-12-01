@@ -122,6 +122,38 @@ export default function HareketlerScreen() {
                       {movement.description}
                     </Text>
                   )}
+
+                  {/* Set ve Tekrar Sayısı */}
+                  {(movement.sets || movement.reps) && (
+                    <View className="flex-row items-center gap-4 mt-2">
+                      {movement.sets && (
+                        <View className="flex-row items-center">
+                          <Ionicons
+                            name="repeat"
+                            size={14}
+                            color="#21BBD5"
+                            style={{ marginRight: 4 }}
+                          />
+                          <Text className="text-[#21BBD5] text-xs font-semibold">
+                            {movement.sets} Set
+                          </Text>
+                        </View>
+                      )}
+                      {movement.reps && (
+                        <View className="flex-row items-center">
+                          <Ionicons
+                            name="fitness"
+                            size={14}
+                            color="#21BBD5"
+                            style={{ marginRight: 4 }}
+                          />
+                          <Text className="text-[#21BBD5] text-xs font-semibold">
+                            {movement.reps} x Tekrar
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
                 </View>
 
                 <View className="flex-row gap-2 ml-3">

@@ -1,9 +1,11 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   ScrollView,
   TouchableOpacity,
   TextInput as RNTextInput,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
@@ -12,17 +14,41 @@ import EditTrainerModal from "@/components/EditTrainerModal";
 import TrainerCard from "@/components/TrainerCard";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  useTrainerStorage,
-  type Trainer,
-} from "@/context/TrainerStorageContext";
+  trainerService,
+  mapTrainerToFrontend,
+  mapTrainerToBackend,
+  type TrainerResponse,
+} from "@/services/trainerService";
+import { type Trainer } from "@/context/TrainerStorageContext";
 
 export default function TumAntrenorlerScreen() {
   const [searchText, setSearchText] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("Tümü");
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingTrainer, setEditingTrainer] = useState<Trainer | null>(null);
-  const { trainers, addTrainer, updateTrainer, deleteTrainer } =
-    useTrainerStorage();
+  const [trainers, setTrainers] = useState<Trainer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Backend'den antrenörleri yükle
+  const loadTrainers = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await trainerService.getAllTrainers();
+      const mappedTrainers = response.map(mapTrainerToFrontend);
+      setTrainers(mappedTrainers);
+    } catch (error) {
+      console.error("Failed to load trainers:", error);
+      setError("Antrenörler yüklenirken hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTrainers();
+  }, [loadTrainers]);
 
   const handleEditTrainer = useCallback((trainer: Trainer) => {
     setEditingTrainer(trainer);
@@ -40,31 +66,52 @@ export default function TumAntrenorlerScreen() {
   }, []);
 
   const handleSaveTrainer = useCallback(
-    (trainerData: any) => {
-      console.log("Trainer saved:", trainerData);
+    async (trainerData: any) => {
+      try {
+        setLoading(true);
+        const backendData = mapTrainerToBackend(trainerData);
 
-      if (trainerData.id) {
-        // Mevcut antrenörü güncelle
-        updateTrainer(trainerData.id, trainerData);
-      } else {
-        // Yeni antrenör ekle
-        addTrainer(trainerData);
+        if (trainerData.id) {
+          // Mevcut antrenörü güncelle
+          await trainerService.updateTrainer(trainerData.id, backendData);
+          Alert.alert("Başarılı", "Antrenör bilgileri güncellendi");
+        } else {
+          // Yeni antrenör ekle
+          await trainerService.addTrainer(backendData);
+          Alert.alert("Başarılı", "Yeni antrenör eklendi");
+        }
+
+        // Listeyi yeniden yükle
+        await loadTrainers();
+        handleCloseModal();
+      } catch (error) {
+        console.error("Error saving trainer:", error);
+        Alert.alert("Hata", "Antrenör kaydedilirken hata oluştu");
+      } finally {
+        setLoading(false);
       }
-
-      // Modal'ı kapat
-      handleCloseModal();
     },
-    [addTrainer, updateTrainer, handleCloseModal]
+    [loadTrainers, handleCloseModal]
   );
 
   const handleDeleteTrainer = useCallback(
-    (trainerId: number) => {
-      console.log("Trainer deleted:", trainerId);
-      deleteTrainer(trainerId);
-      // Modal'ı kapat
-      handleCloseModal();
+    async (trainerId: number) => {
+      try {
+        setLoading(true);
+        await trainerService.deleteTrainer(trainerId);
+        Alert.alert("Başarılı", "Antrenör silindi");
+
+        // Listeyi yeniden yükle
+        await loadTrainers();
+        handleCloseModal();
+      } catch (error) {
+        console.error("Error deleting trainer:", error);
+        Alert.alert("Hata", "Antrenör silinirken hata oluştu");
+      } finally {
+        setLoading(false);
+      }
     },
-    [deleteTrainer, handleCloseModal]
+    [loadTrainers, handleCloseModal]
   );
 
   // Filtrelenmiş antrenörler listesi
@@ -155,7 +202,28 @@ export default function TumAntrenorlerScreen() {
 
       {/* Trainers List */}
       <ScrollView className="flex-1 px-4" showsVerticalScrollIndicator={false}>
-        {filteredTrainers.length > 0 ? (
+        {loading ? (
+          <View className="flex-1 items-center justify-center py-20">
+            <ActivityIndicator size="large" color="#21BBD5" />
+            <Text className="text-gray-400 text-lg mt-4">
+              Antrenörler yükleniyor...
+            </Text>
+          </View>
+        ) : error ? (
+          <View className="flex-1 items-center justify-center py-20">
+            <Ionicons name="alert-circle-outline" size={64} color="#EF4444" />
+            <Text className="text-red-400 text-lg mt-4 mb-2">Hata Oluştu</Text>
+            <Text className="text-gray-400 text-sm text-center px-8 mb-4">
+              {error}
+            </Text>
+            <TouchableOpacity
+              className="bg-[#21BBD5] px-6 py-3 rounded-lg"
+              onPress={loadTrainers}
+            >
+              <Text className="text-white font-medium">Tekrar Dene</Text>
+            </TouchableOpacity>
+          </View>
+        ) : filteredTrainers.length > 0 ? (
           filteredTrainers.map((trainer) => (
             <TrainerCard
               key={trainer.id}

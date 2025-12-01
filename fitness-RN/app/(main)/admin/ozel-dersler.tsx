@@ -14,12 +14,12 @@ interface PrivateLesson {
   member: string;
   memberPhone?: string;
   trainer: string;
-  status: "Planlandı" | "Onaylandı";
+  status: "Planlandı" | "Onaylandı" | "İptal Edildi";
 }
 
 export default function OzelDerslerScreen() {
   const [activeTab, setActiveTab] = useState<
-    "Hepsi" | "Planlandı" | "Onaylandı"
+    "Hepsi" | "Planlandı" | "Onaylandı" | "İptal Edildi"
   >("Hepsi");
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -94,6 +94,15 @@ export default function OzelDerslerScreen() {
     console.log("Lesson approved:", lesson);
   };
 
+  const handleCancelLesson = (lesson: PrivateLesson) => {
+    setPrivateLessons((prevLessons) =>
+      prevLessons.map((l) =>
+        l.id === lesson.id ? { ...l, status: "İptal Edildi" as const } : l
+      )
+    );
+    console.log("Lesson cancelled:", lesson);
+  };
+
   const handleAddNewLesson = () => {
     setEditingLesson(null);
     setModalVisible(true);
@@ -119,7 +128,7 @@ export default function OzelDerslerScreen() {
     setEditingLesson(null);
   };
 
-  const tabs = ["Hepsi", "Planlandı", "Onaylandı"] as const;
+  const tabs = ["Hepsi", "Planlandı", "Onaylandı", "İptal Edildi"] as const;
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
@@ -160,6 +169,7 @@ export default function OzelDerslerScreen() {
               lesson={lesson}
               onEdit={handleEditLesson}
               onApprove={handleApproveLesson}
+              onCancel={handleCancelLesson}
             />
           ))
         ) : (

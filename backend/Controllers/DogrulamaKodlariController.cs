@@ -72,6 +72,15 @@ namespace FitnessApp.Controllers
             {
                 success = true,
                 message = "Doğrulama başarılı.",
+                user = new 
+                {
+                    id = user.kullanici_id,
+                    ad = user.ad,
+                    soyad = user.soyad,
+                    email = user.email,
+                    rol = user.rol.ToString(),
+                    token = "temp_token_" + user.kullanici_id
+                }
             });
         }
 

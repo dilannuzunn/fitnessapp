@@ -29,5 +29,29 @@ namespace FitnessApp.Dto
         public Guid Token { get; set; }
     }
 
+    public class AbonelikDto
+    {
+        public int KullaniciId { get; set; }
+        public int PaketId { get; set; }
+        public DateTime BaslangicTarihi { get; set; }
+        public DateTime BitisTarihi { get; set; }
+    }
+
+    public class YeniUyeEkleDto
+    {
+        public string Ad { get; set; }
+        public string Soyad { get; set; }
+        public string Email { get; set; }
+        public string Telefon { get; set; }
+        public string AcilDurumTel { get; set; }
+        
+        public DateTime? DogumTarihi { get; set; }
+        public cinsiyet_enum Cinsiyet { get; set; }
+
+        public string? Notlar { get; set; }
+
+        public int PaketId { get; set; }
+    }
+
 
 }

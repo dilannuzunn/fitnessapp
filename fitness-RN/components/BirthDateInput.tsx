@@ -45,12 +45,14 @@ export default function BirthDateInput({
     (event: any, date?: Date) => {
       if (Platform.OS === "android") {
         setShowDatePicker(false);
-      }
-
-      if (date) {
+        if (date) {
+          setSelectedDate(date);
+          const formattedDate = formatDateToString(date);
+          onChangeText(formattedDate);
+        }
+      } else if (Platform.OS === "ios" && date) {
+        // iOS'ta sadece seçili tarihi güncelle, picker'ı kapatma
         setSelectedDate(date);
-        const formattedDate = formatDateToString(date);
-        onChangeText(formattedDate);
       }
     },
     [onChangeText]
@@ -63,6 +65,13 @@ export default function BirthDateInput({
   const handleCloseDatePicker = useCallback(() => {
     setShowDatePicker(false);
   }, []);
+
+  const handleConfirmDate = useCallback(() => {
+    // iOS'ta "Tamam" butonuna basıldığında tarihi kaydet ve picker'ı kapat
+    const formattedDate = formatDateToString(selectedDate);
+    onChangeText(formattedDate);
+    setShowDatePicker(false);
+  }, [selectedDate, onChangeText]);
 
   return (
     <View className="mb-4">
@@ -106,7 +115,7 @@ export default function BirthDateInput({
               </TouchableOpacity>
               <TouchableOpacity
                 className="flex-1 bg-[#21BBD5] py-2 rounded-lg"
-                onPress={handleCloseDatePicker}
+                onPress={handleConfirmDate}
               >
                 <Text className="text-white text-center font-medium">
                   Tamam

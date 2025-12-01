@@ -5,6 +5,8 @@ export interface Movement {
   name: string;
   categories: string[];
   description?: string;
+  sets?: number; // Set sayısı
+  reps?: number; // Tekrar sayısı
 }
 
 interface MovementsContextType {

@@ -5,7 +5,7 @@ import GradientButton from "@/components/GradientButton";
 import { router } from "expo-router";
 
 export default function HomeScreen() {
-  const handleStart = () => {
+  const handeGetStarted = () => {
     router.push("/(auth)/otp");
   };
 
@@ -19,7 +19,7 @@ export default function HomeScreen() {
         Everybody Can Train
       </Text>
       <View className="absolute bottom-12 left-6 right-6">
-        <GradientButton title="Başla" onPress={handleStart} />
+        <GradientButton title="Başla" onPress={handeGetStarted} />
       </View>
     </View>
   );

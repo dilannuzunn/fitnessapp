@@ -13,7 +13,8 @@ interface Campaign {
   id: number;
   title: string;
   description: string;
-  discountPercentage: number;
+  entryThreshold: number; // Kaç giriş yapıldığında ödül aktif olur
+  bonusMonths: number; // Kaç ay bonus verilecek
   startDate: string;
   endDate: string;
   isActive: boolean;
@@ -34,7 +35,8 @@ export default function CampaignModal({
 }: CampaignModalProps) {
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
-  const [editDiscount, setEditDiscount] = useState("");
+  const [editEntryThreshold, setEditEntryThreshold] = useState("");
+  const [editBonusMonths, setEditBonusMonths] = useState("");
   const [editStartDate, setEditStartDate] = useState("");
   const [editEndDate, setEditEndDate] = useState("");
   const [isActive, setIsActive] = useState(true);
@@ -43,7 +45,8 @@ export default function CampaignModal({
     if (campaign) {
       setEditTitle(campaign.title);
       setEditDescription(campaign.description);
-      setEditDiscount(campaign.discountPercentage.toString());
+      setEditEntryThreshold(campaign.entryThreshold.toString());
+      setEditBonusMonths(campaign.bonusMonths.toString());
       setEditStartDate(campaign.startDate);
       setEditEndDate(campaign.endDate);
       setIsActive(campaign.isActive);
@@ -56,7 +59,8 @@ export default function CampaignModal({
         id: campaign.id,
         title: editTitle,
         description: editDescription,
-        discountPercentage: parseInt(editDiscount),
+        entryThreshold: parseInt(editEntryThreshold),
+        bonusMonths: parseInt(editBonusMonths),
         startDate: editStartDate,
         endDate: editEndDate,
         isActive: isActive,
@@ -66,7 +70,8 @@ export default function CampaignModal({
   }, [
     editTitle,
     editDescription,
-    editDiscount,
+    editEntryThreshold,
+    editBonusMonths,
     editStartDate,
     editEndDate,
     isActive,
@@ -112,53 +117,50 @@ export default function CampaignModal({
             />
           </View>
 
-          {/* İndirim Yüzdesi */}
+          {/* Açıklama */}
           <View className="mb-6">
             <Text className="text-white text-base font-medium mb-2">
-              İndirim Yüzdesi (%)
+              Kampanya Açıklaması
             </Text>
             <RNTextInput
               className="bg-[#3A4857] text-white p-4 rounded-xl"
-              value={editDiscount}
-              onChangeText={setEditDiscount}
-              placeholder="İndirim yüzdesi"
+              value={editDescription}
+              onChangeText={setEditDescription}
+              placeholder="Kampanya açıklaması"
+              placeholderTextColor="#9CA3AF"
+              multiline
+              numberOfLines={3}
+            />
+          </View>
+
+          {/* Giriş Eşiği */}
+          <View className="mb-6">
+            <Text className="text-white text-base font-medium mb-2">
+              Giriş Eşiği (Kaç Giriş Sonrası Ödül)
+            </Text>
+            <RNTextInput
+              className="bg-[#3A4857] text-white p-4 rounded-xl"
+              value={editEntryThreshold}
+              onChangeText={setEditEntryThreshold}
+              placeholder="Örnek: 100"
               keyboardType="numeric"
               placeholderTextColor="#9CA3AF"
             />
           </View>
 
-          {/* Başlangıç Tarihi */}
+          {/* Bonus Ay */}
           <View className="mb-6">
             <Text className="text-white text-base font-medium mb-2">
-              Başlangıç Tarihi
+              Bonus Ay Sayısı
             </Text>
-            <View className="flex-row items-center bg-[#3A4857] px-4 py-4 rounded-xl">
-              <Ionicons name="calendar-outline" size={20} color="#21BBD5" />
-              <RNTextInput
-                className="flex-1 text-white ml-2"
-                value={editStartDate}
-                onChangeText={setEditStartDate}
-                placeholder="GG.AA.YYYY"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
-          </View>
-
-          {/* Bitiş Tarihi */}
-          <View className="mb-6">
-            <Text className="text-white text-base font-medium mb-2">
-              Bitiş Tarihi
-            </Text>
-            <View className="flex-row items-center bg-[#3A4857] px-4 py-4 rounded-xl">
-              <Ionicons name="calendar-outline" size={20} color="#21BBD5" />
-              <RNTextInput
-                className="flex-1 text-white ml-2"
-                value={editEndDate}
-                onChangeText={setEditEndDate}
-                placeholder="GG.AA.YYYY"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
+            <RNTextInput
+              className="bg-[#3A4857] text-white p-4 rounded-xl"
+              value={editBonusMonths}
+              onChangeText={setEditBonusMonths}
+              placeholder="Örnek: 1"
+              keyboardType="numeric"
+              placeholderTextColor="#9CA3AF"
+            />
           </View>
 
           {/* Aktif/Pasif Toggle */}
@@ -203,18 +205,16 @@ export default function CampaignModal({
                 <Text className="text-white font-medium">{editTitle}</Text>
               </View>
               <View className="flex-row justify-between mb-2">
-                <Text className="text-gray-400">İndirim:</Text>
+                <Text className="text-gray-400">Giriş Eşiği:</Text>
                 <Text className="text-[#21BBD5] font-medium">
-                  %{editDiscount}
+                  {editEntryThreshold} giriş
                 </Text>
               </View>
               <View className="flex-row justify-between mb-2">
-                <Text className="text-gray-400">Başlangıç:</Text>
-                <Text className="text-white font-medium">{editStartDate}</Text>
-              </View>
-              <View className="flex-row justify-between">
-                <Text className="text-gray-400">Bitiş:</Text>
-                <Text className="text-white font-medium">{editEndDate}</Text>
+                <Text className="text-gray-400">Bonus:</Text>
+                <Text className="text-[#21BBD5] font-medium">
+                  +{editBonusMonths} ay
+                </Text>
               </View>
             </View>
 

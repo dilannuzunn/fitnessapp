@@ -27,7 +27,7 @@ interface EditMemberModalProps {
   visible: boolean;
   member: Member | null;
   onClose: () => void;
-  onSave: (memberData: Member) => void;
+  onSave: (memberData: any) => void; // any tipini kullanıyoruz çünkü backend formatını göndereceğiz
   onDelete?: (memberId: number) => void;
 }
 
@@ -48,7 +48,7 @@ export default function EditMemberModal({
   const [emergencyContact, setEmergencyContact] = useState("");
   const [notes, setNotes] = useState("");
 
-  const packages = ["Fit Premium", "Standard", "Öğrenci"];
+  const packages = ["Aylık Üyelik", "Yıllık Üyelik", "Haftalık Üyelik", "PremPaket"];
   const genders = ["Erkek", "Kadın"];
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function EditMemberModal({
       setLastName("");
       setPhone("");
       setEmail("");
-      setSelectedPackage("Standard");
+      setSelectedPackage("Aylık Üyelik");
       setBirthDate("");
       setGender("");
       setEmergencyContact("");
@@ -78,18 +78,62 @@ export default function EditMemberModal({
   }, [member]);
 
   const handleSave = useCallback(() => {
-    const fullName = `${firstName.trim()} ${lastName.trim()}`;
-    const memberData: Member = {
-      id: member?.id,
-      name: fullName,
-      phone,
-      email,
-      package: selectedPackage,
-      birthDate,
-      gender,
-      emergencyContact,
-      notes,
+    // Doğum tarihini düzgün formata çevir
+    let formattedBirthDate = null;
+    if (birthDate) {
+      try {
+        // "GG.AA.YYYY" formatından Date objesine çevir
+        const parts = birthDate.split(".");
+        if (parts.length === 3) {
+          const [day, month, year] = parts;
+          // UTC Date objesi oluştur ve ISO string'e çevir
+          const dateObj = new Date(
+            Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day))
+          );
+          formattedBirthDate = dateObj.toISOString();
+        }
+      } catch (error) {
+        console.error("Date parsing error:", error);
+      }
+    }
+
+    console.log("=== EDIT MEMBER MODAL SAVE ===");
+    console.log("firstName:", firstName);
+    console.log("lastName:", lastName);
+    console.log("phone:", phone);
+    console.log("email:", email);
+    console.log("selectedPackage:", selectedPackage);
+    console.log("birthDate:", birthDate);
+    console.log("formattedBirthDate:", formattedBirthDate);
+    console.log("gender:", gender);
+    console.log("emergencyContact:", emergencyContact);
+    console.log("notes:", notes);
+
+    // Backend'e uygun format için UyeDetayDto formatını kullan (PascalCase)
+    const memberData: any = {
+      Ad: firstName.trim() || "",
+      Soyad: lastName.trim() || "",
+      Email: email.trim() || "",
+      Telefon: phone.trim() || "",
+      Rol: 0, // Backend'te rol_tipi.uye enum değeri (0=uye, 1=antrenor, 2=admin)
+      DogumTarihi: formattedBirthDate,
+      Cinsiyet: gender === "Erkek" ? 0 : gender === "Kadın" ? 1 : 0, // 0=erkek, 1=kadin enum değerleri
+      AcilDurumTel: emergencyContact.trim() || "",
+      Notlar: notes.trim() || "",
+      PaketAdi: selectedPackage || "", // PascalCase ve boş string fallback
+      KalanGun: 0, // Default değer
+      Token: "00000000-0000-0000-0000-000000000000", // Default GUID
     };
+
+    // Sadece düzenleme modunda Id ekle (yeni üye eklerken Id gönderme)
+    if (member?.id) {
+      memberData.Id = member.id;
+    }
+
+    console.log("Final member data to save:", memberData);
+    console.log("=== EDIT MEMBER MODAL SAVE END ===");
+
+    console.log("Saving member data:", memberData);
     onSave(memberData);
     onClose();
   }, [
@@ -97,7 +141,7 @@ export default function EditMemberModal({
     lastName,
     phone,
     email,
-    selectedPackage,
+    selectedPackage, // Paket seçimini dependency'e ekledik
     birthDate,
     gender,
     emergencyContact,

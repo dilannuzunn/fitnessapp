@@ -22,7 +22,7 @@ interface PrivateLesson {
   member: string;
   memberPhone?: string;
   trainer: string;
-  status: "Planlandı" | "Onaylandı";
+  status: "Planlandı" | "Onaylandı" | "İptal Edildi";
 }
 
 interface LessonSlot {

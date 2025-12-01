@@ -1,14 +1,88 @@
-import React from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  salonService,
+  mapSalonToFrontend,
+  type SalonResponse,
+} from "@/services/salonService";
 
 export default function SalonBilgileriScreen() {
   const { role = "admin" } = useLocalSearchParams<{ role?: string }>();
   const userRole = (role as "admin" | "trainer" | "member") || "admin";
+
+  const [salon, setSalon] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Backend'den salon bilgilerini yükle
+  const loadSalonData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      // İlk salon bilgisini al (ID: 1)
+      const salonData = await salonService.getSalonById(1);
+      const mappedSalon = mapSalonToFrontend(salonData);
+      setSalon(mappedSalon);
+      console.log("Salon data:", mappedSalon);
+    } catch (error) {
+      console.error("Failed to load salon data:", error);
+      setError("Salon bilgileri yüklenirken hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSalonData();
+  }, []);
+
+  if (loading) {
+    return (
+      <View className="flex-1 bg-[#2A2C38]">
+        <PageHeader title="Salon Bilgileri" showBackButton={true} />
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#21BBD5" />
+          <Text className="text-gray-400 text-lg mt-4">
+            Salon bilgileri yükleniyor...
+          </Text>
+        </View>
+        <RoleBasedBottomNav role={userRole} />
+      </View>
+    );
+  }
+
+  if (error || !salon) {
+    return (
+      <View className="flex-1 bg-[#2A2C38]">
+        <PageHeader title="Salon Bilgileri" showBackButton={true} />
+        <View className="flex-1 items-center justify-center px-8">
+          <Ionicons name="alert-circle-outline" size={64} color="#EF4444" />
+          <Text className="text-red-400 text-lg mt-4 mb-2">Hata Oluştu</Text>
+          <Text className="text-gray-400 text-sm text-center mb-4">
+            {error}
+          </Text>
+          <TouchableOpacity
+            className="bg-[#21BBD5] px-6 py-3 rounded-lg"
+            onPress={loadSalonData}
+          >
+            <Text className="text-white font-medium">Tekrar Dene</Text>
+          </TouchableOpacity>
+        </View>
+        <RoleBasedBottomNav role={userRole} />
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
@@ -25,24 +99,31 @@ export default function SalonBilgileriScreen() {
               <Ionicons name="business" size={24} color="#FFFFFF" />
             </View>
             <View className="flex-1">
-              <Text className="text-white text-xl font-bold">
-                DIDPOOLFIT — Merkez Şube
-              </Text>
-              <Text className="text-[#21BBD5] text-sm">
-                İnönü Cd. No:10 Kadıköy/İstanbul
-              </Text>
+              <Text className="text-white text-xl font-bold">{salon.name}</Text>
+              <Text className="text-[#21BBD5] text-sm">{salon.address}</Text>
             </View>
           </View>
 
           <View className="mb-4">
-            <Text className="text-white text-sm">📞 0 (218) 555 00 00</Text>
+            <Text className="text-white text-sm">📞 {salon.phone}</Text>
+            {salon.email && (
+              <Text className="text-white text-sm">✉️ {salon.email}</Text>
+            )}
+            {salon.website && (
+              <Text className="text-white text-sm">🌐 {salon.website}</Text>
+            )}
           </View>
+
+          {salon.description && (
+            <View className="mb-4">
+              <Text className="text-gray-400 text-xs">{salon.description}</Text>
+            </View>
+          )}
 
           <View className="mb-4">
             <Text className="text-gray-400 text-xs">
-              Hafta içi 07:00-23:00 • Hafta sonu 08:00-22:00
+              Toplam Üye: {salon.activeMembers}
             </Text>
-            <Text className="text-gray-400 text-xs">Toplam Üye: 1,248</Text>
           </View>
         </View>
 
@@ -75,35 +156,27 @@ export default function SalonBilgileriScreen() {
           <Text className="text-gray-400 font-semibold text-lg mb-2">
             Kapasite
           </Text>
-          <Text className="text-white text-4xl font-bold mb-2">450</Text>
+          <Text className="text-white text-4xl font-bold mb-2">
+            {salon.capacity}
+          </Text>
 
           {/* Progress Bar */}
           <View className="mt-4 mb-4">
             <View className="w-full h-2 bg-gray-600 rounded-full">
-              <View className="w-[60%] h-2 bg-[#21BBD5] rounded-full" />
+              <View
+                className="h-2 bg-[#21BBD5] rounded-full"
+                style={{
+                  width: `${Math.min(
+                    (salon.activeMembers / salon.capacity) * 100,
+                    100
+                  )}%`,
+                }}
+              />
             </View>
-          </View>
-        </View>
-
-        {/* Personel Bilgileri */}
-        <View className="bg-[#3A4857] rounded-2xl p-6 mb-6">
-          <Text className="text-white text-lg font-semibold mb-4">
-            Personel
-          </Text>
-
-          <View className="flex-row justify-between items-center mb-3">
-            <Text className="text-gray-400 text-sm">Resepsiyon</Text>
-            <Text className="text-white text-sm">4</Text>
-          </View>
-
-          <View className="flex-row justify-between items-center mb-3">
-            <Text className="text-gray-400 text-sm">Antrenör</Text>
-            <Text className="text-white text-sm">16</Text>
-          </View>
-
-          <View className="flex-row justify-between items-center">
-            <Text className="text-gray-400 text-sm">Temizlik</Text>
-            <Text className="text-white text-sm">6</Text>
+            <Text className="text-gray-400 text-sm mt-2">
+              {salon.activeMembers} / {salon.capacity} üye (
+              {Math.round((salon.activeMembers / salon.capacity) * 100)}%)
+            </Text>
           </View>
         </View>
       </ScrollView>

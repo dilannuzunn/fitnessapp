@@ -8,6 +8,8 @@ namespace FitnessApp.Dto
         public decimal fiyat { get; set; }
         public int sure_gun { get; set; }
 
+        public bool populer { get; set; }
+
         public List<string> ozellikler { get; set; }
     }
 }

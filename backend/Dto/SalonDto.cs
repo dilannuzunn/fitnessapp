@@ -7,11 +7,12 @@ namespace FitnessApp.Dto
 {
     public class SalonDto
     {
-        public int salon_id { get; set; }
+        public int SalonId { get; set; }
         public string ad { get; set; } = null!;
-        public string adres { get; set; } = null!;
-        public string telefon { get; set; } = null!;
-        public int kapasite { get; set; }
+        public string Adres { get; set; } = null!;
+        public string Telefon { get; set; } = null!;
+        public int Kapasite { get; set; }
+        public List<String> OzellikAdlari{ get; set; } 
     }
 }
 

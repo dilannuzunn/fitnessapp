@@ -18,7 +18,7 @@ public class AntrenorController : ControllerBase
         _authHelper = authHelper;
         _firebaseUploader = new FirebaseUploader();
     }
-
+    [AdminAuthorize]
     // GET: Tüm antrenörler
     [HttpGet]
     public async Task<ActionResult<List<AntrenorDto>>> GetAllAntrenorler()
@@ -114,9 +114,11 @@ public class AntrenorController : ControllerBase
     }
 
 
+    [AdminAuthorize]
     [HttpPost]
     public async Task<IActionResult> CreateAntrenor([FromBody] AntrenorDto dto)
     {
+
         var kullanici = new Kullanici
         {
             ad = dto.Ad,
@@ -180,11 +182,11 @@ public class AntrenorController : ControllerBase
 
         return Ok(new { kullanici.kullanici_id, success = true });
     }
-
+    
+    [AdminAuthorize]
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteAntrenor(int id)
-    {
-        // Önce kullanıcıyı getir, rolü Antrenor olmalı
+    {            
         var kullanici = await _context.kullanici
             .Include(k => k.antrenorbilgi)
             .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor);
@@ -281,9 +283,12 @@ public class AntrenorController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(new { message = "Antrenör güncellendi." });
     }
+
+    [AdminAuthorize]
     [HttpPost("CalismaGunleriEkle")]
     public async Task<IActionResult> CalismaGunleriEkle([FromBody] AntrenorGunleriDto model)
     {
+
         if (model == null || model.Gunler == null || !model.Gunler.Any())
             return BadRequest("Geçersiz veri");
 
@@ -304,9 +309,10 @@ public class AntrenorController : ControllerBase
         return Ok("Çalışma günleri başarıyla eklendi.");
     }
 
+    [AdminAuthorize]
     [HttpPut("CalismaGunleriGuncelle")]
     public async Task<IActionResult> CalismaGunleriGuncelle([FromBody] AntrenorGunleriDto model)
-    {
+    {            
         if (model == null || model.Gunler == null)
             return BadRequest("Geçersiz veri.");
 

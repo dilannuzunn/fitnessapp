@@ -4,6 +4,7 @@ using FitnessApp.Models;
 using FitnessApp.Dto;
 using FitnessApp.Data;
 using static FitnessApp.Enums.Enums;
+using FitnessApp.Helpers;
 
 namespace FitnessApp.Controllers
 {
@@ -18,7 +19,7 @@ namespace FitnessApp.Controllers
             _context = context;
         }
 
-        //Tüm üyeler sayfası için
+        [AdminAuthorize]
         [HttpGet("liste")]
         public async Task<IActionResult> GetUyeler()
         {
@@ -58,7 +59,7 @@ namespace FitnessApp.Controllers
 
 
 
-        //TEK ÜYE DETAYI GETİR
+        [AdminAuthorize]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetUyeById(int id)
         {
@@ -85,7 +86,7 @@ namespace FitnessApp.Controllers
             return Ok(uye);
         }
 
-        //ÜYE EKLE
+        [AdminAuthorize]
         [HttpPost("ekle")]
         public async Task<IActionResult> AddUye([FromBody] YeniUyeEkleDto yeniUye)
         {
@@ -134,7 +135,7 @@ namespace FitnessApp.Controllers
             return Ok("Üye ve abonelik başarıyla eklendi.");
         }
 
-        // ÜYE GÜNCELLE 
+        [AdminAuthorize] 
         [HttpPut("duzenle/{id}")]
         public async Task<IActionResult> UpdateUye(int id, [FromBody] UyeDetayDto guncelUye)
         {
@@ -159,7 +160,7 @@ namespace FitnessApp.Controllers
         }
 
 
-        //ÜYE SİL
+        [AdminAuthorize]
         [HttpDelete("sil/{id}")]
         public async Task<IActionResult> DeleteUye(int id)
         {

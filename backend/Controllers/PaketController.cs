@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using FitnessApp.Data;
 using FitnessApp.Dto;
+using FitnessApp.Helpers;
 
 namespace FitnessApp.Controllers
 {
@@ -30,6 +31,7 @@ namespace FitnessApp.Controllers
                     p.fiyat,
                     p.sure_gun,
                     Salon = p.salon != null ? p.salon.ad : null,
+                    populer = p.PopulerMi,
                     Ozellikler = _context.PaketOzellikAtama
                         .Where(pa => pa.paket_id == p.paket_id)
                         .Include(pa => pa.Ozellik)
@@ -63,11 +65,12 @@ namespace FitnessApp.Controllers
                 paket.paket_detayi,
                 paket.fiyat,
                 paket.sure_gun,
+                populer = paket.PopulerMi,
                 Salon = paket.salon != null ? paket.salon.ad : null,
                 Ozellikler = ozellikler
             });
         }
-
+        [AdminAuthorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdatePaket(int id, [FromBody] PaketDto dto)
         {
@@ -79,6 +82,7 @@ namespace FitnessApp.Controllers
             paket.paket_adi = dto.paket_adi;
             paket.paket_detayi = dto.paket_detayi;
             paket.fiyat = dto.fiyat;
+            paket.PopulerMi = dto.populer;
             paket.sure_gun = dto.sure_gun;
 
             // Özellik güncellemesi
@@ -143,6 +147,7 @@ namespace FitnessApp.Controllers
                     p.paket_detayi,
                     p.fiyat,
                     p.sure_gun,
+                    p.PopulerMi,
                     Ozellikler = _context.PaketOzellikAtama
                         .Where(pa => pa.paket_id == p.paket_id)
                         .Include(pa => pa.Ozellik)
@@ -166,6 +171,7 @@ namespace FitnessApp.Controllers
                 paket_adi = dto.paket_adi,
                 paket_detayi = dto.paket_detayi,
                 fiyat = dto.fiyat,
+                PopulerMi = dto.populer,
                 sure_gun = dto.sure_gun
             };
 

@@ -29,6 +29,9 @@ namespace FitnessApp.Models
         [Column("sure_gun")]
         public int sure_gun { get; set; }
 
+        [Column("populer")]
+        public bool PopulerMi { get; set; }
+
         [ForeignKey("salon_id")]
         [JsonIgnore] // POST/PUT sırasında salon nesnesini göndermeye gerek yok
         public Salon? salon { get; set; }

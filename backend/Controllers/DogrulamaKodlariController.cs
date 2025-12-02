@@ -12,11 +12,13 @@ namespace FitnessApp.Controllers
     {
         private readonly FitnessDbContext _context;
         private readonly MailService _mailService;
+        private readonly IConfiguration _configuration;
 
-        public DogrulamaKodlariController(MailService mailService, FitnessDbContext context)
+        public DogrulamaKodlariController(MailService mailService, FitnessDbContext context,IConfiguration configuration)
         {
             _mailService = mailService;
             _context = context;
+            _configuration = configuration;
         }
 
         [HttpPost("kod-gonder")]
@@ -24,7 +26,12 @@ namespace FitnessApp.Controllers
         {
             var email = dto.email.Trim().ToLower();
 
-            var code = new Random().Next(100000, 999999).ToString();
+            bool testMode = _configuration.GetValue<bool>("TestMode:Enabled");
+            string staticCode = _configuration.GetValue<string>("TestMode:StaticCode");
+
+            var code = testMode
+                ? staticCode
+                : new Random().Next(100000, 999999).ToString();
 
             var record = new Dogrulamakodlari
             {
@@ -38,14 +45,45 @@ namespace FitnessApp.Controllers
             _context.Dogrulamakodlari.Add(record);
             await _context.SaveChangesAsync();
 
-            await _mailService.SendEmailAsync(email, "Giriş Kodu", $"Giriş kodunuz: {code}");
+            if (!testMode)
+                await _mailService.SendEmailAsync(email, "Giriş Kodu", $"Giriş kodunuz: {code}");
 
-            return Ok(new { message = "Kod e-postanıza gönderildi." });
+            return Ok(new { message = testMode ? "Test modu: sabit kod geçerli." : "Kod e-postanıza gönderildi." });
         }
+
+
 
         [HttpPost("kod-dogrula")]
         public async Task<IActionResult> VerifyCode([FromBody] DogrulamaKoduDto dto)
         {
+            bool testMode = _configuration.GetValue<bool>("TestMode:Enabled");
+            string staticCode = _configuration.GetValue<string>("TestMode:StaticCode");
+
+
+            // Test modunda sabit kod doğru ise direkt doğrula
+            if (testMode && dto.Code == staticCode)
+            {
+                var kullanici = await _context.kullanici.FirstOrDefaultAsync(x => x.email == dto.Email);
+
+                if (kullanici == null)
+                    return BadRequest(new { success = false, message = "Bu e-posta adresiyle kayıtlı kullanıcı bulunamadı." });
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Test modu: doğrulama başarılı.",
+                    user = new
+                    {
+                        id = kullanici.kullanici_id,
+                        ad = kullanici.ad,
+                        soyad = kullanici.soyad,
+                        email = kullanici.email,
+                        rol = kullanici.rol.ToString(),
+                        token = "temp_token_" + kullanici.kullanici_id
+                    }
+                });
+            }
+
             var email = dto.Email.Trim().ToLower();
             var code = dto.Code;
 

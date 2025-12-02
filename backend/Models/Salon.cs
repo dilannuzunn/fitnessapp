@@ -14,7 +14,7 @@ namespace FitnessApp.Models
 
         [Required]
         [Column("ad")]
-        public string ad { get; set; } = null!; 
+        public string ad { get; set; } = null!;
 
         [Required]
         [Column("adres")]
@@ -38,7 +38,7 @@ namespace FitnessApp.Models
 
         [Column("qr_kod")]
         public string? qr_foto { get; set; }
-        
+
         [Column("aciklama")]
         public string? aciklama { get; set; }
 
@@ -52,5 +52,29 @@ namespace FitnessApp.Models
         // 🔗 İlişki
         [JsonIgnore]
         public ICollection<Paket> paketler { get; set; } = new List<Paket>();
+        public ICollection<SalonOzellikRel> salonOzellikleri { get; set; }
     }
+    [Table("salon_ozellikleri")]
+    public class SalonOzellik
+    {
+        [Column("ozellik_id")]
+        public int OzellikId { get; set; }
+        [Column("ad")]
+        public string Ad { get; set; }
+        [JsonIgnore]
+        public ICollection<SalonOzellikRel> salonlar { get; set; }
+    }
+    [Table("salon_ozellik_rel")]
+    public class SalonOzellikRel
+    {
+        [Column("salon_id")]
+        public int SalonId { get; set; }
+        public Salon salon { get; set; }
+
+        [Column("ozellik_id")]
+        public int OzellikId { get; set; }
+        public SalonOzellik ozellik { get; set; }
+    }
+
+
 }

@@ -17,106 +17,97 @@ namespace FitnessApp.Controllers
             _context = context;
         }
 
-        // 🔹 Tüm salonları getir
+        // 🔹 1. Tüm salonları özellikleriyle birlikte getir
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Salon>>> GetSalonlar()
+        public async Task<IActionResult> GetSalonlarWithOzellikler()
         {
-            var salonlar = await _context.Salonlar.ToListAsync();
-            return Ok(salonlar);
+            var salonlar = await _context.Salonlar
+                .Include(s => s.salonOzellikleri)
+                    .ThenInclude(r => r.ozellik)
+                .ToListAsync();
+
+            var result = salonlar.Select(s => new
+            {
+                s.salon_id,
+                s.ad,
+                s.adres,
+                s.telefon,
+                s.kapasite,
+                ozellikler = s.salonOzellikleri
+                                .Select(r => new { r.ozellik.OzellikId, r.ozellik.Ad })
+                                .ToList()
+            });
+
+            return Ok(result);
         }
 
-        // 🔹 ID'ye göre salon getir
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Salon>> GetSalonById(int id)
-        {
-            var salon = await _context.Salonlar.FindAsync(id);
-            if (salon == null) return NotFound();
-            return Ok(salon);
-        }
-
-        // 🔹 Salon ve paketlerini getir
-        [HttpGet("{id}/paketler")]
-        public async Task<ActionResult<Salon>> GetSalonWithPaketler(int id)
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateSalon(int id, [FromBody] SalonDto salondto)
         {
             var salon = await _context.Salonlar
-                .Include(s => s.paketler) // Paketleri dahil et
+                .Include(s => s.salonOzellikleri)
+                    .ThenInclude(r => r.ozellik)
                 .FirstOrDefaultAsync(s => s.salon_id == id);
 
-            if (salon == null) return NotFound();
-            return Ok(salon);
-        }
-
-        // 🔹 Yeni salon ekle
-        [HttpPost]
-        public async Task<ActionResult<SalonDto>> AddSalon([FromBody] SalonDto salondto)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            // SalonDto'yu Salon modeline dönüştür
-            var salon = new Salon
-            {
-                ad = salondto.ad,
-                adres = salondto.adres,
-                telefon = salondto.telefon,
-                kapasite = salondto.kapasite,
-                aktif_uye_sayisi = 0,
-            };
-
-            _context.Salonlar.Add(salon);
-            await _context.SaveChangesAsync();
-            
-            // Geri dönerken SalonDto oluştur
-            var resultDto = new SalonDto
-            {
-                salon_id = salon.salon_id,
-                ad = salon.ad,
-                adres = salon.adres,
-                telefon = salon.telefon,
-                kapasite = salon.kapasite
-            };
-
-            return CreatedAtAction(nameof(GetSalonById), new { id = salon.salon_id }, resultDto);
-        }
-
-
-
-        // 🔹 Mevcut salonu güncelle
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateSalon(int id, [FromBody] Salon salon)
-        {
-            var mevcutSalon = await _context.Salonlar.FindAsync(id);
-            if (mevcutSalon == null)
-                return NotFound(new { message = "Güncellenecek salon bulunamadı." });
-
-            mevcutSalon.ad = salon.ad;
-            mevcutSalon.adres = salon.adres;
-            mevcutSalon.telefon = salon.telefon;
-            mevcutSalon.kapasite = salon.kapasite;
-
-            await _context.SaveChangesAsync();
-            return Ok(mevcutSalon);
-        }
-
-
-
-        // 🔹 Salon sil
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteSalon(int id)
-        {
-            var salon = await _context.Salonlar.Include(s => s.paketler)
-                                               .FirstOrDefaultAsync(s => s.salon_id == id);
             if (salon == null)
                 return NotFound(new { message = "Salon bulunamadı." });
 
-            // Önce paketleri sil
-            _context.Paketler.RemoveRange(salon.paketler);
+            // Temel bilgileri güncelle
+            salon.ad = salondto.ad;
+            salon.adres = salondto.Adres;
+            salon.telefon = salondto.Telefon;
+            salon.kapasite = salondto.Kapasite;
 
-            // Sonra salonu sil
-            _context.Salonlar.Remove(salon);
+            // Özellikleri string isimlerle güncelle
+            if (salondto.OzellikAdlari != null && salondto.OzellikAdlari.Count > 0)
+            {
+                // 1️⃣ Mevcut ilişkileri temizle
+                _context.SalonOzellikRel.RemoveRange(salon.salonOzellikleri);
+
+                var yeniOzellikler = new List<SalonOzellik>();
+
+                // 2️⃣ Gelen isimleri kontrol et / ekle
+                foreach (var ad in salondto.OzellikAdlari)
+                {
+                    var oz = await _context.SalonOzellikler
+                                .FirstOrDefaultAsync(o => o.Ad.ToLower() == ad.ToLower());
+
+                    if (oz == null)
+                    {
+                        oz = new SalonOzellik { Ad = ad };
+                        _context.SalonOzellikler.Add(oz);
+                    }
+
+                    yeniOzellikler.Add(oz);
+                }
+
+                // 3️⃣ SaveChangesAsync sadece bir kez çağır
+                await _context.SaveChangesAsync();
+
+                // 4️⃣ Ara tabloya ekle
+                salon.salonOzellikleri = yeniOzellikler.Select(oz => new SalonOzellikRel
+                {
+                    SalonId = salon.salon_id,
+                    OzellikId = oz.OzellikId
+                }).ToList();
+            }
+
             await _context.SaveChangesAsync();
 
-            return NoContent();
+            // 🔹 DTO ile döndür, sonsuz döngüyü önle
+            var result = new
+            {
+                salon.salon_id,
+                salon.ad,
+                salon.adres,
+                salon.telefon,
+                salon.kapasite,
+                ozellikler = salon.salonOzellikleri
+                                .Select(r => new { r.ozellik.OzellikId, r.ozellik.Ad })
+                                .ToList()
+            };
+
+            return Ok(new { message = "Salon başarıyla güncellendi.", salon = result });
         }
 
 

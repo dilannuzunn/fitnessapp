@@ -10,19 +10,21 @@ interface PrivateLesson {
   room: string;
   member: string;
   trainer: string;
-  status: "Planlandı" | "Onaylandı";
+  status: "Planlandı" | "Onaylandı" | "İptal Edildi";
 }
 
 interface PrivateLessonCardProps {
   lesson: PrivateLesson;
   onEdit?: (lesson: PrivateLesson) => void;
   onApprove?: (lesson: PrivateLesson) => void;
+  onCancel?: (lesson: PrivateLesson) => void;
 }
 
 export default function PrivateLessonCard({
   lesson,
   onEdit,
   onApprove,
+  onCancel,
 }: PrivateLessonCardProps) {
   const getStatusStyle = (status: string) => {
     switch (status) {
@@ -30,6 +32,8 @@ export default function PrivateLessonCard({
         return "bg-gray-500";
       case "Onaylandı":
         return "bg-green-500";
+      case "İptal Edildi":
+        return "bg-red-600";
       default:
         return "bg-gray-500";
     }
@@ -75,7 +79,7 @@ export default function PrivateLessonCard({
 
       {/* Action Buttons */}
       {lesson.status === "Planlandı" ? (
-        <View className="flex-row gap-3">
+        <View className="flex-row gap-2">
           <TouchableOpacity
             className="flex-1 bg-green-500 py-3 rounded-xl"
             onPress={() => onApprove?.(lesson)}
@@ -92,12 +96,42 @@ export default function PrivateLessonCard({
               </Text>
             </TouchableOpacity>
           )}
+          {onCancel && (
+            <TouchableOpacity
+              className="flex-1 bg-red-600 py-3 rounded-xl"
+              onPress={() => onCancel(lesson)}
+            >
+              <Text className="text-white text-center font-semibold">
+                İptal Et
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ) : lesson.status === "İptal Edildi" ? (
+        <View className="flex-row gap-2">
+          <View className="flex-1 py-3 rounded-xl bg-red-600/20 border border-red-600">
+            <Text className="text-red-400 text-center font-semibold">
+              {lesson.status}
+            </Text>
+          </View>
         </View>
       ) : (
-        <View className="py-3 rounded-xl bg-green-500">
-          <Text className="text-white text-center font-semibold">
-            {lesson.status}
-          </Text>
+        <View className="flex-row gap-2">
+          <View className="flex-1 py-3 rounded-xl bg-green-500">
+            <Text className="text-white text-center font-semibold">
+              {lesson.status}
+            </Text>
+          </View>
+          {onCancel && (
+            <TouchableOpacity
+              className="flex-1 bg-red-600 py-3 rounded-xl"
+              onPress={() => onCancel(lesson)}
+            >
+              <Text className="text-white text-center font-semibold">
+                İptal Et
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
     </View>

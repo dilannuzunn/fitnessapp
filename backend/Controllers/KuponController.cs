@@ -1,6 +1,8 @@
 using FitnessApp.Data;
 using FitnessApp.Helpers;
 using FitnessApp.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FitnessApp.Controllers
 {
@@ -13,56 +15,52 @@ namespace FitnessApp.Controllers
 
         public KuponController(FitnessDbContext context, AuthHelper authHelper)
         {
-
             _context = context;
             _authHelper = authHelper;
         }
+
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetKuponLimit()
         {
-            var kuponlar = await _context.Set<KuponLimit>().ToListAsync();
-            return Ok(kuponlar);
-        }
+            var kupon = await _context.Set<KuponLimit>().FirstOrDefaultAsync();
+            if (kupon == null)
+                return NotFound(new { message = "Kupon limiti bulunamadı." });
 
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] KuponLimitDto dto)
-        {
-            if (dto == null)
-                return BadRequest(new { message = "Geçersiz veri." });
-
-            var kuponLimit = new KuponLimit
+            return Ok(new
             {
-                LimitGün = dto.GelmeSayisi,
-                EkSüre = dto.EkSure
-            };
-
-            _context.Set<KuponLimit>().Add(kuponLimit);
-            await _context.SaveChangesAsync();
-            return Ok(new { message = "Kupon limiti başarıyla oluşturuldu.", kuponId = kuponLimit.LimitId });
+                kupon.LimitId,
+                kupon.LimitGün,
+                kupon.EkSüre
+            });
         }
-        // PUT
-        [HttpPut("{id}")]
-        public async Task<IActionResult> GuncelleKuponLimit(int id, [FromBody] KuponLimitDto dto,
-        [FromHeader(Name ="Authorization")] string token)
+        [AdminAuthorize]
+        [HttpPut]
+        public async Task<IActionResult> UpdateKuponLimit([FromBody] KuponLimitDto dto)
         {
-            if (!Guid.TryParse(token, out Guid tokenGuid))
-                return BadRequest("Token formatı geçersiz.");
-            
+            var kupon = await _context.Set<KuponLimit>().FirstOrDefaultAsync();
 
-            if (!await _authHelper.IsAdminAsync(tokenGuid))
-                return Unauthorized("Bu işlemi yapmaya yetkiniz yok.");
-            
-            var kupon = await _context.Set<KuponLimit>().FirstOrDefaultAsync(k => k.LimitId == id);
             if (kupon == null)
             {
-                return NotFound(new { message = "Kupon bulunamadı." });
+                kupon = new KuponLimit
+                {
+                    LimitGün = dto.GelmeSayisi,
+                    EkSüre = dto.EkSure
+                };
+                _context.Set<KuponLimit>().Add(kupon);
+            }
+            else
+            {
+                kupon.LimitGün = dto.GelmeSayisi;
+                kupon.EkSüre = dto.EkSure;
             }
 
-            kupon.LimitGün = dto.GelmeSayisi;
-            kupon.EkSüre = dto.EkSure;
             await _context.SaveChangesAsync();
 
-            return Ok(new { message = "Kupon limiti başarıyla güncellendi.", yeniLimit = kupon.LimitGün });
+            return Ok(new 
+            { 
+                message = "Kupon limiti başarıyla güncellendi.", 
+                kupon = new { kupon.LimitId, kupon.LimitGün, kupon.EkSüre } 
+            });
         }
     }
 }

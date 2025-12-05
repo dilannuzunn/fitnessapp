@@ -18,29 +18,6 @@ namespace FitnessApp.Controllers
         {
             _context = context;
         }
-        /*
-        [HttpGet("dersler")]
-        public async Task<IActionResult> GetDersler()
-        {
-            var dersler = await _context.randevular
-                .Include(r => r.Antrenor)
-                .OrderByDescending(r => r.baslangic_zamani)
-                .Select(r => new
-                {
-                    r.randevu_id,
-                    r.antrenor_id,
-                    AntrenorAd = r.Antrenor.ad,
-                    AntrenorSoyad = r.Antrenor.soyad,
-                    r.baslangic_zamani,
-                    r.bitis_zamani,
-                    Tur = r.tur,
-                    Durum = r.durum
-                })
-                .ToListAsync();
-
-            return Ok(dersler);
-        }
-        */
         [HttpPost("ozel-ders")]
         public async Task<IActionResult> CreateOzelDers([FromBody] RandevuDto dto)
         {
@@ -157,6 +134,44 @@ namespace FitnessApp.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "Ders iptal edildi.", RandevuId = ders.randevu_id });
+        }
+
+        [HttpGet("grupdersler")]
+        public async Task<IActionResult> GetGrupDersler()
+        {
+            try
+            {
+                var grupDersler = await _context.Dersler
+                    .Include(d => d.DersAntrenorList)
+                        .ThenInclude(da => da.Antrenor)
+                    .Select(d => new
+                    {
+                        DersId = d.DersId,
+                        DersAdi = d.DersAdi,
+                        Kapasite = d.Kapasite,
+                        Antrenor = d.DersAntrenorList.FirstOrDefault() != null ?
+                            d.DersAntrenorList.FirstOrDefault()!.Antrenor!.ad + " " +
+                            d.DersAntrenorList.FirstOrDefault()!.Antrenor!.soyad : "Belirsiz",
+                        AntrenorId = d.DersAntrenorList.FirstOrDefault() != null ?
+                            d.DersAntrenorList.FirstOrDefault()!.AntrenorId : 0,
+                        Gunler = _context.DersGunleri
+                            .Where(dg => dg.DersId == d.DersId)
+                            .Select(dg => new
+                            {
+                                Gun = dg.Gun,
+                                BaslangicSaati = dg.BaslangicSaati,
+                                BitisSaati = dg.BitisSaati
+                            })
+                            .ToList()
+                    })
+                    .ToListAsync();
+
+                return Ok(grupDersler);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest($"Grup dersleri getirilirken hata oluştu: {ex.Message}");
+            }
         }
 
     }

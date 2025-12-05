@@ -37,6 +37,8 @@ public class FitnessDbContext : DbContext
 
     public DbSet<AntrenorUzmanlik> AntrenorUzmanlikler { get; set; } = null!;
     public DbSet<Uzmanlik> Uzmanliklar { get; set; } = null!;
+    public DbSet<SalonOzellik> SalonOzellikler { get; set; } = null!;
+    public DbSet<SalonOzellikRel> SalonOzellikRel { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -189,7 +191,22 @@ public class FitnessDbContext : DbContext
             .Property(au => au.UzmanlikId)
             .HasColumnName("uzmanlik_id");
 
+
+        modelBuilder.Entity<SalonOzellik>()
+            .HasKey(o => o.OzellikId);
+
+        modelBuilder.Entity<SalonOzellikRel>()
+            .HasKey(r => new { r.SalonId, r.OzellikId });
+
+        modelBuilder.Entity<SalonOzellikRel>()
+            .HasOne(r => r.salon)
+            .WithMany(s => s.salonOzellikleri)
+            .HasForeignKey(r => r.SalonId);
+
+        modelBuilder.Entity<SalonOzellikRel>()
+            .HasOne(r => r.ozellik)
+            .WithMany(o => o.salonlar)
+            .HasForeignKey(r => r.OzellikId);
+
     }
-    
-        
 }

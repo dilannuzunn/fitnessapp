@@ -2,16 +2,19 @@ using FitnessApp.Data;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
 using FitnessApp.Dto;
+using FitnessApp.Helpers;
 
 [ApiController]
 [Route("api/[controller]")]
 public class HareketController : ControllerBase
 {
     private readonly FitnessDbContext _context;
+    private readonly AuthHelper _authHelper;
 
-    public HareketController(FitnessDbContext context)
+    public HareketController(FitnessDbContext context, AuthHelper authHelper)
     {
         _context = context;
+        _authHelper = authHelper;
     }
 
     // GET: api/hareket
@@ -51,7 +54,7 @@ public class HareketController : ControllerBase
         return Ok(dto);
     }
 
-    // POST: api/hareket
+    [AdminAuthorize]
     [HttpPost]
     public async Task<ActionResult> CreateHareket(HareketDto dto)
     {
@@ -82,7 +85,7 @@ public class HareketController : ControllerBase
             new { message = "Hareket başarıyla eklendi." });
     }
 
-    // PUT: api/hareket/{id}
+    [AdminAuthorize]
     [HttpPut("{id}")]
     public async Task<ActionResult> UpdateHareket(int id, HareketDto dto)
     {
@@ -107,8 +110,7 @@ public class HareketController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(new { message = "Hareket güncellendi." });
     }
-
-    // DELETE: api/hareket/{id}
+    [AdminAuthorize]
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteHareket(int id)
     {

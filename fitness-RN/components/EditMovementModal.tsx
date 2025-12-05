@@ -41,6 +41,8 @@ export default function EditMovementModal({
   const [name, setName] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [description, setDescription] = useState("");
+  const [sets, setSets] = useState("");
+  const [reps, setReps] = useState("");
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
   useEffect(() => {
@@ -48,10 +50,14 @@ export default function EditMovementModal({
       setName(movement.name);
       setSelectedCategories(movement.categories || []);
       setDescription(movement.description || "");
+      setSets(movement.sets?.toString() || "");
+      setReps(movement.reps?.toString() || "");
     } else {
       setName("");
       setSelectedCategories([]);
       setDescription("");
+      setSets("");
+      setReps("");
     }
     setErrors({});
   }, [visible, movement]);
@@ -87,6 +93,8 @@ export default function EditMovementModal({
       name: name.trim(),
       categories: selectedCategories,
       description: description.trim() || undefined,
+      sets: sets ? parseInt(sets) : undefined,
+      reps: reps ? parseInt(reps) : undefined,
     };
 
     onSave(newMovement);
@@ -191,6 +199,41 @@ export default function EditMovementModal({
                 multiline
                 numberOfLines={3}
               />
+            </View>
+
+            {/* Set ve Tekrar Sayısı */}
+            <View className="flex-row gap-4 mb-6">
+              {/* Set Sayısı */}
+              <View className="flex-1">
+                <Text className="text-white text-sm font-semibold mb-2">
+                  Set Sayısı (Opsiyonel)
+                </Text>
+                <TextInput
+                  className="bg-[#3A4857] text-white px-4 py-3 rounded-lg border border-transparent"
+                  placeholder="Örn: 3"
+                  placeholderTextColor="#9CA3AF"
+                  value={sets}
+                  onChangeText={setSets}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                />
+              </View>
+
+              {/* Tekrar Sayısı */}
+              <View className="flex-1">
+                <Text className="text-white text-sm font-semibold mb-2">
+                  Tekrar Sayısı (Opsiyonel)
+                </Text>
+                <TextInput
+                  className="bg-[#3A4857] text-white px-4 py-3 rounded-lg border border-transparent"
+                  placeholder="Örn: 10"
+                  placeholderTextColor="#9CA3AF"
+                  value={reps}
+                  onChangeText={setReps}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                />
+              </View>
             </View>
 
             {/* Kaydet Butonu */}

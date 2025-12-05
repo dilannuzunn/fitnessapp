@@ -4,6 +4,7 @@ using FitnessApp.Models;
 using FitnessApp.Dto;
 using FitnessApp.Data;
 using static FitnessApp.Enums.Enums;
+using FitnessApp.Helpers;
 
 namespace FitnessApp.Controllers
 {
@@ -18,7 +19,7 @@ namespace FitnessApp.Controllers
             _context = context;
         }
 
-        //Tüm üyeler sayfası için
+        [AdminAuthorize]
         [HttpGet("liste")]
         public async Task<IActionResult> GetUyeler()
         {
@@ -58,7 +59,7 @@ namespace FitnessApp.Controllers
 
 
 
-        //TEK ÜYE DETAYI GETİR
+        [AdminAuthorize]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetUyeById(int id)
         {
@@ -85,12 +86,18 @@ namespace FitnessApp.Controllers
             return Ok(uye);
         }
 
-        //YENİ ÜYE EKLE
+        [AdminAuthorize]
         [HttpPost("ekle")]
-        public async Task<IActionResult> AddUye([FromBody] UyeDetayDto yeniUye)
+        public async Task<IActionResult> AddUye([FromBody] YeniUyeEkleDto yeniUye)
         {
             if (yeniUye == null)
                 return BadRequest("Geçersiz veri.");
+
+            var secilenPaket = await _context.Paketler
+                .FirstOrDefaultAsync(p => p.paket_id == yeniUye.PaketId);
+
+            if (secilenPaket == null)
+                return BadRequest("Seçilen paket bulunamadı.");
 
             var uye = new Kullanici
             {
@@ -98,21 +105,37 @@ namespace FitnessApp.Controllers
                 soyad = yeniUye.Soyad,
                 email = yeniUye.Email,
                 telefon = yeniUye.Telefon,
-                dogum_tarihi = yeniUye.DogumTarihi,
+                dogum_tarihi = yeniUye.DogumTarihi?.ToUniversalTime(),
                 cinsiyet = yeniUye.Cinsiyet,
                 rol = rol_tipi.uye,
-                kayit_tarihi = DateTime.Now,
+                kayit_tarihi = DateTime.UtcNow,
                 AcilDurumTel = yeniUye.AcilDurumTel,
                 Notlar = yeniUye.Notlar,
+                token = Guid.NewGuid()
             };
+
 
             _context.kullanici.Add(uye);
             await _context.SaveChangesAsync();
 
-            return Ok("Üye başarıyla eklendi.");
+
+            var abonelik = new Abonelik
+            {
+                KullaniciId = uye.kullanici_id,
+                PaketId = secilenPaket.paket_id,
+                BaslangicTarihi = DateTime.UtcNow,
+                BitisTarihi = DateTime.UtcNow.AddDays(secilenPaket.sure_gun),
+                durum = abonelik_durum_enum.aktif
+            };
+
+
+            _context.Abonelikler.Add(abonelik);
+            await _context.SaveChangesAsync();
+
+            return Ok("Üye ve abonelik başarıyla eklendi.");
         }
 
-        // ÜYE GÜNCELLE 
+        [AdminAuthorize] 
         [HttpPut("duzenle/{id}")]
         public async Task<IActionResult> UpdateUye(int id, [FromBody] UyeDetayDto guncelUye)
         {
@@ -137,7 +160,7 @@ namespace FitnessApp.Controllers
         }
 
 
-        //ÜYE SİL
+        [AdminAuthorize]
         [HttpDelete("sil/{id}")]
         public async Task<IActionResult> DeleteUye(int id)
         {
@@ -260,5 +283,38 @@ namespace FitnessApp.Controllers
 
             return Ok(list);
         }
+
+        // ABONELIK EKLEME
+        [HttpPost("abonelik-ekle")]
+        public async Task<IActionResult> AddAbonelik([FromBody] AbonelikDto abonelik)
+        {
+            try
+            {
+                if (abonelik == null)
+                {
+                    return BadRequest("Geçersiz abonelik verisi.");
+                }
+
+                var yeniAbonelik = new Abonelik
+                {
+                    KullaniciId = abonelik.KullaniciId,
+                    PaketId = abonelik.PaketId,
+                    BaslangicTarihi = abonelik.BaslangicTarihi.ToUniversalTime(),
+                    BitisTarihi = abonelik.BitisTarihi.ToUniversalTime(),
+                    durum = abonelik_durum_enum.aktif
+                };
+
+                _context.Abonelikler.Add(yeniAbonelik);
+                await _context.SaveChangesAsync();
+
+                return Ok("Abonelik başarıyla oluşturuldu.");
+            }
+            catch (Exception ex)
+            {
+                return BadRequest($"Abonelik eklenirken hata oluştu: {ex.Message}");
+            }
+        }
+
+      
     }
 }

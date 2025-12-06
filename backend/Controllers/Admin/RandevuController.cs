@@ -9,7 +9,7 @@ using FitnessApp.Models;
 namespace FitnessApp.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/admin/[controller]")]
     public class RandevularController : ControllerBase
     {
         private readonly FitnessDbContext _context;

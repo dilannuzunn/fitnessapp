@@ -8,7 +8,7 @@ using FitnessApp.Helpers;
 namespace FitnessApp.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/admin/[controller]")]
     public class PaketController : ControllerBase
     {
         private readonly FitnessDbContext _context;

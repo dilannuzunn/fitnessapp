@@ -6,7 +6,7 @@ using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/admin/[controller]")]
 public class AntrenorController : ControllerBase
 {
     private readonly FitnessDbContext _context;

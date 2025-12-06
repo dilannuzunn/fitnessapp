@@ -36,6 +36,8 @@ public class Kullanici
     public ICollection<Randevular> randevular { get; set; }
 
     public ICollection<Abonelik> Abonelikler { get; set; }
+    public List<Olcumler> Olcumler { get; set; }
+
 
 
 }

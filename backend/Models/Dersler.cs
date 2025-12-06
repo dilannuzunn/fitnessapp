@@ -25,22 +25,6 @@ namespace FitnessApp.Models
         public Dersler? Dersler { get; set; }
         public Kullanici? Antrenor { get; set; }
     }
-    [Table("ders_gunleri")]
-    public class DersGunleri
-    {
-        [Key]
-        [Column("id")]
-        public int Id { get; set; }
-        [Column("ders_id")]
-        public int DersId { get; set; }
-        [Column("gun")]
-        public string? Gun { get; set; }
-        [Column("baslangic_saati")]
-        public TimeSpan BaslangicSaati { get; set; }
-        [Column("bitis_saati")]
-        public TimeSpan BitisSaati { get; set; }
-        [ForeignKey("DersId")]
-        public Dersler? Dersler { get; set; }
-    }
-
+    // DersGunleri tanımı ayrı bir dosyada (`DersGunleri.cs`) bulunduğu için
+    // burada tekrar tanımlanmaması gerekiyor. Fazlalık tanım kaldırıldı.
 }

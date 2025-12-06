@@ -25,6 +25,5 @@ namespace FitnessApp.Models
         public Dersler? Dersler { get; set; }
         public Kullanici? Antrenor { get; set; }
     }
-    // DersGunleri tanımı ayrı bir dosyada (`DersGunleri.cs`) bulunduğu için
-    // burada tekrar tanımlanmaması gerekiyor. Fazlalık tanım kaldırıldı.
+   
 }

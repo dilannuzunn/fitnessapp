@@ -1,4 +1,3 @@
-// DbContext
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
@@ -39,6 +38,7 @@ public class FitnessDbContext : DbContext
     public DbSet<Uzmanlik> Uzmanliklar { get; set; } = null!;
     public DbSet<SalonOzellik> SalonOzellikler { get; set; } = null!;
     public DbSet<SalonOzellikRel> SalonOzellikRel { get; set; } = null!;
+    public DbSet<Olcumler> Olcumler { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -207,6 +207,17 @@ public class FitnessDbContext : DbContext
             .HasOne(r => r.ozellik)
             .WithMany(o => o.salonlar)
             .HasForeignKey(r => r.OzellikId);
+        modelBuilder.Entity<Olcumler>(entity =>
+    {
+        entity.HasKey(e => e.Id);
 
+        entity.HasOne(e => e.Kullanici)
+              .WithMany(k => k.Olcumler)
+              .HasForeignKey(e => e.KullaniciId)
+              .OnDelete(DeleteBehavior.Cascade);
+
+        entity.Property(e => e.Boy).HasColumnType("numeric(10,2)");
+        entity.Property(e => e.Kilo).HasColumnType("numeric(10,2)");
+    });
     }
 }

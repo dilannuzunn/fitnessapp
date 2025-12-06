@@ -37,6 +37,16 @@ namespace FitnessApp.Dto
         public string Soyad { get; set; } = null!;
         public string? Fotograf { get; set; }
         public int AylikUyeKapasitesi { get; set; }
-        public List<string>? Uzmanliklar { get; set; } 
+        public List<string>? Uzmanliklar { get; set; }
     }
+    
+    public class AntrenorAnasayfaDto
+{
+    public string Ad { get; set; }
+    public string Soyad { get; set; }
+    public List<string>? Uzmanliklar { get; set; }
+    public string? Fotograf { get; set; }
+
+}
+
 }

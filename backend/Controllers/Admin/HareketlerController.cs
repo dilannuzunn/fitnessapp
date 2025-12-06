@@ -5,7 +5,7 @@ using FitnessApp.Dto;
 using FitnessApp.Helpers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/admin/[controller]")]
 public class HareketController : ControllerBase
 {
     private readonly FitnessDbContext _context;

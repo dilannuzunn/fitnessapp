@@ -8,7 +8,7 @@ using FitnessApp.Helpers;
 
 namespace FitnessApp.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/admin/[controller]")]
     [ApiController]
     public class UyeController : ControllerBase
     {
@@ -135,7 +135,7 @@ namespace FitnessApp.Controllers
             return Ok("Üye ve abonelik başarıyla eklendi.");
         }
 
-        [AdminAuthorize] 
+        [AdminAuthorize]
         [HttpPut("duzenle/{id}")]
         public async Task<IActionResult> UpdateUye(int id, [FromBody] UyeDetayDto guncelUye)
         {
@@ -314,7 +314,6 @@ namespace FitnessApp.Controllers
                 return BadRequest($"Abonelik eklenirken hata oluştu: {ex.Message}");
             }
         }
-
-      
     }
+    
 }

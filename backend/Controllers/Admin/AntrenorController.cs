@@ -18,7 +18,7 @@ public class AntrenorController : ControllerBase
         _authHelper = authHelper;
         _firebaseUploader = new FirebaseUploader();
     }
-    [AdminAuthorize]
+
     // GET: Tüm antrenörler
     [HttpGet]
     public async Task<ActionResult<List<AntrenorDto>>> GetAllAntrenorler()
@@ -59,7 +59,7 @@ public class AntrenorController : ControllerBase
    public async Task<IActionResult> GetAntrenorİzinliList()
     {
         var list = await _context.kullanici
-            .Where(k => k.rol == rol_tipi.antrenor && k.antrenorbilgi.izin_durumu == izin_durumu_enum.izinli)
+            .Where(k => k.rol == rol_tipi.antrenor && k.antrenorbilgi != null && k.antrenorbilgi.izin_durumu == izin_durumu_enum.izinli)
             .Select(k => new AntrenorKisaDto
             {
                 Ad = k.ad,
@@ -114,11 +114,9 @@ public class AntrenorController : ControllerBase
     }
 
 
-    [AdminAuthorize]
     [HttpPost]
     public async Task<IActionResult> CreateAntrenor([FromBody] AntrenorDto dto)
     {
-
         var kullanici = new Kullanici
         {
             ad = dto.Ad,
@@ -182,11 +180,11 @@ public class AntrenorController : ControllerBase
 
         return Ok(new { kullanici.kullanici_id, success = true });
     }
-    
-    [AdminAuthorize]
+
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteAntrenor(int id)
-    {            
+    {
+        // Önce kullanıcıyı getir, rolü Antrenor olmalı
         var kullanici = await _context.kullanici
             .Include(k => k.antrenorbilgi)
             .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor);
@@ -253,7 +251,7 @@ public class AntrenorController : ControllerBase
                 kullanici.antrenorbilgi.sertifika_yolu = dto.AntrenorBilgi.SertifikaYolu ?? kullanici.antrenorbilgi.sertifika_yolu;
                 kullanici.antrenorbilgi.aylik_uye_kapasitesi = dto.AntrenorBilgi.AylikUyeKapasitesi;
 
-                var mevcutUzmanliklar = kullanici.antrenorbilgi.AntrenorUzmanliklar.ToList();
+                var mevcutUzmanliklar = kullanici.antrenorbilgi.AntrenorUzmanliklar?.ToList() ?? new List<AntrenorUzmanlik>();
                 _context.AntrenorUzmanlikler.RemoveRange(mevcutUzmanliklar);
 
                 if (dto.AntrenorBilgi.Uzmanliklar != null)
@@ -283,12 +281,9 @@ public class AntrenorController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(new { message = "Antrenör güncellendi." });
     }
-
-    [AdminAuthorize]
     [HttpPost("CalismaGunleriEkle")]
     public async Task<IActionResult> CalismaGunleriEkle([FromBody] AntrenorGunleriDto model)
     {
-
         if (model == null || model.Gunler == null || !model.Gunler.Any())
             return BadRequest("Geçersiz veri");
 
@@ -309,10 +304,9 @@ public class AntrenorController : ControllerBase
         return Ok("Çalışma günleri başarıyla eklendi.");
     }
 
-    [AdminAuthorize]
     [HttpPut("CalismaGunleriGuncelle")]
     public async Task<IActionResult> CalismaGunleriGuncelle([FromBody] AntrenorGunleriDto model)
-    {            
+    {
         if (model == null || model.Gunler == null)
             return BadRequest("Geçersiz veri.");
 

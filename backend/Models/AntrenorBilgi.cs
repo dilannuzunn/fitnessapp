@@ -18,7 +18,7 @@ namespace FitnessApp.Models
         public int aylik_uye_kapasitesi { get; set; }
         public string sertifika_yolu { get; set; }
 
-        // Navigation property
+        
         [JsonIgnore]
         public Kullanici kullanici { get; set; }
 

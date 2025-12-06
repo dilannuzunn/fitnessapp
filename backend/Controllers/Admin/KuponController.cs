@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FitnessApp.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/admin/[controller]")]
     public class KuponController : ControllerBase
     {
         private readonly FitnessDbContext _context;

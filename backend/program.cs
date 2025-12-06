@@ -46,7 +46,6 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 
-// 🔹 Firebase ve EF Core
 builder.Services.AddSingleton<FirebaseService>();
 var connectionString = builder.Configuration.GetConnectionString("PostgreSql");
 builder.Services.AddDbContext<FitnessDbContext>(options =>
@@ -64,6 +63,7 @@ builder.Services.AddDbContext<FitnessDbContext>(options =>
     })
 );
 
+builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<AuthHelper>();
 builder.Services.AddScoped<QrService>();
 builder.Services.AddScoped<MailService>();
@@ -75,7 +75,6 @@ builder.Services.AddHangfireServer();
 
 var app = builder.Build();
 
-// 🔹 Middleware
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -84,9 +83,14 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRouting();                        
+app.UseMiddleware<TokenAuthMiddleware>(); 
+app.UseAuthorization();                   
 
 app.UseHangfireDashboard();
-app.MapControllers();
+
+app.MapControllers();                     
+
 
 
 RecurringJob.AddOrUpdate<QrService>(

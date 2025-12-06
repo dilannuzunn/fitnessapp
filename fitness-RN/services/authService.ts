@@ -19,7 +19,7 @@ interface VerifyResponse {
 }
 
 // Backend URL'ini güncelle - iOS simulator için
-const API_BASE_URL = "http://localhost:5196/api";
+const API_BASE_URL = "http://10.0.2.2:5196/api";
 
 export const authService = {
   async sendCode(email: string): Promise<LoginResponse> {

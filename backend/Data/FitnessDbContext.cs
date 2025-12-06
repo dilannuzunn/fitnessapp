@@ -40,8 +40,6 @@ public class FitnessDbContext : DbContext
     public DbSet<SalonOzellikRel> SalonOzellikRel { get; set; } = null!;
     public DbSet<Olcumler> Olcumler { get; set; } = null!;
 
-    public DbSet<GrupDers> GrupDersleri { get; set; } = null!;
-
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -18,7 +18,29 @@ namespace FitnessApp.Controllers
         {
             _context = context;
         }
-        
+        /*
+        [HttpGet("dersler")]
+        public async Task<IActionResult> GetDersler()
+        {
+            var dersler = await _context.randevular
+                .Include(r => r.Antrenor)
+                .OrderByDescending(r => r.baslangic_zamani)
+                .Select(r => new
+                {
+                    r.randevu_id,
+                    r.antrenor_id,
+                    AntrenorAd = r.Antrenor.ad,
+                    AntrenorSoyad = r.Antrenor.soyad,
+                    r.baslangic_zamani,
+                    r.bitis_zamani,
+                    Tur = r.tur,
+                    Durum = r.durum
+                })
+                .ToListAsync();
+
+            return Ok(dersler);
+        }
+        */
         [HttpPost("ozel-ders")]
         public async Task<IActionResult> CreateOzelDers([FromBody] RandevuDto dto)
         {

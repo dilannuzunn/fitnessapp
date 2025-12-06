@@ -25,6 +25,7 @@ namespace FitnessApp.Models
         [Column("bitis_saati")]
         public TimeSpan BitisSaati { get; set; }
 
+        // Navigation Properties
         [ForeignKey("GrupDersId")]
         public GrupDers? GrupDers { get; set; }
 

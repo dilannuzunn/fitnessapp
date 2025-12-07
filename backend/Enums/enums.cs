@@ -14,7 +14,7 @@ namespace FitnessApp.Enums
         public enum giris_durum_enum { giris, cikis }
         public enum abonelik_durum_enum { aktif, pasif }
         public enum izin_durumu_enum { izinli, calisiyor }
-
+        public enum ders_durum_enum { planlandi, tamamlandi }
 
     }
 }

@@ -9,7 +9,7 @@ namespace FitnessApp.Models
         public string? kategori { get; set; }
 
         public zorluk_tipi zorluk_seviyesi { get; set; }
-
+public ICollection<HazirProgramHareket> HazirProgramlar { get; set; } = new List<HazirProgramHareket>();
         public string? hareket_media { get; set; }
     }
 }

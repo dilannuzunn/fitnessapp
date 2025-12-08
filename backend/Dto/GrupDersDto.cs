@@ -4,9 +4,7 @@ namespace FitnessApp.Dto
 {
     public class GrupDersDto
     {
-        [Required]
-        public int DersId { get; set; }
-
+        
         [Required]
         public DateTime Tarih { get; set; }
 
@@ -27,8 +25,7 @@ namespace FitnessApp.Dto
         public int Kapasite { get; set; }
         public TimeSpan BaslangicSaati { get; set; }
         public TimeSpan BitisSaati { get; set; }
-        
-        // String günler listesi (RandevuController için)
+    
         public List<string> GunlerString { get; set; } = new List<string>();
     }
 

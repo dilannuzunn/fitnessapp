@@ -27,8 +27,6 @@ public class FitnessDbContext : DbContext
 
     public DbSet<Randevuuye> RandevuUye { get; set; } = null!;
 
-    public DbSet<Dersler> Dersler { get; set; } = null!;
-    public DbSet<DersAntrenor> DersAntrenor { get; set; } = null!;
 
     public DbSet<DersGunleri> DersGunleri { get; set; } = null!;
     public DbSet<PaketOzellik> PaketOzellikler { get; set; } = null!;
@@ -39,6 +37,7 @@ public class FitnessDbContext : DbContext
     public DbSet<SalonOzellik> SalonOzellikler { get; set; } = null!;
     public DbSet<SalonOzellikRel> SalonOzellikRel { get; set; } = null!;
     public DbSet<Olcumler> Olcumler { get; set; } = null!;
+    public DbSet<GrupDers> GrupDersleri { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -137,20 +136,6 @@ public class FitnessDbContext : DbContext
             .HasOne(ru => ru.Uye)
             .WithMany()
             .HasForeignKey(ru => ru.UyeId);
-
-        modelBuilder.Entity<DersAntrenor>()
-        .HasKey(da => new { da.DersId, da.AntrenorId });
-
-        modelBuilder.Entity<DersAntrenor>()
-            .HasOne(da => da.Dersler)
-            .WithMany(d => d.DersAntrenorList)
-            .HasForeignKey(da => da.DersId);
-
-        modelBuilder.Entity<DersAntrenor>()
-            .HasOne(da => da.Antrenor)
-            .WithMany()
-            .HasForeignKey(da => da.AntrenorId);
-
         modelBuilder.Entity<PaketOzellikAtama>()
         .HasKey(p => new { p.paket_id, p.ozellik_id });
 

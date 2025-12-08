@@ -20,18 +20,6 @@ namespace FitnessApp.Controllers
             
         }
 
-        // GET: api/GrupDers
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var dersler = await _context.GrupDersleri
-                .Include(g => g.DersGunleri)
-                .ToListAsync();
-
-            return Ok(dersler);
-        }
-
-        // GET: api/GrupDers/5
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
@@ -45,57 +33,7 @@ namespace FitnessApp.Controllers
             return Ok(ders);
         }
 
-        // POST: api/GrupDers
-[HttpPost]
-public async Task<IActionResult> Create([FromBody] GrupDersDto dto)
-{
-    if (!ModelState.IsValid)
-        return BadRequest(ModelState);
 
-    // 1) Grup dersi oluştur
-    var yeniDers = new GrupDers
-    {
-        DersId = dto.DersId,          // 🔥 En önemli satır - NULL gitmesin diye
-        Tarih = dto.Tarih,
-        Saat = dto.Saat,
-        MaxKatilimci = dto.MaxKatilimci,
-        Aciklama = dto.Aciklama
-    };
-
-    _context.GrupDersleri.Add(yeniDers);
-    await _context.SaveChangesAsync();   // 🔥 Burada ID oluşuyor (grupders_id)
-
-    // 2) Ders günlerini ekle
-    foreach (var gunDto in dto.Gunler)
-    {
-        var dersGun = new DersGunleri
-        {
-            GrupDersId = yeniDers.GrupDersId,  // FK doğru
-            DersId = dto.DersId,               // 🔥 NULL gitmesini önleyen satır
-            Gun = gunDto.Gun,
-            BaslangicSaati = gunDto.BaslangicSaati,
-            BitisSaati = gunDto.BitisSaati
-        };
-
-        _context.DersGunleri.Add(dersGun);
-    }
-
-    // 3) Kaydet
-    await _context.SaveChangesAsync();
-
-    return Ok(new
-    {
-        message = "Grup dersi ve ders günleri başarıyla oluşturuldu.",
-        grupDersId = yeniDers.GrupDersId,
-        dersId = dto.DersId
-    });
-}
-
-
-
-
-
-        // PUT: api/GrupDers/5
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] GrupDersDto dto)
         {
@@ -105,8 +43,6 @@ public async Task<IActionResult> Create([FromBody] GrupDersDto dto)
 
             if (ders == null)
                 return NotFound();
-
-            ders.DersId = dto.DersId;
             ders.Tarih = dto.Tarih;
             ders.Saat = dto.Saat;
             ders.MaxKatilimci = dto.MaxKatilimci;

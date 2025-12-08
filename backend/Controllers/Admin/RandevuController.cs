@@ -18,29 +18,7 @@ namespace FitnessApp.Controllers
         {
             _context = context;
         }
-        /*
-        [HttpGet("dersler")]
-        public async Task<IActionResult> GetDersler()
-        {
-            var dersler = await _context.randevular
-                .Include(r => r.Antrenor)
-                .OrderByDescending(r => r.baslangic_zamani)
-                .Select(r => new
-                {
-                    r.randevu_id,
-                    r.antrenor_id,
-                    AntrenorAd = r.Antrenor.ad,
-                    AntrenorSoyad = r.Antrenor.soyad,
-                    r.baslangic_zamani,
-                    r.bitis_zamani,
-                    Tur = r.tur,
-                    Durum = r.durum
-                })
-                .ToListAsync();
 
-            return Ok(dersler);
-        }
-        */
         [HttpPost("ozel-ders")]
         public async Task<IActionResult> CreateOzelDers([FromBody] RandevuDto dto)
         {
@@ -75,68 +53,6 @@ namespace FitnessApp.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { RandevuId = randevu.randevu_id, Message = "Özel ders planlandı." });
-        }
-
-        [HttpPost("grupdersler")]
-        public async Task<IActionResult> CreateGrupDers([FromBody] GrupDersDto dto)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            var uygunGunler = await _context.AntrenorCalismaGunleri
-                .Where(x => x.AntrenorId == dto.AntrenorId &&
-                            dto.GunlerString.Contains(x.Gun) &&
-                            !x.Dolu)
-                .Select(x => x.Gun)
-                .ToListAsync();
-
-            if (uygunGunler.Count != dto.GunlerString.Count)
-                return BadRequest("Antrenör seçilen günlerde uygun değil.");
-
-
-            var ders = new Dersler
-            {
-                DersAdi = dto.DersAdi,
-                Kapasite = dto.Kapasite
-            };
-            _context.Dersler.Add(ders);
-            await _context.SaveChangesAsync();
-
-
-            _context.DersAntrenor.Add(new DersAntrenor
-            {
-                DersId = ders.DersId,
-                AntrenorId = dto.AntrenorId
-            });
-            await _context.SaveChangesAsync();
-
-            foreach (var gun in dto.GunlerString)
-            {
-                _context.DersGunleri.Add(new DersGunleri
-                {
-                    GrupDersId = ders.DersId,
-                    Gun = gun,
-                    BaslangicSaati = dto.BaslangicSaati,
-                    BitisSaati = dto.BitisSaati
-                });
-
-                var gunKayit = await _context.AntrenorCalismaGunleri
-                    .FirstOrDefaultAsync(a => a.AntrenorId == dto.AntrenorId && a.Gun == gun);
-
-                if (gunKayit != null)
-                    gunKayit.Dolu = true;
-            }
-
-            await _context.SaveChangesAsync();
-
-            return Ok(new
-            {
-                dersId = ders.DersId,
-                ders.DersAdi,
-                dto.Kapasite,
-                Gunler= dto.GunlerString,
-                AntrenorId = dto.AntrenorId
-            });
         }
 
         [HttpPut("iptal/{randevuId}")]

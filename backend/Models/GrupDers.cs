@@ -12,9 +12,6 @@ namespace FitnessApp.Models
         [Column("grupders_id")] // Birincil Anahtar (Primary Key): PostgreSQL'de kullanılan ad
         public int GrupDersId { get; set; }
 
-        [Column("ders_id")] // Yabancı Anahtar (Foreign Key): Dersler tablosunun PK'sına işaret eden kolon
-        public int DersId { get; set; }
-
         [Column("tarih")]
         public DateTime Tarih { get; set; }
 
@@ -32,14 +29,6 @@ namespace FitnessApp.Models
 
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-
-        // Navigation Properties
-        
-        // Dersler ile ilişki: DersId'yi FK olarak açıkça kullanır
-        [ForeignKey("DersId")]
-        public Dersler? Ders { get; set; } 
-        
-        // DersGunleri ile ilişkili koleksiyon
         public ICollection<DersGunleri> DersGunleri { get; set; } = new List<DersGunleri>();
     }
 }

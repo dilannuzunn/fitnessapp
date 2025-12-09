@@ -97,6 +97,31 @@ public async Task<IActionResult> CreateHazirProgram([FromBody] HazirProgramDto d
 
     return Ok(new { message = "Hazır program oluşturuldu", programId = program.ProgramId });
 }
+[HttpGet("UyePanel")]
+public async Task<ActionResult<IEnumerable<object>>> GetHazirProgramlarForUye()
+{
+    var programlar = await _context.HazirProgramlar
+        .Include(p => p.Hareketler)
+        .ThenInclude(hp => hp.Hareket)
+        .Select(p => new
+        {
+            p.ProgramId,
+            p.ProgramAdi,
+            p.AntrenorId,
+            p.OlusturulmaTarihi,
+            Hareketler = p.Hareketler.Select(h => new
+            {
+                h.Hareket!.hareket_id,
+                h.Hareket.hareket_adi,
+                h.Hareket.kategori,
+                h.Hareket.zorluk_seviyesi,
+                h.Hareket.hareket_media
+            })
+        })
+        .ToListAsync();
+
+    return Ok(programlar);
+}
 
 
 

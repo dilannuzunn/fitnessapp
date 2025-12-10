@@ -1,7 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using System;
-using System.Collections.Generic;
 using fitnessApp.Models;
 
 namespace FitnessApp.Models
@@ -10,8 +6,10 @@ namespace FitnessApp.Models
     public class GrupDers
     {
         [Key]
-        [Column("grupders_id")] 
+        [Column("grupders_id")]
         public int GrupDersId { get; set; }
+        [Column("ders_ismi")]
+        public string? DersIsmi { get; set; }
 
         [Column("tarih")]
         public DateTime Tarih { get; set; }
@@ -31,6 +29,6 @@ namespace FitnessApp.Models
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
         public ICollection<DersGunleri> DersGunleri { get; set; } = new List<DersGunleri>();
-        public ICollection<DersAntrenor> DersAntrenor { get; set; }
+        public ICollection<DersAntrenor>?DersAntrenor { get; set; }
     }
 }

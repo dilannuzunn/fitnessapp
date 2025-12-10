@@ -21,8 +21,124 @@ public class GrupDersController : Controller
             .Include(g => g.DersGunleri)
             .ToListAsync();
 
-        return Ok(dersler);
+        var response = dersler.Select(d => new GrupDersResponseAdminDto
+        {
+            GrupDersId = d.GrupDersId,
+            DersIsmi = d.DersIsmi,
+            Tarih = d.Tarih,
+            Saat = d.Saat,
+            MaxKatilimci = d.MaxKatilimci,
+            Aciklama = d.Aciklama,
+            DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
+            {
+                Id = g.Id,
+                Gun = g.Gun,
+                BaslangicSaati = g.BaslangicSaati,
+                BitisSaati = g.BitisSaati
+            }).ToList()
+        });
+
+        return Ok(response);
     }
+
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var ders = await _context.GrupDersleri
+            .Include(g => g.DersGunleri)
+            .FirstOrDefaultAsync(g => g.GrupDersId == id);
+
+        if (ders == null)
+            return NotFound();
+
+        var response = new GrupDersResponseAdminDto
+        {
+            GrupDersId = ders.GrupDersId,
+            DersIsmi = ders.DersIsmi,
+            Tarih = ders.Tarih,
+            Saat = ders.Saat,
+            MaxKatilimci = ders.MaxKatilimci,
+            Aciklama = ders.Aciklama,
+            DersGunleri = ders.DersGunleri.Select(g => new DersGunleriDto
+            {
+                Id = g.Id,
+                Gun = g.Gun,
+                BaslangicSaati = g.BaslangicSaati,
+                BitisSaati = g.BitisSaati
+            }).ToList()
+        };
+
+        return Ok(response);
+    }
+    [HttpPut("grup-ders/{id}")]
+    public async Task<IActionResult> Update(int id, [FromBody] GrupDersUpdateDto dto)
+    {
+        var ders = await _context.GrupDersleri
+            .Include(g => g.DersGunleri)
+            .FirstOrDefaultAsync(g => g.GrupDersId == id);
+
+        if (ders == null)
+            return NotFound(new { success = false, message = "Ders bulunamadı." });
+
+        ders.DersIsmi=dto.DersIsmi;
+        ders.Tarih = dto.Tarih;
+        ders.Saat = dto.Saat;
+        ders.MaxKatilimci = dto.MaxKatilimci;
+        ders.Aciklama = dto.Aciklama;
+        ders.UpdatedAt = DateTime.Now;
+
+        _context.DersGunleri.RemoveRange(ders.DersGunleri);
+
+        ders.DersGunleri = dto.DersGunleri.Select(g => new DersGunleri
+        {
+            Gun = g.Gun,
+            BaslangicSaati = g.BaslangicSaati,
+            BitisSaati = g.BitisSaati,
+            GrupDersId = id
+        }).ToList();
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new { success = true, message = "Ders başarıyla güncellendi." });
+    }
+    [HttpDelete("grup-ders/{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var ders = await _context.GrupDersleri
+            .Include(g => g.DersGunleri)
+            .FirstOrDefaultAsync(g => g.GrupDersId == id);
+
+        if (ders == null)
+            return NotFound(new { success = false, message = "Ders bulunamadı." });
+
+        var katilimlar = await _context.DersKatilim
+            .Where(k => k.DersId == id)
+            .ToListAsync();
+
+        if (katilimlar.Any())
+            _context.DersKatilim.RemoveRange(katilimlar);
+
+        var dersAntrenorleri = await _context.DersAntrenor
+            .Where(da => da.DersId == id)
+            .ToListAsync();
+
+        if (dersAntrenorleri.Any())
+            _context.DersAntrenor.RemoveRange(dersAntrenorleri);
+
+
+        _context.DersGunleri.RemoveRange(ders.DersGunleri);
+
+
+        _context.GrupDersleri.Remove(ders);
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new { success = true, message = "Ders ve tüm ilişkili veriler başarıyla silindi." });
+    }
+
+
+        
     [AdminAuthorize]
     [HttpPost]
 
@@ -31,13 +147,11 @@ public class GrupDersController : Controller
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
 
-        // 1) Antrenör çalışma günleri alınır
         var calismaGunleri = await _context.AntrenorCalismaGunleri
             .Where(a => a.AntrenorId == dto.AntrenorId && a.Dolu == false)
             .Select(a => a.Gun)
             .ToListAsync();
 
-        // 2) Ders günleri kontrol edilir
         foreach (var gunDto in dto.Gunler)
         {
             if (!calismaGunleri.Contains(gunDto.Gun))
@@ -49,7 +163,6 @@ public class GrupDersController : Controller
             }
         }
 
-        // 3) Aynı gün + saat çakışması kontrolü (opsiyonel fakat önerilir)
         foreach (var gunDto in dto.Gunler)
         {
             bool cakisma = await _context.DersGunleri
@@ -72,9 +185,9 @@ public class GrupDersController : Controller
             }
         }
 
-        // 4) Grup dersi oluştur
         var yeniDers = new GrupDers
         {
+            DersIsmi = dto.DersIsmi,
             Tarih = dto.Tarih,
             Saat = dto.Saat,
             MaxKatilimci = dto.MaxKatilimci,
@@ -84,7 +197,6 @@ public class GrupDersController : Controller
         _context.GrupDersleri.Add(yeniDers);
         await _context.SaveChangesAsync();
 
-        // 5) Antrenör bağla
         var dersAntrenor = new DersAntrenor
         {
             DersId = yeniDers.GrupDersId,
@@ -94,7 +206,6 @@ public class GrupDersController : Controller
         _context.DersAntrenor.Add(dersAntrenor);
         await _context.SaveChangesAsync();
 
-        // 6) Ders günlerini ekle
         foreach (var gunDto in dto.Gunler)
         {
             var dersGun = new DersGunleri

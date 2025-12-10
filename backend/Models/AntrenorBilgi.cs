@@ -7,6 +7,7 @@ namespace FitnessApp.Models
     public class AntrenorBilgi
     {
         [Key, ForeignKey("kullanici")]
+        
         public int antrenor_id { get; set; }
 
         [Column(TypeName = "numeric(10,2)")]
@@ -17,7 +18,7 @@ namespace FitnessApp.Models
         public int salon_id { get; set; }
         public int deneyim_yili { get; set; }
         public int aylik_uye_kapasitesi { get; set; }
-        public string sertifika_yolu { get; set; }
+        public string? sertifika_yolu { get; set; }
 
         
         [JsonIgnore]

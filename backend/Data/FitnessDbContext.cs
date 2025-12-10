@@ -51,6 +51,12 @@ public class FitnessDbContext : DbContext
         modelBuilder.Entity<Dogrulamakodlari>()
             .ToTable("dogrulamakodlari")
             .HasKey(d => d.kod_id);
+            
+            modelBuilder.Entity<HazirProgramHareket>()
+                .HasOne(hp => hp.HazirProgram)
+                .WithMany(p => p.Hareketler)
+                .HasForeignKey(hp => hp.ProgramId)
+                .OnDelete(DeleteBehavior.Cascade);
 
 
         modelBuilder.Entity<HazirProgramHareket>()
@@ -84,6 +90,13 @@ public class FitnessDbContext : DbContext
         modelBuilder.Entity<OzelDers>()
                     .Property(e => e.DersDurum)
                     .HasColumnType("ders_durum_enum");
+            modelBuilder.Entity<OzelDers>().ToTable("ozeldersler");
+            modelBuilder.Entity<DersAntrenor>().ToTable("dersantrenor");
+            
+            modelBuilder.HasPostgresEnum<ders_durum_enum>("ders_durum_enum");
+            modelBuilder.Entity<OzelDers>()
+                        .Property(e => e.DersDurum)
+                        .HasColumnType("ders_durum_enum");
 
         modelBuilder.Entity<Randevular>()
             .HasOne(r => r.Antrenor)
@@ -102,27 +115,27 @@ public class FitnessDbContext : DbContext
         });
         base.OnModelCreating(modelBuilder);
 
-        // 🔹 Tablo adları
+        
         modelBuilder.Entity<Salon>().ToTable("salon");
         modelBuilder.Entity<Paket>().ToTable("paketler");
 
-        // 🔹 İlişki: Bir salonun birden çok paketi olabilir
+        
         modelBuilder.Entity<Paket>()
-            .HasOne(p => p.salon)            // Paket -> Salon
-            .WithMany(s => s.paketler)       // Salon -> Paketler
-            .HasForeignKey(p => p.salon_id)  // Foreign key alanı
-            .OnDelete(DeleteBehavior.Cascade); // Salon silinirse paketler de silinir (isteğe bağlı)
+            .HasOne(p => p.salon)            
+            .WithMany(s => s.paketler)       
+            .HasForeignKey(p => p.salon_id) 
+            .OnDelete(DeleteBehavior.Cascade); 
 
-        // 🔹 Kolon ayarları (örnek: decimal türü için precision)
+        
         modelBuilder.Entity<Paket>()
             .Property(p => p.fiyat)
             .HasPrecision(10, 2);
-        // 🔹 SalonGirisCikis tablosu
+        
         modelBuilder.Entity<SalonGirisCikis>()
                 .ToTable("salongiriscikis")
                 .HasKey(x => x.GirisId);
 
-        // 🔹 Abonelik tablosu
+        
         modelBuilder.Entity<Abonelik>()
                 .ToTable("abonelikler")
                 .HasKey(x => x.AbonelikId);

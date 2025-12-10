@@ -3,6 +3,7 @@ using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Models
 {
+    [Table("antrenorbilgi")]
     public class AntrenorBilgi
     {
         [Key, ForeignKey("kullanici")]

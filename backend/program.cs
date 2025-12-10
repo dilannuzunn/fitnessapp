@@ -5,7 +5,7 @@ using Hangfire;
 using Hangfire.PostgreSql;
 using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
-
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 var builder = WebApplication.CreateBuilder(args);
 
 // 🔹 JSON ayarları
@@ -62,11 +62,17 @@ builder.Services.AddDbContext<FitnessDbContext>(options =>
         o.MapEnum<izin_durumu_enum>("izin_durumu_enum");
     })
 );
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+
 
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<AuthHelper>();
 builder.Services.AddScoped<QrService>();
 builder.Services.AddScoped<MailService>();
+builder.Services.AddScoped<FirebaseUploader>();
 
 // 🔹 Hangfire
 builder.Services.AddHangfire(config =>
@@ -80,8 +86,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 
 app.UseHttpsRedirection();
+
 
 app.UseRouting();                        
 app.UseMiddleware<TokenAuthMiddleware>(); 

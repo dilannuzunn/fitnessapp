@@ -77,7 +77,7 @@ public async Task<IActionResult> CreateHazirProgram([FromBody] HazirProgramDto d
     {
         ProgramAdi = dto.ProgramAdi,
         AntrenorId = dto.AntrenorId,
-        OlusturulmaTarihi = DateTime.UtcNow
+        OlusturulmaTarihi = DateTime.Now
     };
 
     // 2️⃣ Hareketleri join tabloya ekle

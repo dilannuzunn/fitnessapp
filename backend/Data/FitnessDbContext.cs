@@ -40,28 +40,32 @@ public class FitnessDbContext : DbContext
     public DbSet<SalonOzellik> SalonOzellikler { get; set; } = null!;
     public DbSet<SalonOzellikRel> SalonOzellikRel { get; set; } = null!;
     public DbSet<Olcumler> Olcumler { get; set; } = null!;
-    public DbSet<GrupDers> GrupDersleri { get; set; } = null!;
+    public DbSet<DersAntrenor> DersAntrenor { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
 
- base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(modelBuilder);
 
-            // HazirProgram-Hareket ilişki (many-to-many) konfigürasyonu
-            modelBuilder.Entity<HazirProgramHareket>()
-                .HasOne(hp => hp.HazirProgram)
-                .WithMany(p => p.Hareketler)
-                .HasForeignKey(hp => hp.ProgramId)
-                .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Dogrulamakodlari>()
+            .ToTable("dogrulamakodlari")
+            .HasKey(d => d.kod_id);
 
-            modelBuilder.Entity<HazirProgramHareket>()
-                .HasOne(hp => hp.Hareket)
-                .WithMany(h => h.HazirProgramlar)
-                .HasForeignKey(hp => hp.HareketId)
-                .OnDelete(DeleteBehavior.Cascade);
 
-            base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<HazirProgramHareket>()
+            .HasOne(hp => hp.HazirProgram)
+            .WithMany(p => p.Hareketler)
+            .HasForeignKey(hp => hp.ProgramId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<HazirProgramHareket>()
+            .HasOne(hp => hp.Hareket)
+            .WithMany(h => h.HazirProgramlar)
+            .HasForeignKey(hp => hp.HareketId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<Kullanici>(entity =>
         {
             entity.ToTable("kullanici");
@@ -71,16 +75,15 @@ public class FitnessDbContext : DbContext
                   .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
                   .HasConstraintName("FK_antrenorbilgi_kullanici");
         });
-    
-  base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<OzelDers>().ToTable("ozeldersler");
-            modelBuilder.Entity<DersAntrenor>().ToTable("dersantrenor");
-            // enum mapping varsa:
-            modelBuilder.HasPostgresEnum<ders_durum_enum>("ders_durum_enum");
-            modelBuilder.Entity<OzelDers>()
-                        .Property(e => e.DersDurum)
-                        .HasColumnType("ders_durum_enum");
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<OzelDers>().ToTable("ozeldersler");
+        // enum mapping varsa:
+        modelBuilder.HasPostgresEnum<ders_durum_enum>("ders_durum_enum");
+        modelBuilder.Entity<OzelDers>()
+                    .Property(e => e.DersDurum)
+                    .HasColumnType("ders_durum_enum");
 
         modelBuilder.Entity<Randevular>()
             .HasOne(r => r.Antrenor)
@@ -227,5 +230,16 @@ public class FitnessDbContext : DbContext
         entity.Property(e => e.Boy).HasColumnType("numeric(10,2)");
         entity.Property(e => e.Kilo).HasColumnType("numeric(10,2)");
     });
+        modelBuilder.Entity<DersAntrenor>()
+        .HasKey(x => new { x.DersId, x.AntrenorId });
+
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<DersAntrenor>()
+        .HasOne(da => da.Antrenor)  
+        .WithMany(k => k.Dersler)
+        .HasForeignKey(da => da.AntrenorId)
+        .HasPrincipalKey(k => k.kullanici_id)
+        .OnDelete(DeleteBehavior.Restrict);
+
     }
 }

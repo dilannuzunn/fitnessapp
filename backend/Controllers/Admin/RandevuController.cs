@@ -36,7 +36,7 @@ namespace FitnessApp.Controllers
                 bitis_zamani = dto.BitisZamani,
                 tur = randevu_tur_enum.ozel,
                 durum = randevu_durum_enum.beklemede,
-                olusturma_tarihi = DateTime.UtcNow,
+                    olusturma_tarihi = DateTime.Now,
                 Antrenor = antrenor
             };
 

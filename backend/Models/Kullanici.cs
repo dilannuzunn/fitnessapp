@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
+using fitnessApp.Models;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
 
@@ -34,6 +35,8 @@ public class Kullanici
     public string? Notlar { get; set; }
     public AntrenorBilgi? antrenorbilgi { get; set; }
     public ICollection<Randevular> randevular { get; set; }
+
+    public ICollection<DersAntrenor> Dersler { get; set; }
 
     public ICollection<Abonelik> Abonelikler { get; set; }
     public List<Olcumler> Olcumler { get; set; }

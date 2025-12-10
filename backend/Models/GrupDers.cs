@@ -1,7 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System;
-using System.Collections.Generic; 
+using System.Collections.Generic;
+using fitnessApp.Models;
 
 namespace FitnessApp.Models
 {
@@ -9,7 +10,7 @@ namespace FitnessApp.Models
     public class GrupDers
     {
         [Key]
-        [Column("grupders_id")] // Birincil Anahtar (Primary Key): PostgreSQL'de kullanılan ad
+        [Column("grupders_id")] 
         public int GrupDersId { get; set; }
 
         [Column("tarih")]
@@ -25,10 +26,11 @@ namespace FitnessApp.Models
         public string? Aciklama { get; set; }
 
         [Column("created_at")]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
 
         [Column("updated_at")]
-        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
         public ICollection<DersGunleri> DersGunleri { get; set; } = new List<DersGunleri>();
+        public ICollection<DersAntrenor> DersAntrenor { get; set; }
     }
 }

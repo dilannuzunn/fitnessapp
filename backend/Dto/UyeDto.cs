@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Dto
@@ -53,5 +54,21 @@ namespace FitnessApp.Dto
         public decimal? Kilo { get; set; }
         public string? PaketAdi { get; set; }
     }
+    public class UyeProfilUpdateDto
+    {
+        public string Ad { get; set; }
+        public string Soyad { get; set; }
+        public string Telefon { get; set; }
+        public string Email { get; set; }
+        public DateTime? DogumTarihi { get; set; }
+
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public cinsiyet_enum? Cinsiyet { get; set; }
+
+        public decimal Boy { get; set; }
+        public decimal Kilo { get; set; }
+    }
+
+
 }
 

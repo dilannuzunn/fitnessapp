@@ -50,7 +50,7 @@ namespace FitnessApp.Controllers
                 Telefon = u.telefon,
                 PaketAdi = u.AktifAbonelik?.paket_adi ?? "Paket Yok",
                 KalanGun = u.AktifAbonelik != null
-                    ? Math.Max(0, (int)(u.AktifAbonelik.BitisTarihi - DateTime.UtcNow).TotalDays)
+                    ? Math.Max(0, (int)(u.AktifAbonelik.BitisTarihi - DateTime.Now).TotalDays)
                     : 0
             }).ToList();
 
@@ -108,7 +108,7 @@ namespace FitnessApp.Controllers
                 dogum_tarihi = yeniUye.DogumTarihi?.ToUniversalTime(),
                 cinsiyet = yeniUye.Cinsiyet,
                 rol = rol_tipi.uye,
-                kayit_tarihi = DateTime.UtcNow,
+                kayit_tarihi = DateTime.Now,
                 AcilDurumTel = yeniUye.AcilDurumTel,
                 Notlar = yeniUye.Notlar,
                 token = Guid.NewGuid()
@@ -123,8 +123,8 @@ namespace FitnessApp.Controllers
             {
                 KullaniciId = uye.kullanici_id,
                 PaketId = secilenPaket.paket_id,
-                BaslangicTarihi = DateTime.UtcNow,
-                BitisTarihi = DateTime.UtcNow.AddDays(secilenPaket.sure_gun),
+                BaslangicTarihi = DateTime.Now,
+                BitisTarihi = DateTime.Now.AddDays(secilenPaket.sure_gun),
                 durum = abonelik_durum_enum.aktif
             };
 
@@ -216,7 +216,7 @@ namespace FitnessApp.Controllers
                 .Where(k => k.rol == rol_tipi.antrenor)
                 .CountAsync();
 
-            var simdi = DateTime.UtcNow;
+            var simdi = DateTime.Now;
             var aktifDersSayisi = await _context.randevular
                 .Where(r => r.durum == randevu_durum_enum.onaylandi &&
                            r.baslangic_zamani >= DateTime.Now)
@@ -234,7 +234,7 @@ namespace FitnessApp.Controllers
         [HttpGet("paket-dagilimi")]
         public async Task<IActionResult> GetPaketDagilimi()
         {
-            var simdi = DateTime.UtcNow;
+            var simdi = DateTime.Now;
 
             // Aktif abonelikleri paketlere göre grupla
             var paketDagilimi = await _context.Abonelikler

@@ -13,15 +13,20 @@ namespace FitnessApp.Controllers
         private readonly FitnessDbContext _context;
         private readonly MailService _mailService;
         private readonly IConfiguration _configuration;
+        
 
-        public DogrulamaKodlariController(MailService mailService, FitnessDbContext context,IConfiguration configuration)
+        public DogrulamaKodlariController(MailService mailService, FitnessDbContext context, IConfiguration configuration)
         {
             _mailService = mailService;
             _context = context;
             _configuration = configuration;
+            Console.WriteLine("CONNECTED DB: " + _context.Database.GetDbConnection().Database);
+            Console.WriteLine("CONNECTED HOST: " + _context.Database.GetDbConnection().DataSource);
+
         }
 
-        [HttpPost("kod-gonder")]
+
+       [HttpPost("kod-gonder")]
         public async Task<IActionResult> SendCode([FromBody] EmailDto dto)
         {
             var email = dto.email.Trim().ToLower();
@@ -37,8 +42,8 @@ namespace FitnessApp.Controllers
             {
                 email = email,
                 kod = code,
-                olusturma_zamani = DateTime.UtcNow,
-                bitis_zamani = DateTime.UtcNow.AddMinutes(10),
+                olusturma_zamani = DateTime.Now,
+                bitis_zamani = DateTime.Now.AddMinutes(10),
                 kullanildi = false
             };
 
@@ -50,8 +55,6 @@ namespace FitnessApp.Controllers
 
             return Ok(new { message = testMode ? "Test modu: sabit kod geçerli." : "Kod e-postanıza gönderildi." });
         }
-
-
 
         [HttpPost("kod-dogrula")]
         public async Task<IActionResult> VerifyCode([FromBody] DogrulamaKoduDto dto)
@@ -95,7 +98,7 @@ namespace FitnessApp.Controllers
             if (record == null)
                 return BadRequest(new { success = false, message = "Kod geçersiz." });
 
-            if (record.bitis_zamani < DateTime.UtcNow)
+            if (record.bitis_zamani < DateTime.Now)
                 return BadRequest(new { success = false, message = "Kodun süresi dolmuş." });
 
             var user = await _context.kullanici.FirstOrDefaultAsync(x => x.email == email);

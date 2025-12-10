@@ -1,120 +1,240 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
+using FitnessApp.Dto;
+using FitnessApp.Helpers;
 using FitnessApp.Models;
 using FitnessApp.Services;
 using static FitnessApp.Enums.Enums;
 
-[ApiController]
-[Route("api/kullanici/[controller]")]
-public class KullaniciController : ControllerBase
+namespace FitnessApp.Controllers
 {
-    private readonly IUserProfileService _profileService;
-    private readonly FitnessDbContext _context;
-
-    public KullaniciController(IUserProfileService profileService, FitnessDbContext context)
+    [ApiController]
+    [Route("api/kullanici/[controller]")]
+    public class KullaniciController : ControllerBase
     {
-        _profileService = profileService;
-        _context = context;
-    }
-    [HttpGet("anasayfa-profile")]
-    public async Task<IActionResult> GetAnasayfaProfile()
-    {
-        var user = HttpContext.Items["User"] as Kullanici;
+        private readonly IUserProfileService _profileService;
+        private readonly FitnessDbContext _context;
+        private readonly FirebaseUploader _firebaseHelper;
 
-        if (user == null)
-            return Unauthorized("Geçersiz veya eksik token.");
-
-        var result = await _profileService.GetUserProfileAsync(user);
-
-        return Ok(result);
-    }
-
-    [HttpGet("profil")]
-    public async Task<IActionResult> GetProfil()
-    {
-        var user = HttpContext.Items["User"] as Kullanici;
-
-        if (user == null)
-            return Unauthorized("Geçersiz token.");
-
-        if (user.rol == rol_tipi.uye)
+        public KullaniciController(IUserProfileService profileService, FitnessDbContext context, FirebaseUploader firebase)
         {
-            var sonOlcum = await _context.Olcumler
-                .Where(o => o.KullaniciId == user.kullanici_id)
-                .OrderByDescending(o => o.Tarih)
-                .FirstOrDefaultAsync();
-
-            var abonelik = await _context.Abonelikler
-                .Include(a => a.Paket)
-                .Where(a => a.KullaniciId == user.kullanici_id &&
-                            a.durum == abonelik_durum_enum.aktif)
-                .OrderByDescending(a => a.BitisTarihi)
-                .FirstOrDefaultAsync();
-
-            int kalanGun = 0;
-            if (abonelik != null)
-            {
-                kalanGun = (abonelik.BitisTarihi.Date - DateTime.UtcNow.Date).Days;
-                if (kalanGun < 0) kalanGun = 0;
-            }
-
-            int yas = 0;
-            if (user.dogum_tarihi.HasValue)
-            {
-                yas = DateTime.Today.Year - user.dogum_tarihi.Value.Year;
-                if (user.dogum_tarihi.Value.Date > DateTime.Today.AddYears(-yas))
-                    yas--;
-            }
-
-            return Ok(new
-            {
-                Ad = user.ad,
-                Soyad = user.soyad,
-                Email = user.email,
-                Telefon = user.telefon,
-                Cinsiyet = user.cinsiyet.ToString(),
-                Yas = yas,
-
-                Boy = sonOlcum?.Boy,
-                Kilo = sonOlcum?.Kilo,
-
-                PaketAdi = abonelik?.Paket?.paket_adi,
-                BitişTarihi = abonelik?.BitisTarihi,
-                KalanGun = kalanGun
-            });
+            _profileService = profileService;
+            _context = context;
+            _firebaseHelper = firebase;
         }
-        if (user.rol == rol_tipi.antrenor)
+
+        [HttpGet("anasayfa-profile")]
+        public async Task<IActionResult> GetAnasayfaProfile()
         {
+            var user = HttpContext.Items["User"] as Kullanici;
+
+            if (user == null)
+                return Unauthorized("Geçersiz veya eksik token.");
+
+            var result = await _profileService.GetUserProfileAsync(user);
+
+            return Ok(result);
+        }
+
+        [HttpGet("profil")]
+        public async Task<IActionResult> GetProfil()
+        {
+            var user = HttpContext.Items["User"] as Kullanici;
+
+            if (user == null)
+                return Unauthorized("Geçersiz token.");
+
+            if (user.rol == rol_tipi.uye)
+            {
+                var sonOlcum = await _context.Olcumler
+                    .Where(o => o.KullaniciId == user.kullanici_id)
+                    .OrderByDescending(o => o.Tarih)
+                    .FirstOrDefaultAsync();
+
+                var abonelik = await _context.Abonelikler
+                    .Include(a => a.Paket)
+                    .Where(a => a.KullaniciId == user.kullanici_id &&
+                                a.durum == abonelik_durum_enum.aktif)
+                    .OrderByDescending(a => a.BitisTarihi)
+                    .FirstOrDefaultAsync();
+
+                int kalanGun = 0;
+                if (abonelik != null)
+                {
+                    kalanGun = (abonelik.BitisTarihi.Date - DateTime.Now.Date).Days;
+                    if (kalanGun < 0) kalanGun = 0;
+                }
+
+                int yas = 0;
+                if (user.dogum_tarihi.HasValue)
+                {
+                    yas = DateTime.Today.Year - user.dogum_tarihi.Value.Year;
+                    if (user.dogum_tarihi.Value.Date > DateTime.Today.AddYears(-yas))
+                        yas--;
+                }
+
+                return Ok(new
+                {
+                    Ad = user.ad,
+                    Soyad = user.soyad,
+                    Email = user.email,
+                    Telefon = user.telefon,
+                    Cinsiyet = user.cinsiyet.ToString(),
+                    Yas = yas,
+
+                    Boy = sonOlcum?.Boy,
+                    Kilo = sonOlcum?.Kilo,
+
+                    PaketAdi = abonelik?.Paket?.paket_adi,
+                    BitişTarihi = abonelik?.BitisTarihi,
+                    KalanGun = kalanGun
+                });
+            }
+            if (user.rol == rol_tipi.antrenor)
+            {
+                var ant = await _context.AntrenorBilgiler
+                    .Include(a => a.AntrenorUzmanliklar)
+                        .ThenInclude(au => au.Uzmanlik)
+                    .FirstOrDefaultAsync(a => a.antrenor_id == user.kullanici_id);
+
+                if (ant == null)
+                    return NotFound("Antrenör bilgisi bulunamadı.");
+
+                return Ok(new
+                {
+                    Ad = user.ad,
+                    Soyad = user.soyad,
+                    Email = user.email,
+                    Telefon = user.telefon,
+                    DogumTarihi = user.dogum_tarihi,
+
+                    SaatlikUcret = ant.saatlik_ucret,
+                    DeneyimYili = ant.deneyim_yili,
+
+                    Uzmanliklar = ant.AntrenorUzmanliklar?
+                        .Where(u => u.Uzmanlik != null)
+                        .Select(u => u.Uzmanlik.Adi)
+                        .ToList(),
+
+                    SertifikaYolu = ant.sertifika_yolu
+                });
+            }
+
+            return BadRequest("Bilinmeyen rol.");
+        }
+
+        [HttpPut("uye-guncelle")]
+        public async Task<IActionResult> GuncelleUye([FromBody] UyeProfilUpdateDto dto)
+        {
+            var user = HttpContext.Items["User"] as Kullanici;
+            if (user == null || user.rol != rol_tipi.uye)
+                return Unauthorized("Bu işlem sadece üyeler içindir.");
+
+            // Standart Bilgiler
+            user.ad = dto.Ad ?? user.ad;
+            user.soyad = dto.Soyad ?? user.soyad;
+            user.telefon = dto.Telefon ?? user.telefon;
+            user.email = dto.Email ?? user.email;
+            user.dogum_tarihi = dto.DogumTarihi?.ToUniversalTime() ?? user.dogum_tarihi;
+            user.cinsiyet = dto.Cinsiyet ?? user.cinsiyet;
+
+            // Boy / Kilo Ölçüm Mantığı
+            if (dto.Boy > 0 || dto.Kilo > 0)
+            {
+                var sonOlcum = await _context.Olcumler
+                    .Where(o => o.KullaniciId == user.kullanici_id)
+                    .OrderByDescending(o => o.Tarih)
+                    .FirstOrDefaultAsync();
+
+                if (sonOlcum == null)
+                {
+                    var yeniOlcum = new Olcumler
+                    {
+                        Boy = dto.Boy,
+                        Kilo = dto.Kilo,
+                        KullaniciId = user.kullanici_id,
+                        Tarih = DateTime.Now
+                    };
+                    _context.Olcumler.Add(yeniOlcum);
+                }
+                else
+                {
+                    if (dto.Boy > 0) sonOlcum.Boy = dto.Boy;
+                    if (dto.Kilo > 0) sonOlcum.Kilo = dto.Kilo;
+                    sonOlcum.Tarih = DateTime.Now;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { message = "Üye profili güncellendi." });
+        }
+
+        
+        [HttpPut("antrenor-guncelle")]
+        public async Task<IActionResult> GuncelleAntrenor([FromForm] AntrenorProfilUpdateDto dto)
+        {
+            var user = HttpContext.Items["User"] as Kullanici;
+            if (user == null || user.rol != rol_tipi.antrenor)
+                return Unauthorized("Bu işlem sadece antrenörler içindir.");
+
+            // Temel Bilgiler
+            user.ad = dto.Ad ?? user.ad;
+            user.soyad = dto.Soyad ?? user.soyad;
+            user.email = dto.Email ?? user.email;
+            user.telefon = dto.Telefon ?? user.telefon;
+            user.dogum_tarihi = dto.DogumTarihi ?? user.dogum_tarihi;
+            user.cinsiyet = dto.Cinsiyet ?? user.cinsiyet;
+
             var ant = await _context.AntrenorBilgiler
-                .Include(a => a.AntrenorUzmanliklar)
-                    .ThenInclude(au => au.Uzmanlik)
-                .FirstOrDefaultAsync(a => a.antrenor_id == user.kullanici_id);
+                    .Include(a => a.AntrenorUzmanliklar)
+                    .FirstOrDefaultAsync(a => a.antrenor_id == user.kullanici_id);
 
             if (ant == null)
                 return NotFound("Antrenör bilgisi bulunamadı.");
 
-            return Ok(new
+            ant.saatlik_ucret = dto.SaatlikUcret ?? ant.saatlik_ucret;
+            ant.deneyim_yili = dto.DeneyimYili ?? ant.deneyim_yili;
+
+            if (dto.FotografYolu != null)
             {
-                Ad = user.ad,
-                Soyad = user.soyad,
-                Email = user.email,
-                Telefon = user.telefon,
-                DogumTarihi = user.dogum_tarihi,
+                using var stream = dto.FotografYolu.OpenReadStream();
+                string extension = Path.GetExtension(dto.FotografYolu.FileName);
+                string fileName = $"profil_{user.kullanici_id}_{Guid.NewGuid()}{extension}";
 
-                SaatlikUcret = ant.saatlik_ucret,
-                DeneyimYili = ant.deneyim_yili,
+                ant.fotograf = await _firebaseHelper.UploadFileAsync(stream, fileName, "antrenor_fotolar");
+            }
 
-                Uzmanliklar = ant.AntrenorUzmanliklar?
-                    .Where(u => u.Uzmanlik != null)
-                    .Select(u => u.Uzmanlik.Adi)
-                    .ToList(),
+            if (dto.SertifikaYolu != null)
+            {
+                using var stream = dto.SertifikaYolu.OpenReadStream();
+                string extension = Path.GetExtension(dto.SertifikaYolu.FileName);
+                string fileName = $"sertifika_{user.kullanici_id}_{Guid.NewGuid()}{extension}";
 
-                SertifikaYolu = ant.sertifika_yolu
-            });
+                ant.sertifika_yolu = await _firebaseHelper.UploadFileAsync(stream, fileName, "antrenor_sertifikalar");
+            }
+
+            if (dto.Uzmanlik != null && dto.Uzmanlik.Count > 0)
+            {
+                ant.AntrenorUzmanliklar.Clear();
+
+                foreach (var strId in dto.Uzmanlik)
+                {
+                    if (int.TryParse(strId, out int id))
+                    {
+                        ant.AntrenorUzmanliklar.Add(new AntrenorUzmanlik
+                        {
+                            AntrenorId = user.kullanici_id,
+                            UzmanlikId = id
+                        });
+                    }
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { message = "Antrenör profili güncellendi.", fotoUrl = ant.fotograf });
         }
 
-        return BadRequest("Bilinmeyen rol.");
+        
     }
-    
-
-    }
-
+}

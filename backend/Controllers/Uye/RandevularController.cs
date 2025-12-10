@@ -19,7 +19,7 @@ public class RandevularController : ControllerBase
         if (user == null)
             return Unauthorized("Token geçersiz.");
 
-        var now = DateTime.UtcNow;
+        var now = DateTime.Now;
         var randevular = await _context.randevular
             .Include(r => r.Antrenor)
             .Include(r => r.Randevuuye)

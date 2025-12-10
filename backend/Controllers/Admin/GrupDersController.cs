@@ -1,3 +1,4 @@
+using fitnessApp.Models;
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;
@@ -24,12 +25,54 @@ public class GrupDersController : Controller
     }
     [AdminAuthorize]
     [HttpPost]
+
     public async Task<IActionResult> Create([FromBody] GrupDersDto dto)
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
 
+        // 1) Antrenör çalışma günleri alınır
+        var calismaGunleri = await _context.AntrenorCalismaGunleri
+            .Where(a => a.AntrenorId == dto.AntrenorId && a.Dolu == false)
+            .Select(a => a.Gun)
+            .ToListAsync();
 
+        // 2) Ders günleri kontrol edilir
+        foreach (var gunDto in dto.Gunler)
+        {
+            if (!calismaGunleri.Contains(gunDto.Gun))
+            {
+                return BadRequest(new
+                {
+                    message = $"Antrenör bu gün çalışmıyor: {gunDto.Gun}"
+                });
+            }
+        }
+
+        // 3) Aynı gün + saat çakışması kontrolü (opsiyonel fakat önerilir)
+        foreach (var gunDto in dto.Gunler)
+        {
+            bool cakisma = await _context.DersGunleri
+                .Include(d => d.GrupDers)
+                .AnyAsync(d =>
+                    d.Gun == gunDto.Gun &&
+                    d.GrupDers.DersAntrenor.Any(a => a.AntrenorId == dto.AntrenorId) &&
+                    (
+                        (gunDto.BaslangicSaati >= d.BaslangicSaati && gunDto.BaslangicSaati < d.BitisSaati) ||
+                        (gunDto.BitisSaati > d.BaslangicSaati && gunDto.BitisSaati <= d.BitisSaati)
+                    )
+                );
+
+            if (cakisma)
+            {
+                return BadRequest(new
+                {
+                    message = $"{gunDto.Gun} günü için antrenörün bu saat aralığında başka dersi var."
+                });
+            }
+        }
+
+        // 4) Grup dersi oluştur
         var yeniDers = new GrupDers
         {
             Tarih = dto.Tarih,
@@ -41,7 +84,17 @@ public class GrupDersController : Controller
         _context.GrupDersleri.Add(yeniDers);
         await _context.SaveChangesAsync();
 
-        // 2) Ders günlerini ekle
+        // 5) Antrenör bağla
+        var dersAntrenor = new DersAntrenor
+        {
+            DersId = yeniDers.GrupDersId,
+            AntrenorId = dto.AntrenorId
+        };
+
+        _context.DersAntrenor.Add(dersAntrenor);
+        await _context.SaveChangesAsync();
+
+        // 6) Ders günlerini ekle
         foreach (var gunDto in dto.Gunler)
         {
             var dersGun = new DersGunleri
@@ -55,13 +108,14 @@ public class GrupDersController : Controller
             _context.DersGunleri.Add(dersGun);
         }
 
-        // 3) Kaydet
         await _context.SaveChangesAsync();
 
         return Ok(new
         {
-            message = "Grup dersi ve ders günleri başarıyla oluşturuldu.",
-            grupDersId = yeniDers.GrupDersId,
+            message = "Grup dersi başarıyla oluşturuldu.",
+            grupDersId = yeniDers.GrupDersId
         });
+
+
     }
 }

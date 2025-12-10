@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
+using FitnessApp.Models;
+using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Controllers.Antrenor
 {
@@ -15,10 +17,19 @@ namespace FitnessApp.Controllers.Antrenor
             _context = context;
         }
 
-        // 🔹 1) Antrenöre bağlı tüm özel dersleri listele
-        [HttpGet("{antrenorId}")]
-        public async Task<IActionResult> GetOzelDersler(int antrenorId)
+        [HttpGet]
+        public async Task<IActionResult> GetOzelDersler()
         {
+            var user = HttpContext.Items["User"] as Kullanici;
+
+            if (user == null)
+                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
+
+            if (user.rol != rol_tipi.antrenor)
+                return Forbid("Bu işlem için antrenör olmanız gerekir.");
+
+            int antrenorId = user.kullanici_id;
+
             var dersler = await _context.OzelDersler
                 .Join(_context.DersAntrenor,
                       d => d.Id,
@@ -44,10 +55,21 @@ namespace FitnessApp.Controllers.Antrenor
             return Ok(dersler);
         }
 
-        // 🔹 2) Ders detayını görüntüle
-        [HttpGet("detay/{dersId}/{antrenorId}")]
-        public async Task<IActionResult> GetOzelDersDetay(int dersId, int antrenorId)
+
+
+        [HttpGet("detay/{dersId}")]
+        public async Task<IActionResult> GetOzelDersDetay(int dersId)
         {
+            var user = HttpContext.Items["User"] as Kullanici;
+
+            if (user == null)
+                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
+
+            if (user.rol != rol_tipi.antrenor)
+                return Forbid("Bu işlem için antrenör olmanız gerekir.");
+
+            int antrenorId = user.kullanici_id;
+
             var ders = await _context.OzelDersler
                 .Join(_context.DersAntrenor,
                       d => d.Id,
@@ -66,7 +88,6 @@ namespace FitnessApp.Controllers.Antrenor
                           x.d.DersSaati,
                           x.d.SureDakika,
                           x.d.Hedef,
-
                           x.d.DersDurum
                       })
                 .FirstOrDefaultAsync();
@@ -76,5 +97,6 @@ namespace FitnessApp.Controllers.Antrenor
 
             return Ok(ders);
         }
+
     }
 }

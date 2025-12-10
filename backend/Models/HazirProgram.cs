@@ -19,7 +19,7 @@ namespace FitnessApp.Models
         public string ProgramAdi { get; set; } = null!;
 
         [Column("olusturulma_tarihi")]
-        public DateTime OlusturulmaTarihi { get; set; } = DateTime.UtcNow;
+        public DateTime OlusturulmaTarihi { get; set; } = DateTime.Now;
 
         // Navigation Property: Hazır programın hareketleri
         public ICollection<HazirProgramHareket> Hareketler { get; set; } = new List<HazirProgramHareket>();

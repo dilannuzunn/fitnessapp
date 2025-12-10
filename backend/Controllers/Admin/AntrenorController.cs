@@ -128,7 +128,7 @@ public class AntrenorController : ControllerBase
             rol = rol_tipi.antrenor,
             cinsiyet = dto.Cinsiyet,
             dogum_tarihi = dto.DogumTarihi?.ToUniversalTime(),
-            kayit_tarihi = DateTime.UtcNow,
+            kayit_tarihi = DateTime.Now,
             token = Guid.NewGuid()
         };
 

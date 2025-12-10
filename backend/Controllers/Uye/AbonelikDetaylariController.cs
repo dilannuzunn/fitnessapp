@@ -43,7 +43,7 @@ public class AbonelikDetaylariController : ControllerBase
             .Select(x => x.Ozellik.OzellikAdi)
             .ToListAsync();
 
-        int kalanGun = (abonelik.BitisTarihi.Date - DateTime.UtcNow.Date).Days;
+        int kalanGun = (abonelik.BitisTarihi.Date - DateTime.Now.Date).Days;
         if (kalanGun < 0) kalanGun = 0;
 
         var dto = new UyeAbonelikDetayDto

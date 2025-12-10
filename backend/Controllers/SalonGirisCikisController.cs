@@ -64,7 +64,7 @@ namespace FitnessApp.Controllers
                 {
                     KullaniciId = kullanici.kullanici_id,
                     SalonId = salon.salon_id,
-                    GirisZamani = DateTime.UtcNow,
+                    GirisZamani = DateTime.Now,
                     Durum = giris_durum_enum.giris
                 };
 

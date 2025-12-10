@@ -1,15 +1,12 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace FitnessApp.Dto
 {
     public class GrupDersDto
     {
-        [Required]
-        public int DersId { get; set; }
-
+        
         [Required]
         public DateTime Tarih { get; set; }
 
+        public string? DersIsmi { get; set; }
         [Required]
         public TimeSpan Saat { get; set; }
 
@@ -27,8 +24,7 @@ namespace FitnessApp.Dto
         public int Kapasite { get; set; }
         public TimeSpan BaslangicSaati { get; set; }
         public TimeSpan BitisSaati { get; set; }
-        
-        // String günler listesi (RandevuController için)
+    
         public List<string> GunlerString { get; set; } = new List<string>();
     }
 
@@ -38,4 +34,34 @@ namespace FitnessApp.Dto
         public TimeSpan BaslangicSaati { get; set; }
         public TimeSpan BitisSaati { get; set; }
     }
+    public class DersGunleriDto
+    {
+
+        public int Id { get; set; }
+        public int GrupDersId { get; set; }
+        public string? Gun { get; set; }
+        public TimeSpan BaslangicSaati { get; set; }
+        public TimeSpan BitisSaati { get; set; }
+
+    }
+    public class AntrenorDersOzetDto
+    {
+        public int ToplamDersSayisi { get; set; }
+        public int ToplamKatilimciSayisi { get; set; }
+    }public class GrupDersResponseUyeDto
+    {
+
+        public string DersIsmi { get; set; } = null!;
+        public DateTime Tarih { get; set; }
+        public TimeSpan Saat { get; set; }
+        public string? Aciklama { get; set; }
+        public int MaxKatilimci { get; set; }
+        public List<DersGunleriDto> DersGunleri { get; set; }
+        public DateTime KatilimTarihi { get; set; }
+    }
+
+
+
+
+    
 }

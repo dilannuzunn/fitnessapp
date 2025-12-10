@@ -29,17 +29,37 @@ namespace FitnessApp.Helpers
 
         public async Task<string> UploadFileAsync(Stream fileStream, string fileName, string folderName)
         {
-            // Firebase klasör yapısı sadece isimle oluşur (örnek: "antrenor_fotolar/dosya.jpg")
             string fullPath = $"{folderName}/{fileName}";
 
-            await _storage.UploadObjectAsync(_bucketName, fullPath, null, fileStream, new UploadObjectOptions
-            {
-                PredefinedAcl = PredefinedObjectAcl.PublicRead // herkes görebilsin
-            });
+            string contentType = "application/octet-stream"; 
+            string extension = Path.GetExtension(fileName).ToLower();
 
+            switch (extension)
+            {
+                case ".jpg":
+                case ".jpeg":
+                    contentType = "image/jpeg";
+                    break;
+                case ".png":
+                    contentType = "image/png";
+                    break;
+                case ".pdf":
+                    contentType = "application/pdf";
+                    break;
+            }
+
+
+            var options = new UploadObjectOptions
+            {
+                PredefinedAcl = PredefinedObjectAcl.PublicRead,
+            };
+
+            await _storage.UploadObjectAsync(_bucketName,fullPath,contentType,fileStream,options);
             string publicUrl = $"https://storage.googleapis.com/{_bucketName}/{fullPath}";
+
             return publicUrl;
         }
-        
+
+
     }
 }

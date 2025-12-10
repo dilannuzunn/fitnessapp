@@ -3,10 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using FitnessApp.Data;
 using FitnessApp.Dto;
+using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Controllers.Antrenor
 {
-    [Route("api/[controller]")]
+    [Route("api/antrenor/[controller]")]
     [ApiController]
     public class HazirProgramController : ControllerBase
     {
@@ -37,7 +38,6 @@ namespace FitnessApp.Controllers.Antrenor
             return Ok(programlar);
         }
 
-        // GET: api/HazirProgram/5
         [HttpGet("{id}")]
         public async Task<ActionResult<object>> GetHazirProgram(int id)
         {
@@ -69,60 +69,43 @@ namespace FitnessApp.Controllers.Antrenor
         }
 
         // POST: api/HazirProgram
-      [HttpPost]
-public async Task<IActionResult> CreateHazirProgram([FromBody] HazirProgramDto dto)
-{
-    // 1️⃣ HazirProgram oluştur
-    var program = new HazirProgram
-    {
-        ProgramAdi = dto.ProgramAdi,
-        AntrenorId = dto.AntrenorId,
-        OlusturulmaTarihi = DateTime.UtcNow
-    };
-
-    // 2️⃣ Hareketleri join tabloya ekle
-    foreach (var hareketId in dto.HareketIds)
-    {
-        var hpHareket = new HazirProgramHareket
+        [HttpPost]
+        public async Task<IActionResult> CreateHazirProgram([FromBody] HazirProgramDto dto)
         {
-            ProgramId = program.ProgramId, // EF Core eklemeden 0 olabilir, Add sonrası Update gerekebilir
-            HareketId = hareketId
-        };
-        program.Hareketler.Add(hpHareket);
-    }
+            var user = HttpContext.Items["User"] as Kullanici;
 
-    // 3️⃣ Veritabanına ekle
-    _context.HazirProgramlar.Add(program);
-    await _context.SaveChangesAsync();
+            if (user == null)
+                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
 
-    return Ok(new { message = "Hazır program oluşturuldu", programId = program.ProgramId });
-}
-[HttpGet("UyePanel")]
-public async Task<ActionResult<IEnumerable<object>>> GetHazirProgramlarForUye()
-{
-    var programlar = await _context.HazirProgramlar
-        .Include(p => p.Hareketler)
-        .ThenInclude(hp => hp.Hareket)
-        .Select(p => new
-        {
-            p.ProgramId,
-            p.ProgramAdi,
-            p.AntrenorId,
-            p.OlusturulmaTarihi,
-            Hareketler = p.Hareketler.Select(h => new
+            if (user.rol != rol_tipi.antrenor)
+                return Forbid("Hazır program oluşturmak için antrenör olmalısınız.");
+
+            var program = new HazirProgram
             {
-                h.Hareket!.hareket_id,
-                h.Hareket.hareket_adi,
-                h.Hareket.kategori,
-                h.Hareket.zorluk_seviyesi,
-                h.Hareket.hareket_media
-            })
-        })
-        .ToListAsync();
+                ProgramAdi = dto.ProgramAdi,
+                AntrenorId = user.kullanici_id,   
+                OlusturulmaTarihi = DateTime.Now
+            };
 
-    return Ok(programlar);
-}
+            // 4️⃣ Hareketleri ekle
+            program.Hareketler = dto.HareketIds
+                .Select(id => new HazirProgramHareket
+                {
+                    HareketId = id
+                })
+                .ToList();
 
+            // 5️⃣ Kaydet
+            _context.HazirProgramlar.Add(program);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                success = true,
+                message = "Hazır program oluşturuldu.",
+                programId = program.ProgramId
+            });
+        }
 
 
         // DELETE: api/HazirProgram/5

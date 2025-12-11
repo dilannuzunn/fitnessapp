@@ -4,16 +4,24 @@ using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Models
 {
+    [Table("randevular")]
     public class Randevular
     {
-        public int randevu_id { get; set; }
-        public int antrenor_id { get; set; }
-        public DateTime baslangic_zamani { get; set; }
-        public DateTime bitis_zamani { get; set; }
-        public randevu_tur_enum tur { get; set; }
-        public randevu_durum_enum durum { get; set; }
-
-        public DateTime olusturma_tarihi { get; set; }
+        [Key]
+        [Column("randevu_id")]
+        public int RandevuId { get; set; }
+        [Column("antrenor_id")]
+        public int AntrenorId { get; set; }
+        [Column("baslangic_zamani")]
+        public DateTime BaslangicZamani { get; set; }
+        [Column("bitis_zamani")]
+        public DateTime BitisZamani { get; set; }
+        [Column("tur")]
+        public randevu_tur_enum Tur { get; set; }
+        [Column("durum")]
+        public randevu_durum_enum Durum { get; set; }
+        [Column("olusturma_tarihi")]
+        public DateTime OlusturmaTarihi { get; set; }
         public Kullanici? Antrenor { get; set; }
         public Randevuuye Randevuuye { get; set; }
     }

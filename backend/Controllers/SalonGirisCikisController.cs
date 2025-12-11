@@ -30,6 +30,7 @@ namespace FitnessApp.Controllers
                 {
                     x.KullaniciId,
                     KullaniciAdi = x.Kullanici.ad,
+                    KullaniciSoyadi = x.Kullanici.soyad,
                     x.GirisZamani
                 })
                 .ToList();
@@ -40,24 +41,20 @@ namespace FitnessApp.Controllers
         [HttpPost("giris-cikis")]
         public IActionResult GirisCikis([FromBody] GirişÇıkışRequestDto request)
         {
-            // Middleware içinden kullanıcıyı al
             var kullanici = HttpContext.Items["User"] as Kullanici;
 
             if (kullanici == null)
                 return Unauthorized("Geçersiz veya eksik token.");
 
-            // Salon doğrulama
             var salon = _context.Salonlar.FirstOrDefault(s => s.Qr_kod == request.QrToken);
             if (salon == null)
                 return NotFound("Salon bulunamadı.");
 
-            // Son giriş/çıkış kaydı
             var lastEntry = _context.SalonGirisCikislar
                 .Where(x => x.KullaniciId == kullanici.kullanici_id && x.SalonId == salon.salon_id)
                 .OrderByDescending(x => x.GirisZamani)
                 .FirstOrDefault();
 
-            // GİRİŞ
             if (lastEntry == null || lastEntry.Durum == giris_durum_enum.cikis)
             {
                 var newEntry = new SalonGirisCikis

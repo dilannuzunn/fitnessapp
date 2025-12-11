@@ -33,7 +33,6 @@ public class FitnessDbContext : DbContext
     public DbSet<GrupDers> GrupDersleri { get; set; } = null!;
     public DbSet<PaketOzellik> PaketOzellikler { get; set; } = null!;
     public DbSet<PaketOzellikAtama> PaketOzellikAtama { get; set; } = null!;
-    public DbSet<OzelDers> OzelDersler { get; set; } = null!;
 
     public DbSet<AntrenorUzmanlik> AntrenorUzmanlikler { get; set; } = null!;
     public DbSet<Uzmanlik> Uzmanliklar { get; set; } = null!;
@@ -87,27 +86,13 @@ public class FitnessDbContext : DbContext
 
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<OzelDers>().ToTable("ozeldersler");
-        // enum mapping varsa:
-        modelBuilder.HasPostgresEnum<ders_durum_enum>("ders_durum_enum");
-        modelBuilder.Entity<OzelDers>()
-                    .Property(e => e.DersDurum)
-                    .HasColumnType("ders_durum_enum");
-            modelBuilder.Entity<OzelDers>().ToTable("ozeldersler");
-            modelBuilder.Entity<DersAntrenor>().ToTable("dersantrenor");
-            
-            modelBuilder.HasPostgresEnum<ders_durum_enum>("ders_durum_enum");
-            modelBuilder.Entity<OzelDers>()
-                        .Property(e => e.DersDurum)
-                        .HasColumnType("ders_durum_enum");
-
         modelBuilder.Entity<Randevular>()
             .HasOne(r => r.Antrenor)
             .WithMany(k => k.randevular)
-            .HasForeignKey(r => r.antrenor_id)
+            .HasForeignKey(r => r.AntrenorId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<Randevular>().HasKey(r => r.randevu_id);
+        modelBuilder.Entity<Randevular>().HasKey(r => r.RandevuId);
 
         modelBuilder.Entity<Hareket>(entity =>
         {

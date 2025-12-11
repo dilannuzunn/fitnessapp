@@ -31,12 +31,12 @@ namespace FitnessApp.Controllers
 
             var randevu = new Randevular
             {
-                antrenor_id = dto.AntrenorId,
-                baslangic_zamani = dto.BaslangicZamani,
-                bitis_zamani = dto.BitisZamani,
-                tur = randevu_tur_enum.ozel,
-                durum = randevu_durum_enum.beklemede,
-                    olusturma_tarihi = DateTime.Now,
+                AntrenorId = dto.AntrenorId,
+                BaslangicZamani = dto.BaslangicZamani,
+                BitisZamani = dto.BitisZamani,
+                Tur = randevu_tur_enum.ozel,
+                Durum = randevu_durum_enum.beklemede,
+                OlusturmaTarihi = DateTime.Now,
                 Antrenor = antrenor
             };
 
@@ -46,14 +46,44 @@ namespace FitnessApp.Controllers
 
             var randevuuye = new Randevuuye
             {
-                RandevuId = randevu.randevu_id,
+                RandevuId = randevu.RandevuId,
                 UyeId = dto.UyeId
             };
             _context.RandevuUye.Add(randevuuye);
             await _context.SaveChangesAsync();
 
-            return Ok(new { RandevuId = randevu.randevu_id, Message = "Özel ders planlandı." });
+            return Ok(new { RandevuId = randevu.RandevuId, Message = "Özel ders planlandı." });
         }
+        [HttpGet("{randevuId}")]
+        public async Task<IActionResult> GetRandevu(int randevuId)
+        {
+            var randevu = await _context.randevular
+                .Include(r => r.Antrenor)
+                .Include(r => r.Randevuuye)
+                    .ThenInclude(ru => ru.Uye)
+                .FirstOrDefaultAsync(r => r.RandevuId == randevuId);
+
+            if (randevu == null)
+                return NotFound("Randevu bulunamadı.");
+
+            var response = new
+            {
+                RandevuId = randevu.RandevuId,
+                Baslangic = randevu.BaslangicZamani,
+                Bitis = randevu.BitisZamani,
+                Antrenor = randevu.Antrenor != null
+                    ? $"{randevu.Antrenor.ad} {randevu.Antrenor.soyad}"
+                    : null,
+                Uye = randevu.Randevuuye?.Uye != null
+                    ? $"{randevu.Randevuuye.Uye.ad} {randevu.Randevuuye.Uye.soyad}"
+                    : null,
+                Durum = randevu.Durum.ToString()
+            };
+
+            return Ok(response);
+        }
+
+
 
         [HttpPut("iptal/{randevuId}")]
         public async Task<IActionResult> IptalDers(int randevuId, [FromQuery] int antrenorId)
@@ -64,16 +94,115 @@ namespace FitnessApp.Controllers
                 return NotFound("Ders bulunamadı.");
 
 
-            if (ders.antrenor_id != antrenorId)
+            if (ders.AntrenorId != antrenorId)
                 return Forbid("Sadece kendi verdiğiniz dersi iptal edebilirsiniz.");
 
-            ders.durum = randevu_durum_enum.iptal;
+            ders.Durum = randevu_durum_enum.iptal;
 
             _context.randevular.Update(ders);
             await _context.SaveChangesAsync();
 
-            return Ok(new { message = "Ders iptal edildi.", RandevuId = ders.randevu_id });
+            return Ok(new { message = "Ders iptal edildi.", RandevuId = ders.RandevuId });
         }
+        [HttpGet("hepsi")]
+        public async Task<IActionResult> GetAllRandevular()
+        {
+            var list = await _context.randevular
+                .Include(r => r.Antrenor)
+                .Include(r => r.Randevuuye)
+                    .ThenInclude(ru => ru.Uye)
+                .Select(r => new
+                {
+                    RandevuId = r.RandevuId,
+                    Baslangic = r.BaslangicZamani,
+                    Bitis = r.BitisZamani,
+                    AntrenorAd = r.Antrenor.ad,
+                    AntrenorSoyad = r.Antrenor.soyad,
+                    UyeAd = r.Randevuuye.Uye.ad,
+                    UyeSoyad = r.Randevuuye.Uye.soyad,
+                    Durum = r.Durum
+                })
+                .ToListAsync();
+
+            var result = list.Select(x => new
+            {
+                x.RandevuId,
+                x.Baslangic,
+                x.Bitis,
+                Antrenor = $"{x.AntrenorAd} {x.AntrenorSoyad}",
+                Uye = $"{x.UyeAd} {x.UyeSoyad}",
+                x.Durum
+            });
+
+            return Ok(result);
+        }
+
+
+        [HttpGet("iptal")]
+        public async Task<IActionResult> GetIptalRandevular()
+        {
+            var list = await _context.randevular
+                .Where(r => r.Durum == randevu_durum_enum.iptal)
+                .Include(r => r.Antrenor)
+                .Include(r => r.Randevuuye)
+                    .ThenInclude(ru => ru.Uye)
+                .Select(r => new
+                {
+                    RandevuId = r.RandevuId,
+                    Baslangic = r.BaslangicZamani,
+                    Bitis = r.BitisZamani,
+                    Antrenor = $"{r.Antrenor.ad} {r.Antrenor.soyad}",
+                    Uye = $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}",
+                    Durum = r.Durum
+                })
+                .ToListAsync();
+
+            return Ok(list);
+        }
+        [HttpGet("onaylandi")]
+        public async Task<IActionResult> GetOnayliRandevular()
+        {
+            var list = await _context.randevular
+                .Where(r => r.Durum == randevu_durum_enum.onaylandi)
+                .Include(r => r.Antrenor)
+                .Include(r => r.Randevuuye)
+                    .ThenInclude(ru => ru.Uye)
+                .Select(r => new
+                {
+                    RandevuId = r.RandevuId,
+                    Baslangic = r.BaslangicZamani,
+                    Bitis = r.BitisZamani,
+                    Antrenor = $"{r.Antrenor.ad} {r.Antrenor.soyad}",
+                    Uye = $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}",
+                    Durum = r.Durum
+                })
+                .ToListAsync();
+
+            return Ok(list);
+        }
+        [HttpGet("beklemede")]
+        public async Task<IActionResult> GetPlanliRandevular()
+        {
+            var list = await _context.randevular
+                .Where(r => r.Durum == randevu_durum_enum.beklemede) // planlandı karşılığı buysa
+                .Include(r => r.Antrenor)
+                .Include(r => r.Randevuuye)
+                    .ThenInclude(ru => ru.Uye)
+                .Select(r => new
+                {
+                    RandevuId = r.RandevuId,
+                    Baslangic = r.BaslangicZamani,
+                    Bitis = r.BitisZamani,
+                    Antrenor = $"{r.Antrenor.ad} {r.Antrenor.soyad}",
+                    Uye = $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}",
+                    Durum = r.Durum
+                })
+                .ToListAsync();
+
+            return Ok(list);
+        }
+
+
 
     }
 }

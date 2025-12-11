@@ -397,11 +397,11 @@ public class AntrenorController : ControllerBase
                 AdSoyad = x.ad + " " + x.soyad,
                 KalanKapasite = x.antrenorbilgi.aylik_uye_kapasitesi
                     - _context.randevular
-                        .Where(r => r.antrenor_id == x.kullanici_id
-                                    && r.tur == randevu_tur_enum.ozel
-                                    && (r.durum == randevu_durum_enum.onaylandi || r.durum == randevu_durum_enum.beklemede)
-                                    && r.baslangic_zamani.Month == ay
-                                    && r.baslangic_zamani.Year == yil)
+                        .Where(r => r.AntrenorId == x.kullanici_id
+                                    && r.Tur == randevu_tur_enum.ozel
+                                    && (r.Durum == randevu_durum_enum.onaylandi || r.Durum == randevu_durum_enum.beklemede)
+                                    && r.BaslangicZamani.Month == ay
+                                    && r.BaslangicZamani.Year == yil)
                         .Count()
             })
             .ToList();

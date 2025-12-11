@@ -6,7 +6,7 @@ using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Controllers.Antrenor
 {
-    [Route("api/antrenor/ozelders")]
+    [Route("api/antrenor/[controller]")]
     [ApiController]
     public class OzelDersController : ControllerBase
     {
@@ -16,87 +16,101 @@ namespace FitnessApp.Controllers.Antrenor
         {
             _context = context;
         }
-
-        [HttpGet]
-        public async Task<IActionResult> GetOzelDersler()
+        [HttpGet("ozel-derslerim")]
+        public async Task<IActionResult> GetOzelDerslerim()
         {
             var user = HttpContext.Items["User"] as Kullanici;
 
             if (user == null)
-                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
+                return Unauthorized("Token geçersiz.");
 
-            if (user.rol != rol_tipi.antrenor)
-                return Forbid("Bu işlem için antrenör olmanız gerekir.");
+            var antrenorId = user.kullanici_id;
 
-            int antrenorId = user.kullanici_id;
-
-            var dersler = await _context.OzelDersler
-                .Join(_context.DersAntrenor,
-                      d => d.Id,
-                      da => da.DersId,
-                      (d, da) => new { d, da })
-                .Where(x => x.da.AntrenorId == antrenorId)
-                .Join(_context.kullanici,
-                      x => x.d.UyeId,
-                      k => k.kullanici_id,
-                      (x, k) => new
-                      {
-                          x.d.Id,
-                          x.d.DersAdi,
-                          UyeAdSoyad = k.ad + " " + k.soyad,
-                          x.d.DersTarihi,
-                          x.d.DersSaati,
-                          x.d.SureDakika,
-                          x.d.Hedef,
-                          x.d.DersDurum
-                      })
+            var query = await _context.randevular
+                .Where(r => r.AntrenorId == antrenorId)
+                .Include(r => r.Antrenor)
+                .Include(r => r.Randevuuye)
+                    .ThenInclude(ru => ru.Uye)
                 .ToListAsync();
 
-            return Ok(dersler);
+            var result = query.Select(r => new
+            {
+                RandevuId = r.RandevuId,
+                Baslangic = r.BaslangicZamani,
+                Bitis = r.BitisZamani,
+                Antrenor = $"{user.ad} {user.soyad}",
+                Uye = r.Randevuuye?.Uye != null
+                        ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
+                        : null,
+                Durum = r.Durum
+            });
+
+            return Ok(result);
         }
-
-
-
-        [HttpGet("detay/{dersId}")]
-        public async Task<IActionResult> GetOzelDersDetay(int dersId)
+        [HttpGet("planlanmis")]
+        public async Task<IActionResult> GetPlanlanmisOzelDerslerim()
         {
             var user = HttpContext.Items["User"] as Kullanici;
-
             if (user == null)
-                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
-
-            if (user.rol != rol_tipi.antrenor)
-                return Forbid("Bu işlem için antrenör olmanız gerekir.");
+                return Unauthorized("Token geçersiz.");
 
             int antrenorId = user.kullanici_id;
 
-            var ders = await _context.OzelDersler
-                .Join(_context.DersAntrenor,
-                      d => d.Id,
-                      da => da.DersId,
-                      (d, da) => new { d, da })
-                .Where(x => x.da.AntrenorId == antrenorId && x.d.Id == dersId)
-                .Join(_context.kullanici,
-                      x => x.d.UyeId,
-                      k => k.kullanici_id,
-                      (x, k) => new
-                      {
-                          x.d.Id,
-                          x.d.DersAdi,
-                          UyeAdSoyad = k.ad + " " + k.soyad,
-                          x.d.DersTarihi,
-                          x.d.DersSaati,
-                          x.d.SureDakika,
-                          x.d.Hedef,
-                          x.d.DersDurum
-                      })
-                .FirstOrDefaultAsync();
+            var list = await _context.randevular
+                .Where(r =>
+                    r.AntrenorId == antrenorId &&
+                    r.Durum == randevu_durum_enum.beklemede)
+                .Include(r => r.Randevuuye).ThenInclude(ru => ru.Uye)
+                .ToListAsync();
 
-            if (ders == null)
-                return NotFound(new { message = "Ders bulunamadı." });
+            var result = list.Select(r => new
+            {
+                RandevuId = r.RandevuId,
+                Baslangic = r.BaslangicZamani,
+                Bitis = r.BitisZamani,
+                Antrenor = $"{user.ad} {user.soyad}",
+                Uye = r.Randevuuye?.Uye != null
+                    ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
+                    : null,
+                Durum = r.Durum
+            });
 
-            return Ok(ders);
+            return Ok(result);
         }
 
+        [HttpGet("tamamlanan")]
+        public async Task<IActionResult> GetTamamlananOzelDerslerim()
+        {
+            var user = HttpContext.Items["User"] as Kullanici;
+            if (user == null)
+                return Unauthorized("Token geçersiz.");
+
+            int antrenorId = user.kullanici_id;
+
+            var list = await _context.randevular
+                .Where(r =>
+                    r.AntrenorId == antrenorId &&
+                    r.Durum == randevu_durum_enum.onaylandi)
+                .Include(r => r.Randevuuye).ThenInclude(ru => ru.Uye)
+                .ToListAsync();
+
+            var result = list.Select(r => new
+            {
+                RandevuId = r.RandevuId,
+                Baslangic = r.BaslangicZamani,
+                Bitis = r.BitisZamani,
+                Antrenor = $"{user.ad} {user.soyad}",
+                Uye = r.Randevuuye?.Uye != null
+                    ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
+                    : null,
+                Durum = r.Durum
+            });
+
+            return Ok(result);
+        }
+
+
+
+    
     }
 }

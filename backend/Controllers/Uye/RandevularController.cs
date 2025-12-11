@@ -24,19 +24,19 @@ public class RandevularController : ControllerBase
             .Include(r => r.Antrenor)
             .Include(r => r.Randevuuye)
             .Where(r => r.Randevuuye.UyeId == user.kullanici_id &&
-            r.bitis_zamani > now)
-            .OrderByDescending(r => r.baslangic_zamani)
+            r.BitisZamani > now)
+            .OrderByDescending(r => r.BaslangicZamani)
             .Select(r => new
             {
-                RandevuId = r.randevu_id,
+                RandevuId = r.RandevuId,
                 AntrenorAdi = r.Antrenor != null
                     ? $"{r.Antrenor.ad} {r.Antrenor.soyad}"
                     : "Bilinmiyor",
 
-                BaslangicZamani = r.baslangic_zamani,
-                BitisZamani = r.bitis_zamani,
-                Durum = r.durum.ToString(),
-                RezervasyonZamani = r.olusturma_tarihi
+                BaslangicZamani = r.BaslangicZamani,
+                BitisZamani = r.BitisZamani,
+                Durum = r.Durum.ToString(),
+                RezervasyonZamani = r.OlusturmaTarihi
             })
             .ToListAsync();
 

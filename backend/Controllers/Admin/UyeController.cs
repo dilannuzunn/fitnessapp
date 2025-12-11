@@ -218,8 +218,8 @@ namespace FitnessApp.Controllers
 
             var simdi = DateTime.Now;
             var aktifDersSayisi = await _context.randevular
-                .Where(r => r.durum == randevu_durum_enum.onaylandi &&
-                           r.baslangic_zamani >= DateTime.Now)
+                .Where(r => r.Durum == randevu_durum_enum.onaylandi &&
+                           r.BaslangicZamani >= DateTime.Now)
                 .CountAsync();
 
             return Ok(new

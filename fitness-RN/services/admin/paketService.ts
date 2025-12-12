@@ -24,7 +24,7 @@ export const packageService = {
   // Tüm paketleri getir
   async getAllPackages(): Promise<PackageResponse[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Paket`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Paket`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -46,8 +46,8 @@ export const packageService = {
   // Belirli salon ID'ye göre paketleri getir
   async getPackagesBySalonId(salonId: number): Promise<PackageResponse[]> {
     try {
-      // Backend'in route sorunu nedeniyle tüm paketleri çek ve frontend'de filtrele
-      const url = `${API_BASE_URL}/Paket`;
+      // Backend'de /admin/Paket/salon/{salonId} endpoint'i var
+      const url = `${API_BASE_URL}/admin/Paket/salon/${salonId}`;
       console.log("DEBUG packageService: Making request to:", url);
 
       const response = await fetch(url, {
@@ -65,14 +65,9 @@ export const packageService = {
       }
 
       const data = await response.json();
-      console.log("DEBUG packageService: All packages from backend:", data);
+      console.log("DEBUG packageService: Packages from backend:", data);
 
-      // Frontend'de salon ID'ye göre filtrele
-      // UYARI: Tüm paketler çekiliyor, backend route problemi nedeniyle
-      const filteredData = data; // Tüm paketleri döndür (salon_id verileri backend'de yok)
-      console.log("DEBUG packageService: Filtered data:", filteredData);
-
-      return filteredData;
+      return data;
     } catch (error) {
       console.error("ERROR Error fetching packages by salon:", error);
       throw error;
@@ -82,7 +77,7 @@ export const packageService = {
   // Paket detayı getir
   async getPackageById(id: number): Promise<PackageResponse> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Paket/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Paket/${id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -110,7 +105,7 @@ export const packageService = {
     ozellikler: string[];
   }> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Paket/paket-ekle`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Paket/paket-ekle`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -133,7 +128,7 @@ export const packageService = {
   // Paket güncelle
   async updatePackage(id: number, packageData: PackageRequest): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Paket/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Paket/${id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -153,7 +148,7 @@ export const packageService = {
   // Paket sil
   async deletePackage(id: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Paket/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Paket/${id}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",

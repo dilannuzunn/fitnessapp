@@ -1,10 +1,17 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import PrivateLessonCard from "@/components/PrivateLessonCard";
 import PrivateLessonModal from "@/components/PrivateLessonModal";
 import { Ionicons } from "@expo/vector-icons";
+import { privateLessonService } from "@/services/admin/randevuService";
 
 interface PrivateLesson {
   id: number;
@@ -27,53 +34,27 @@ export default function OzelDerslerScreen() {
     null
   );
 
-  const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([
-    {
-      id: 1,
-      date: "25 Ekim 2025",
-      time: "09:00",
-      room: "Oda 1",
-      member: "Ahmet Yılmaz",
-      trainer: "Mehmet Kaya",
-      status: "Planlandı",
-    },
-    {
-      id: 2,
-      date: "25 Ekim 2025",
-      time: "11:00",
-      room: "Oda 2",
-      member: "Ayşe Demir",
-      trainer: "Ayşe Kara",
-      status: "Onaylandı",
-    },
-    {
-      id: 3,
-      date: "26 Ekim 2025",
-      time: "16:00",
-      room: "Oda 3",
-      member: "Emre Koç",
-      trainer: "Selin Arslan",
-      status: "Onaylandı",
-    },
-    {
-      id: 4,
-      date: "26 Ekim 2025",
-      time: "16:00",
-      room: "Oda 4",
-      member: "Can Yıldız",
-      trainer: "Taha Demir",
-      status: "Planlandı",
-    },
-    {
-      id: 5,
-      date: "26 Ekim 2025",
-      time: "16:00",
-      room: "Oda 5",
-      member: "Selin Özkan",
-      trainer: "Dilan Uzun",
-      status: "Planlandı",
-    },
-  ]);
+  const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadPrivateLessons();
+  }, []);
+
+  const loadPrivateLessons = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await privateLessonService.getAllPrivateLessons();
+      setPrivateLessons(data);
+    } catch (err) {
+      console.error("Error loading private lessons:", err);
+      setError("Özel dersler yüklenirken hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredLessons = privateLessons.filter((lesson) => {
     if (activeTab === "Hepsi") return true;
@@ -94,13 +75,38 @@ export default function OzelDerslerScreen() {
     console.log("Lesson approved:", lesson);
   };
 
-  const handleCancelLesson = (lesson: PrivateLesson) => {
-    setPrivateLessons((prevLessons) =>
-      prevLessons.map((l) =>
-        l.id === lesson.id ? { ...l, status: "İptal Edildi" as const } : l
-      )
+  const handleCancelLesson = async (lesson: PrivateLesson) => {
+    Alert.alert(
+      "Dersi İptal Et",
+      `${lesson.member} adlı üyenin dersini iptal etmek istediğinizden emin misiniz?`,
+      [
+        { text: "Hayır", style: "cancel" },
+        {
+          text: "Evet, İptal Et",
+          onPress: async () => {
+            try {
+              // Backend'e iptal isteği gönder
+              // Nota: Backend'de antrenor ID gerekli, şimdilik lesson.id kullanıyoruz
+              await privateLessonService.cancelPrivateLesson(lesson.id, 1);
+
+              // Local state'i güncelle
+              setPrivateLessons((prevLessons) =>
+                prevLessons.map((l) =>
+                  l.id === lesson.id
+                    ? { ...l, status: "İptal Edildi" as const }
+                    : l
+                )
+              );
+              Alert.alert("Başarılı", "Ders iptal edildi");
+            } catch (err) {
+              Alert.alert("Hata", "Ders iptal edilirken hata oluştu");
+              console.error("Error canceling lesson:", err);
+            }
+          },
+          style: "destructive",
+        },
+      ]
     );
-    console.log("Lesson cancelled:", lesson);
   };
 
   const handleAddNewLesson = () => {
@@ -160,29 +166,58 @@ export default function OzelDerslerScreen() {
           ))}
         </View>
       </View>
+
       {/* Lessons List */}
-      <ScrollView className="flex-1 mx-6" showsVerticalScrollIndicator={false}>
-        {filteredLessons.length > 0 ? (
-          filteredLessons.map((lesson) => (
-            <PrivateLessonCard
-              key={lesson.id}
-              lesson={lesson}
-              onEdit={handleEditLesson}
-              onApprove={handleApproveLesson}
-              onCancel={handleCancelLesson}
-            />
-          ))
-        ) : (
-          <View className="flex-1 items-center justify-center mt-20">
-            <Ionicons name="calendar-outline" size={64} color="#6B7280" />
-            <Text className="text-gray-400 text-lg mt-4 text-center">
-              {activeTab === "Hepsi"
-                ? "Henüz özel ders bulunmuyor"
-                : `${activeTab} durumunda ders bulunmuyor`}
-            </Text>
+      {loading && (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#21BBD5" />
+          <Text className="text-gray-400 mt-4">Dersler yükleniyor...</Text>
+        </View>
+      )}
+
+      {!loading && error && (
+        <ScrollView className="flex-1 mx-6 mt-6">
+          <View className="bg-red-900 rounded-2xl p-5 mb-6">
+            <Text className="text-red-200 text-center">{error}</Text>
+            <TouchableOpacity
+              className="bg-red-700 px-4 py-2 rounded-lg mt-3"
+              onPress={loadPrivateLessons}
+            >
+              <Text className="text-white text-center font-medium">
+                Yeniden Yükle
+              </Text>
+            </TouchableOpacity>
           </View>
-        )}
-      </ScrollView>
+        </ScrollView>
+      )}
+
+      {!loading && (
+        <ScrollView
+          className="flex-1 mx-6"
+          showsVerticalScrollIndicator={false}
+        >
+          {filteredLessons.length > 0 ? (
+            filteredLessons.map((lesson) => (
+              <PrivateLessonCard
+                key={lesson.id}
+                lesson={lesson}
+                onEdit={handleEditLesson}
+                onApprove={handleApproveLesson}
+                onCancel={handleCancelLesson}
+              />
+            ))
+          ) : (
+            <View className="flex-1 items-center justify-center mt-20">
+              <Ionicons name="calendar-outline" size={64} color="#6B7280" />
+              <Text className="text-gray-400 text-lg mt-4 text-center">
+                {activeTab === "Hepsi"
+                  ? "Henüz özel ders bulunmuyor"
+                  : `${activeTab} durumunda ders bulunmuyor`}
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
 
       {/* Add Private Lesson FAB */}
       <TouchableOpacity

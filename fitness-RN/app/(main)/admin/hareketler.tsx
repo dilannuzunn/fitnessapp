@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   ScrollView,
   TouchableOpacity,
   SectionList,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
@@ -12,15 +13,59 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import EditMovementModal from "@/components/EditMovementModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useMovements, Movement } from "@/context/MovementsContext";
+import { movementService } from "@/services/shared/hareketService";
 
 export default function HareketlerScreen() {
-  const { movements, categories, addMovement, removeMovement, updateMovement } =
-    useMovements();
+  const {
+    movements: contextMovements,
+    categories: contextCategories,
+    addMovement,
+    removeMovement,
+    updateMovement,
+  } = useMovements();
+
+  const [movements, setMovements] = useState<Movement[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedMovement, setSelectedMovement] = useState<
     Movement | undefined
   >();
   const [isNewMovement, setIsNewMovement] = useState(true);
+
+  useEffect(() => {
+    loadMovements();
+  }, []);
+
+  const loadMovements = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await movementService.getAllMovements();
+
+      // Backend'den gelen veriyi UI formatına dönüştür
+      const formattedMovements: Movement[] = data.map((item: any) => ({
+        id: item.HareketId?.toString() || Math.random().toString(),
+        name: item.HareketAdi || "",
+        categories: item.Kategori ? [item.Kategori] : [],
+        description: item.HareketMedia || undefined,
+      }));
+
+      setMovements(formattedMovements);
+
+      // Kategorileri ayıkla
+      const uniqueCategories = Array.from(
+        new Set(formattedMovements.flatMap((m) => m.categories))
+      ).sort();
+      setCategories(uniqueCategories);
+    } catch (err) {
+      console.error("Error loading movements:", err);
+      setError("Hareketler yüklenirken hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Kategoriye göre hareketleri grupla
   const groupedMovements = categories.map((category) => ({
@@ -48,20 +93,64 @@ export default function HareketlerScreen() {
         { text: "İptal", onPress: () => {}, style: "cancel" },
         {
           text: "Sil",
-          onPress: () => removeMovement(id),
+          onPress: async () => {
+            try {
+              // Backend'e sil isteği gönder
+              await movementService.deleteMovement(parseInt(id));
+
+              // Local state'i güncelle
+              removeMovement(id);
+              setMovements((prev) => prev.filter((m) => m.id !== id));
+              Alert.alert("Başarılı", "Hareket silindi");
+            } catch (err) {
+              Alert.alert("Hata", "Hareket silinirken hata oluştu");
+              console.error("Error deleting movement:", err);
+            }
+          },
           style: "destructive",
         },
       ]
     );
   };
 
-  const handleSaveMovement = (movement: Movement) => {
-    if (selectedMovement) {
-      updateMovement(selectedMovement.id, movement);
-    } else {
-      addMovement(movement);
+  const handleSaveMovement = async (movement: Movement) => {
+    try {
+      const movementData = {
+        HareketAdi: movement.name,
+        Kategori: movement.categories[0] || "Genel",
+        ZorlukSeviyesi: "Orta",
+        HareketMedia: movement.description,
+      };
+
+      if (selectedMovement && selectedMovement.id) {
+        // Güncelle
+        await movementService.updateMovement(
+          parseInt(selectedMovement.id),
+          movementData
+        );
+        updateMovement(selectedMovement.id, movement);
+        setMovements((prev) =>
+          prev.map((m) => (m.id === selectedMovement.id ? movement : m))
+        );
+        Alert.alert("Başarılı", "Hareket güncellendi");
+      } else {
+        // Yeni ekle
+        const response = await movementService.createMovement(movementData);
+        const newMovement: Movement = {
+          ...movement,
+          id: Date.now().toString(),
+        };
+        addMovement(newMovement);
+        setMovements((prev) => [...prev, newMovement]);
+        Alert.alert("Başarılı", "Hareket eklendi");
+      }
+
+      setModalVisible(false);
+      setSelectedMovement(undefined);
+    } catch (err) {
+      Alert.alert("Hata", "Hareket kaydedilirken hata oluştu");
+      console.error("Error saving movement:", err);
     }
-    setModalVisible(false);
   };
 
   return (
@@ -72,7 +161,39 @@ export default function HareketlerScreen() {
         showMenuButton={false}
       />
 
-      {movements.length === 0 ? (
+      {loading && (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#21BBD5" />
+          <Text className="text-gray-400 mt-4">Hareketler yükleniyor...</Text>
+        </View>
+      )}
+
+      {!loading && error && (
+        <ScrollView
+          className="flex-1 px-6"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="bg-red-900 rounded-2xl p-5 mt-6">
+            <Text className="text-red-200 text-center mb-3">{error}</Text>
+            <TouchableOpacity
+              className="bg-red-700 px-4 py-2 rounded-lg"
+              onPress={loadMovements}
+            >
+              <Text className="text-white text-center font-medium">
+                Yeniden Yükle
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <View className="flex-1 items-center justify-center mt-20">
+            <Ionicons name="barbell-outline" size={64} color="#6B7280" />
+            <Text className="text-gray-400 text-lg mt-4 text-center">
+              Henüz hareket eklenmemiş
+            </Text>
+          </View>
+        </ScrollView>
+      )}
+
+      {!loading && movements.length === 0 && !error && (
         <ScrollView
           className="flex-1 px-6"
           showsVerticalScrollIndicator={false}
@@ -88,7 +209,9 @@ export default function HareketlerScreen() {
             </Text>
           </View>
         </ScrollView>
-      ) : (
+      )}
+
+      {!loading && movements.length > 0 && (
         <SectionList
           sections={groupedMovements}
           keyExtractor={(item, index) => item.id + index}

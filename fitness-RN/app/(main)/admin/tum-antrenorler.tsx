@@ -15,10 +15,8 @@ import TrainerCard from "@/components/TrainerCard";
 import { Ionicons } from "@expo/vector-icons";
 import {
   trainerService,
-  mapTrainerToFrontend,
-  mapTrainerToBackend,
   type TrainerResponse,
-} from "@/services/trainerService";
+} from "@/services/admin/antrenorService";
 import { type Trainer } from "@/context/TrainerStorageContext";
 
 export default function TumAntrenorlerScreen() {
@@ -36,8 +34,7 @@ export default function TumAntrenorlerScreen() {
       setLoading(true);
       setError(null);
       const response = await trainerService.getAllTrainers();
-      const mappedTrainers = response.map(mapTrainerToFrontend);
-      setTrainers(mappedTrainers);
+      setTrainers(response as any[]);
     } catch (error) {
       console.error("Failed to load trainers:", error);
       setError("Antrenörler yüklenirken hata oluştu");
@@ -69,15 +66,14 @@ export default function TumAntrenorlerScreen() {
     async (trainerData: any) => {
       try {
         setLoading(true);
-        const backendData = mapTrainerToBackend(trainerData);
 
         if (trainerData.id) {
           // Mevcut antrenörü güncelle
-          await trainerService.updateTrainer(trainerData.id, backendData);
+          await trainerService.updateTrainer(trainerData.id, trainerData);
           Alert.alert("Başarılı", "Antrenör bilgileri güncellendi");
         } else {
           // Yeni antrenör ekle
-          await trainerService.addTrainer(backendData);
+          await trainerService.addTrainer(trainerData);
           Alert.alert("Başarılı", "Yeni antrenör eklendi");
         }
 

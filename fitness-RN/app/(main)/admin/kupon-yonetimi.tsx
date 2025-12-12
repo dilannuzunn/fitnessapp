@@ -1,14 +1,24 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
+import { couponService } from "@/services/admin/kuponService";
 
 interface MemberNearThreshold {
-  id: number;
-  name: string;
-  entryCount: number;
+  UyeId?: number;
+  AdSoyad?: string;
+  GelmeGunSayisi?: number;
+  id?: number;
+  name?: string;
+  entryCount?: number;
 }
 
 interface CouponWinner {
@@ -18,48 +28,56 @@ interface CouponWinner {
 }
 
 export default function KuponYonetimiScreen() {
-  const [membersNearThreshold] = useState<MemberNearThreshold[]>([
-    {
-      id: 1,
-      name: "Mehmet Kaya",
-      entryCount: 98,
-    },
-    {
-      id: 2,
-      name: "Dilara Kahraman",
-      entryCount: 96,
-    },
-    {
-      id: 3,
-      name: "Can Yıldız",
-      entryCount: 94,
-    },
-  ]);
+  const [membersNearThreshold, setMembersNearThreshold] = useState<
+    MemberNearThreshold[]
+  >([]);
+  const [couponWinners] = useState<CouponWinner[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const [couponWinners] = useState<CouponWinner[]>([
-    {
-      id: 1,
-      name: "Mert Aksoy",
-      couponCode: "DID100-8Y2K",
-    },
-    {
-      id: 2,
-      name: "Gizem Şen",
-      couponCode: "DID100-5P9B",
-    },
-  ]);
+  useEffect(() => {
+    loadMembersNearThreshold();
+  }, []);
+
+  const loadMembersNearThreshold = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await couponService.getMembersNearThreshold();
+      setMembersNearThreshold(data);
+    } catch (err) {
+      console.error("Error loading members near threshold:", err);
+      setError("Üyeler yüklenirken hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleDefineCoupon = (member: MemberNearThreshold) => {
+    const memberId = member.id ?? member.UyeId;
+    const memberName = member.name ?? member.AdSoyad;
+
     Alert.alert(
       "Kupon Tanımla",
-      `${member.name} için kupon tanımlamak istediğinizden emin misiniz?`,
+      `${memberName} için kupon tanımlamak istediğinizden emin misiniz?`,
       [
         { text: "İptal", style: "cancel" },
         {
           text: "Tanımla",
-          onPress: () => {
-            console.log("Coupon defined for:", member.name);
-            // Burada kupon tanımlama işlemi yapılacak
+          onPress: async () => {
+            try {
+              if (!memberId) {
+                Alert.alert("Hata", "Üye ID bulunamadı");
+                return;
+              }
+              const result = await couponService.assignCoupon(memberId);
+              Alert.alert("Başarılı", result.message);
+              // Listeyi yenile
+              loadMembersNearThreshold();
+            } catch (err) {
+              Alert.alert("Hata", "Kupon tanımlanırken hata oluştu");
+              console.error("Error assigning coupon:", err);
+            }
           },
         },
       ]
@@ -87,91 +105,123 @@ export default function KuponYonetimiScreen() {
         className="flex-1 mx-6 mt-6"
         showsVerticalScrollIndicator={false}
       >
-        {/* 100 Girişe Eşiğine Yaklaşanlar */}
-        <View className="bg-[#3A4857] rounded-2xl p-5 mb-6">
-          <View className="flex-row items-center mb-4">
-            <Ionicons name="trophy" size={24} color="#F59E0B" />
-            <Text className="text-white font-bold text-lg ml-3">
-              100 Giriş Eşiğine Yaklaşanlar
-            </Text>
+        {loading && (
+          <View className="flex-1 items-center justify-center mt-20">
+            <ActivityIndicator size="large" color="#21BBD5" />
+            <Text className="text-gray-400 mt-4">Yükleniyor...</Text>
           </View>
+        )}
 
-          {membersNearThreshold.map((member) => (
-            <View
-              key={member.id}
-              className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
+        {!loading && error && (
+          <View className="bg-red-900 rounded-2xl p-5 mb-6">
+            <Text className="text-red-200 text-center">{error}</Text>
+            <TouchableOpacity
+              className="bg-red-700 px-4 py-2 rounded-lg mt-3"
+              onPress={loadMembersNearThreshold}
             >
-              <View className="flex-1">
-                <Text className="text-white font-medium text-base">
-                  {member.name}
-                </Text>
-                <Text className="text-gray-400 text-sm mt-1">
-                  {member.entryCount} giriş
+              <Text className="text-white text-center font-medium">
+                Yeniden Yükle
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {!loading && (
+          <>
+            {/* 100 Girişe Eşiğine Yaklaşanlar */}
+            <View className="bg-[#3A4857] rounded-2xl p-5 mb-6">
+              <View className="flex-row items-center mb-4">
+                <Ionicons name="trophy" size={24} color="#F59E0B" />
+                <Text className="text-white font-bold text-lg ml-3">
+                  100 Giriş Eşiğine Yaklaşanlar
                 </Text>
               </View>
 
-              <TouchableOpacity
-                className="bg-[#21BBD5] px-4 py-2 rounded-full"
-                onPress={() => handleDefineCoupon(member)}
-              >
-                <Text className="text-white font-medium text-sm">
-                  Kupon Tanımla
-                </Text>
-              </TouchableOpacity>
+              {membersNearThreshold.map((member) => {
+                const id = member.id ?? member.UyeId;
+                const name = member.name ?? member.AdSoyad;
+                const count = member.entryCount ?? member.GelmeGunSayisi;
+                return (
+                  <View
+                    key={id}
+                    className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
+                  >
+                    <View className="flex-1">
+                      <Text className="text-white font-medium text-base">
+                        {name}
+                      </Text>
+                      <Text className="text-gray-400 text-sm mt-1">
+                        {count} giriş
+                      </Text>
+                    </View>
+
+                    <TouchableOpacity
+                      className="bg-[#21BBD5] px-4 py-2 rounded-full"
+                      onPress={() => handleDefineCoupon(member)}
+                    >
+                      <Text className="text-white font-medium text-sm">
+                        Kupon Tanımla
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+
+              {membersNearThreshold.length === 0 && (
+                <View className="items-center py-8">
+                  <Ionicons name="trophy-outline" size={48} color="#6B7280" />
+                  <Text className="text-gray-400 text-center mt-3">
+                    Eşiğe yaklaşan üye bulunmuyor
+                  </Text>
+                </View>
+              )}
             </View>
-          ))}
 
-          {membersNearThreshold.length === 0 && (
-            <View className="items-center py-8">
-              <Ionicons name="trophy-outline" size={48} color="#6B7280" />
-              <Text className="text-gray-400 text-center mt-3">
-                Eşiğe yaklaşan üye bulunmuyor
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Kupon Kazananlar */}
-        <View className="bg-[#3A4857] rounded-2xl p-5 mb-6">
-          <View className="flex-row items-center mb-4">
-            <Ionicons name="gift" size={24} color="#A855F7" />
-            <Text className="text-white font-bold text-lg ml-3">
-              Kupon Kazananlar
-            </Text>
-          </View>
-
-          {couponWinners.map((winner) => (
-            <View
-              key={winner.id}
-              className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
-            >
-              <View className="flex-1">
-                <Text className="text-white font-medium text-base">
-                  {winner.name}
-                </Text>
-                <Text className="text-gray-400 text-sm mt-1">
-                  {winner.couponCode}
+            {/* Kupon Kazananlar */}
+            <View className="bg-[#3A4857] rounded-2xl p-5 mb-6">
+              <View className="flex-row items-center mb-4">
+                <Ionicons name="gift" size={24} color="#A855F7" />
+                <Text className="text-white font-bold text-lg ml-3">
+                  Kupon Kazananlar
                 </Text>
               </View>
 
-              <TouchableOpacity
-                className="bg-gray-600 px-4 py-2 rounded-full"
-                onPress={() => handleCopyCoupon(winner)}
-              >
-                <Text className="text-white font-medium text-sm">Kopyala</Text>
-              </TouchableOpacity>
-            </View>
-          ))}
+              {couponWinners.map((winner) => (
+                <View
+                  key={winner.id}
+                  className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
+                >
+                  <View className="flex-1">
+                    <Text className="text-white font-medium text-base">
+                      {winner.name}
+                    </Text>
+                    <Text className="text-gray-400 text-sm mt-1">
+                      {winner.couponCode}
+                    </Text>
+                  </View>
 
-          {couponWinners.length === 0 && (
-            <View className="items-center py-8">
-              <Ionicons name="gift-outline" size={48} color="#6B7280" />
-              <Text className="text-gray-400 text-center mt-3">
-                Kupon kazanan üye bulunmuyor
-              </Text>
+                  <TouchableOpacity
+                    className="bg-gray-600 px-4 py-2 rounded-full"
+                    onPress={() => handleCopyCoupon(winner)}
+                  >
+                    <Text className="text-white font-medium text-sm">
+                      Kopyala
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+
+              {couponWinners.length === 0 && (
+                <View className="items-center py-8">
+                  <Ionicons name="gift-outline" size={48} color="#6B7280" />
+                  <Text className="text-gray-400 text-center mt-3">
+                    Kupon kazanan üye bulunmuyor
+                  </Text>
+                </View>
+              )}
             </View>
-          )}
-        </View>
+          </>
+        )}
       </ScrollView>
       <RoleBasedBottomNav role="admin" activeTab="home" />
     </View>

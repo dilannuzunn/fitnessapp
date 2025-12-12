@@ -4,7 +4,7 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import GroupClassCard from "@/components/GroupClassCard";
 import GroupClassModal from "@/components/GroupClassModal";
-import groupLessonService, { GroupLesson } from "@/services/groupLessonService";
+import groupLessonService, { GroupLesson } from "@/services/admin/dersService";
 import { Ionicons } from "@expo/vector-icons";
 
 interface GroupClass {

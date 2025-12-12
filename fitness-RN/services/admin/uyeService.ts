@@ -1,4 +1,4 @@
-// services/memberService.ts
+// services/admin/memberService.ts
 const API_BASE_URL = "http://localhost:5196/api";
 
 export interface MemberResponse {
@@ -27,7 +27,7 @@ export const memberService = {
   // Tüm paketleri getir
   async getAllPackages(): Promise<any[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Paket`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Paket`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -52,7 +52,7 @@ export const memberService = {
       console.log("Trying to get active members from /liste endpoint...");
 
       try {
-        const activeResponse = await fetch(`${API_BASE_URL}/Uye/liste`, {
+        const activeResponse = await fetch(`${API_BASE_URL}/admin/Uye/liste`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -94,7 +94,7 @@ export const memberService = {
 
       // Geçici: Tüm üyeleri göster (abonelik filtresi olmadan)
       const response = await fetch(
-        `${API_BASE_URL}/Uye/kullanici-listesi-Ders`,
+        `${API_BASE_URL}/admin/Uye/kullanici-listesi-Ders`,
         {
           method: "GET",
           headers: {
@@ -183,13 +183,16 @@ export const memberService = {
 
       // Backend'te abonelik endpoint'ini çağır
       try {
-        const response = await fetch(`${API_BASE_URL}/Uye/abonelik-ekle`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(subscriptionData),
-        });
+        const response = await fetch(
+          `${API_BASE_URL}/admin/Uye/abonelik-ekle`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(subscriptionData),
+          }
+        );
 
         console.log("Subscription response status:", response.status);
         console.log("Subscription response ok:", response.ok);
@@ -212,7 +215,7 @@ export const memberService = {
   // Tek üye detayı getir
   async getMemberById(id: number): Promise<MemberDetailResponse> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Uye/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Uye/${id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -236,10 +239,10 @@ export const memberService = {
     try {
       console.log("=== ADD MEMBER DEBUG ===");
       console.log("Adding member to backend:", member);
-      console.log("Request URL:", `${API_BASE_URL}/Uye/ekle`);
+      console.log("Request URL:", `${API_BASE_URL}/admin/Uye/ekle`);
       console.log("Request body:", JSON.stringify(member, null, 2));
 
-      const response = await fetch(`${API_BASE_URL}/Uye/ekle`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Uye/ekle`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -346,7 +349,7 @@ export const memberService = {
             // Üye listesini çek ve yeni eklenen üyeyi bul
             console.log("Getting member list to find new member...");
             const allMembersResponse = await fetch(
-              `${API_BASE_URL}/Uye/kullanici-listesi-Ders`
+              `${API_BASE_URL}/admin/Uye/kullanici-listesi-Ders`
             );
             console.log(
               "Member list response status:",
@@ -405,7 +408,7 @@ export const memberService = {
     member: Omit<MemberDetailResponse, "id">
   ): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Uye/duzenle/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Uye/duzenle/${id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -425,7 +428,7 @@ export const memberService = {
   // Üye sil
   async deleteMember(id: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/Uye/sil/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/Uye/sil/${id}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",

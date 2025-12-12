@@ -1,35 +1,46 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { qrService } from "@/services/shared/qrService";
 
 interface QREntryLog {
-  id: number;
-  name: string;
-  lastEntry: Date;
+  KullaniciId: number;
+  KullaniciAdi: string;
+  GirisZamani: string;
 }
 
 export default function QRAdminScreen() {
-  const [qrEntryLogs] = useState<QREntryLog[]>([
-    {
-      id: 1,
-      name: "Dilara Kahraman",
-      lastEntry: new Date("2023-09-01T10:00:00Z"),
-    },
-    {
-      id: 2,
-      name: "Mehmet Kaya",
-      lastEntry: new Date("2023-09-02T11:30:00Z"),
-    },
-    {
-      id: 3,
-      name: "Ayşe Demir",
-      lastEntry: new Date("2023-09-03T12:45:00Z"),
-    },
-  ]);
+  const [qrEntryLogs, setQrEntryLogs] = useState<QREntryLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadEntries();
+  }, []);
+
+  const loadEntries = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await qrService.getLastEntries();
+      setQrEntryLogs(data);
+    } catch (err) {
+      console.error("Error loading QR entries:", err);
+      setError("Giriş kayıtları yüklenirken hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleQRScan = () => {
     router.push("/(main)/shared/qr");
@@ -66,30 +77,65 @@ export default function QRAdminScreen() {
           <View className="flex-row items-center mb-4">
             <Text className="text-white font-bold text-lg">Son Girişler</Text>
           </View>
-          {qrEntryLogs.map((entry) => (
-            <View
-              key={entry.id}
-              className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
-            >
-              <View className="flex-row items-center">
-                <Ionicons
-                  name="person-circle-outline"
-                  size={24}
-                  color="#21BBD5"
-                />
-                <Text className="text-white font-medium ml-3">
-                  {entry.name}
+
+          {loading && (
+            <View className="items-center py-8">
+              <ActivityIndicator size="large" color="#21BBD5" />
+              <Text className="text-gray-400 mt-4">Yükleniyor...</Text>
+            </View>
+          )}
+
+          {!loading && error && (
+            <View className="bg-red-900 rounded-lg p-3 mb-4">
+              <Text className="text-red-200 text-center text-sm">{error}</Text>
+              <TouchableOpacity
+                className="bg-red-700 px-3 py-2 rounded-lg mt-2"
+                onPress={loadEntries}
+              >
+                <Text className="text-white text-center text-sm font-medium">
+                  Yeniden Yükle
                 </Text>
-              </View>
-              <Text className="text-gray-400 text-sm">
-                {entry.lastEntry.toLocaleDateString("tr-TR")}{" "}
-                {entry.lastEntry.toLocaleTimeString("tr-TR", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {!loading &&
+            qrEntryLogs.map((entry) => {
+              const entryDate = new Date(entry.GirisZamani);
+              return (
+                <View
+                  key={entry.KullaniciId}
+                  className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
+                >
+                  <View className="flex-row items-center">
+                    <Ionicons
+                      name="person-circle-outline"
+                      size={24}
+                      color="#21BBD5"
+                    />
+                    <Text className="text-white font-medium ml-3">
+                      {entry.KullaniciAdi}
+                    </Text>
+                  </View>
+                  <Text className="text-gray-400 text-sm">
+                    {entryDate.toLocaleDateString("tr-TR")}{" "}
+                    {entryDate.toLocaleTimeString("tr-TR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </Text>
+                </View>
+              );
+            })}
+
+          {qrEntryLogs.length === 0 && (
+            <View className="items-center py-8">
+              <Ionicons name="list-outline" size={48} color="#6B7280" />
+              <Text className="text-gray-400 text-center mt-3">
+                Henüz giriş kaydı bulunmuyor
               </Text>
             </View>
-          ))}
+          )}
         </View>
       </ScrollView>
 

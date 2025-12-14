@@ -74,7 +74,7 @@ namespace FitnessApp.Controllers
                     Telefon = k.telefon,
                     Rol = rol_tipi.uye,
                     DogumTarihi = k.dogum_tarihi,
-                    Cinsiyet = k.cinsiyet,
+                    Cinsiyet = k.cinsiyet.ToString(),
                     AcilDurumTel = k.AcilDurumTel,
                     Notlar = k.Notlar,
                 })
@@ -137,7 +137,7 @@ namespace FitnessApp.Controllers
 
         [AdminAuthorize]
         [HttpPut("duzenle/{id}")]
-        public async Task<IActionResult> UpdateUye(int id, [FromBody] UyeDetayDto guncelUye)
+        public async Task<IActionResult> UpdateUye(int id, [FromBody] UyeUpdateDto guncelUye)
         {
             var uye = await _context.kullanici
                 .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.uye);

@@ -111,6 +111,20 @@ public class HareketController : ControllerBase
         return Ok(new { message = "Hareket güncellendi." });
     }
     [AdminAuthorize]
+[HttpGet("kategoriler")]
+public async Task<IActionResult> GetHareketKategoriler()
+{
+    var kategoriler = await _context.Hareketler
+        .Where(h => h.kategori != null && h.kategori != "")
+        .Select(h => h.kategori!)
+        .Distinct()
+        .OrderBy(k => k)
+        .ToListAsync();
+
+    return Ok(kategoriler);
+}
+
+    [AdminAuthorize]
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteHareket(int id)
     {

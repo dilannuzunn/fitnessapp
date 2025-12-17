@@ -11,7 +11,7 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useUserProfile } from "@/context/UserProfileContext";
+import { useUserProfileStore } from "@/store/userProfileStore";
 
 interface Message {
   id: string;
@@ -29,7 +29,7 @@ interface UserGoal {
 }
 
 export default function ChatbotScreen() {
-  const { profile } = useUserProfile();
+  const { profile } = useUserProfileStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [userInput, setUserInput] = useState("");
   const [currentStep, setCurrentStep] = useState(0);

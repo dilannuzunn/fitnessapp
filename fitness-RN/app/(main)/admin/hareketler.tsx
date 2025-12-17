@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
   ScrollView,
@@ -12,60 +12,49 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import EditMovementModal from "@/components/EditMovementModal";
 import { Ionicons } from "@expo/vector-icons";
-import { useMovements, Movement } from "@/context/MovementsContext";
-import { movementService } from "@/services/shared/hareketService";
+import { useMovementStore } from "@/store/movementStore";
+import {
+  mapMovementToFrontend,
+  mapMovementToBackend,
+  type Movement,
+} from "@/services/shared/hareketService";
 
 export default function HareketlerScreen() {
+  // Zustand store
   const {
-    movements: contextMovements,
-    categories: contextCategories,
-    addMovement,
-    removeMovement,
-    updateMovement,
-  } = useMovements();
+    movements: rawMovements,
+    loading,
+    error,
+    loadMovements,
+    addMovement: addMovementStore,
+    updateMovement: updateMovementStore,
+    deleteMovement,
+  } = useMovementStore();
 
-  const [movements, setMovements] = useState<Movement[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedMovement, setSelectedMovement] = useState<
     Movement | undefined
   >();
   const [isNewMovement, setIsNewMovement] = useState(true);
 
+  // Backend formatını UI formatına çevir - useMemo ile cache'le
+  const movements: Movement[] = useMemo(
+    () => rawMovements.map(mapMovementToFrontend),
+    [rawMovements]
+  );
+
   useEffect(() => {
     loadMovements();
   }, []);
 
-  const loadMovements = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await movementService.getAllMovements();
-
-      // Backend'den gelen veriyi UI formatına dönüştür
-      const formattedMovements: Movement[] = data.map((item: any) => ({
-        id: item.HareketId?.toString() || Math.random().toString(),
-        name: item.HareketAdi || "",
-        categories: item.Kategori ? [item.Kategori] : [],
-        description: item.HareketMedia || undefined,
-      }));
-
-      setMovements(formattedMovements);
-
-      // Kategorileri ayıkla
-      const uniqueCategories = Array.from(
-        new Set(formattedMovements.flatMap((m) => m.categories))
-      ).sort();
-      setCategories(uniqueCategories);
-    } catch (err) {
-      console.error("Error loading movements:", err);
-      setError("Hareketler yüklenirken hata oluştu");
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    // Kategorileri movements'tan ayıkla
+    const uniqueCategories = Array.from(
+      new Set(movements.flatMap((m) => m.categories))
+    ).sort();
+    setCategories(uniqueCategories);
+  }, [movements]);
 
   // Kategoriye göre hareketleri grupla
   const groupedMovements = categories.map((category) => ({
@@ -95,12 +84,7 @@ export default function HareketlerScreen() {
           text: "Sil",
           onPress: async () => {
             try {
-              // Backend'e sil isteği gönder
-              await movementService.deleteMovement(parseInt(id));
-
-              // Local state'i güncelle
-              removeMovement(id);
-              setMovements((prev) => prev.filter((m) => m.id !== id));
+              await deleteMovement(parseInt(id));
               Alert.alert("Başarılı", "Hareket silindi");
             } catch (err) {
               Alert.alert("Hata", "Hareket silinirken hata oluştu");
@@ -115,33 +99,15 @@ export default function HareketlerScreen() {
 
   const handleSaveMovement = async (movement: Movement) => {
     try {
-      const movementData = {
-        HareketAdi: movement.name,
-        Kategori: movement.categories[0] || "Genel",
-        ZorlukSeviyesi: "Orta",
-        HareketMedia: movement.description,
-      };
+      const movementData = mapMovementToBackend(movement);
 
       if (selectedMovement && selectedMovement.id) {
         // Güncelle
-        await movementService.updateMovement(
-          parseInt(selectedMovement.id),
-          movementData
-        );
-        updateMovement(selectedMovement.id, movement);
-        setMovements((prev) =>
-          prev.map((m) => (m.id === selectedMovement.id ? movement : m))
-        );
+        await updateMovementStore(parseInt(selectedMovement.id), movementData);
         Alert.alert("Başarılı", "Hareket güncellendi");
       } else {
         // Yeni ekle
-        const response = await movementService.createMovement(movementData);
-        const newMovement: Movement = {
-          ...movement,
-          id: Date.now().toString(),
-        };
-        addMovement(newMovement);
-        setMovements((prev) => [...prev, newMovement]);
+        await addMovementStore(movementData);
         Alert.alert("Başarılı", "Hareket eklendi");
       }
 

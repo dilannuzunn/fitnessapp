@@ -12,14 +12,20 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useMovements, Movement } from "@/context/MovementsContext";
-import { useUserPrograms } from "@/context/UserProgramsContext";
-import { usePrograms } from "@/contexts/ProgramContext";
+import { useMovementStore } from "@/store/movementStore";
+import { type MovementResponse as Movement } from "@/services/shared/hareketService";
+import { useUserProgramsStore } from "@/store/userProgramsStore";
+import { useProgramStore } from "@/store/programStore";
 
 export default function AntrenmanHareketleriScreen() {
-  const { movements, categories } = useMovements();
-  const { addProgram } = useUserPrograms();
-  const { templatePrograms } = usePrograms();
+  const { movements, loadMovements } = useMovementStore();
+  const { addProgram } = useUserProgramsStore();
+  const { templatePrograms } = useProgramStore();
+
+  // Extract unique categories from movements
+  const categories = Array.from(
+    new Set(movements.map((m) => m.Kategori))
+  ).filter(Boolean);
 
   const [showMovementSelection, setShowMovementSelection] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -31,7 +37,7 @@ export default function AntrenmanHareketleriScreen() {
   // Kategoriye göre hareketleri grupla
   const groupedMovements = categories.map((category) => ({
     title: category,
-    data: movements.filter((m) => m.categories.includes(category)),
+    data: movements.filter((m) => m.Kategori === category),
   }));
 
   const handleCreateCustomProgram = () => {
@@ -73,9 +79,9 @@ export default function AntrenmanHareketleriScreen() {
   };
 
   const handleMovementToggle = (movement: Movement) => {
-    if (selectedMovements.some((m) => m.id === movement.id)) {
+    if (selectedMovements.some((m) => m.HareketId === movement.HareketId)) {
       setSelectedMovements(
-        selectedMovements.filter((m) => m.id !== movement.id)
+        selectedMovements.filter((m) => m.HareketId !== movement.HareketId)
       );
     } else {
       setSelectedMovements([...selectedMovements, movement]);
@@ -103,10 +109,10 @@ export default function AntrenmanHareketleriScreen() {
         programDescription.trim() ||
         `${selectedMovements.length} hareket içeren özel program`,
       exercises: selectedMovements.map((movement) => ({
-        name: movement.name,
+        name: movement.HareketAdi,
         sets: 3,
         reps: "12",
-        description: movement.description || "",
+        description: movement.ZorlukSeviyesi || "",
       })),
     };
 
@@ -319,12 +325,12 @@ export default function AntrenmanHareketleriScreen() {
           ) : (
             <SectionList
               sections={groupedMovements}
-              keyExtractor={(item, index) => item.id + index}
+              keyExtractor={(item, index) => item.HareketId + "-" + index}
               showsVerticalScrollIndicator={false}
               className="flex-1 px-4"
               renderItem={({ item: movement }) => {
                 const isSelected = selectedMovements.some(
-                  (m) => m.id === movement.id
+                  (m) => m.HareketId === movement.HareketId
                 );
                 return (
                   <TouchableOpacity
@@ -340,26 +346,21 @@ export default function AntrenmanHareketleriScreen() {
                       <View className="flex-1">
                         <View className="flex-row items-center flex-wrap mb-1">
                           <Text className="text-white font-semibold text-base mr-2">
-                            {movement.name}
+                            {movement.HareketAdi}
                           </Text>
-                          {/* Kategoriler yanında */}
+                          {/* Kategori */}
                           <View className="flex-row flex-wrap gap-1">
-                            {movement.categories.map((cat) => (
-                              <View
-                                key={cat}
-                                className="bg-[#21BBD5]/20 px-2 py-1 rounded"
-                              >
-                                <Text className="text-[#21BBD5] text-xs font-semibold">
-                                  {cat}
-                                </Text>
-                              </View>
-                            ))}
+                            <View className="bg-[#21BBD5]/20 px-2 py-1 rounded">
+                              <Text className="text-[#21BBD5] text-xs font-semibold">
+                                {movement.Kategori}
+                              </Text>
+                            </View>
                           </View>
                         </View>
 
-                        {movement.description && (
+                        {movement.ZorlukSeviyesi && (
                           <Text className="text-gray-400 text-sm mt-1">
-                            {movement.description}
+                            {movement.ZorlukSeviyesi}
                           </Text>
                         )}
                       </View>

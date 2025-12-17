@@ -11,19 +11,9 @@ import PhoneNumberInput from "@/components/PhoneNumberInput";
 import SimpleDropdown from "@/components/SimpleDropdown";
 import LessonSlotsInput from "@/components/LessonSlotsInput";
 import { Ionicons } from "@expo/vector-icons";
-import { useTrainerStorage } from "@/context/TrainerStorageContext";
-import { useMemberStorage } from "@/context/MemberStorageContext";
-
-interface PrivateLesson {
-  id: number;
-  date: string;
-  time: string;
-  room: string;
-  member: string;
-  memberPhone?: string;
-  trainer: string;
-  status: "Planlandı" | "Onaylandı" | "İptal Edildi";
-}
+import { useTrainerStore } from "@/store/trainerStore";
+import { useMemberStore } from "@/store/memberStore";
+import { type PrivateLessonResponse as PrivateLesson } from "@/services/admin/randevuService";
 
 interface LessonSlot {
   date: string;
@@ -43,8 +33,8 @@ export default function PrivateLessonModal({
   onSave,
   editingLesson,
 }: PrivateLessonModalProps) {
-  const { trainers } = useTrainerStorage();
-  const { members } = useMemberStorage();
+  const { trainers } = useTrainerStore();
+  const { members } = useMemberStore();
 
   const [memberName, setMemberName] = useState("");
   const [memberPhone, setMemberPhone] = useState("");
@@ -67,9 +57,9 @@ export default function PrivateLessonModal({
       ]);
       // Get the trainer's actual monthly hours
       const selectedTrainer = trainers.find(
-        (t) => t.name === editingLesson.trainer
+        (t) => `${t.Ad} ${t.Soyad}` === editingLesson.trainer
       );
-      setMonthlyHours(selectedTrainer?.monthlyPrivateLessonHours || 0);
+      setMonthlyHours(0); // Backend'de bu field yok, kaldırıldı
     } else {
       // Create mode: reset all fields to empty
       resetForm();
@@ -135,8 +125,10 @@ export default function PrivateLessonModal({
   };
 
   // Get trainer's private lesson hours
-  const activeTrainer = trainers.find((t) => t.name === trainerName);
-  const trainerMonthlyHours = activeTrainer?.monthlyPrivateLessonHours || 0;
+  const activeTrainer = trainers.find(
+    (t) => `${t.Ad} ${t.Soyad}` === trainerName
+  );
+  const trainerMonthlyHours = 0; // Backend'de bu field yok
 
   return (
     <Modal
@@ -175,9 +167,9 @@ export default function PrivateLessonModal({
 
             <SimpleDropdown
               options={members.map((m) => ({
-                id: m.id,
-                name: m.name,
-                phone: m.phone,
+                id: m.UyeId || 0,
+                name: `${m.Ad} ${m.Soyad}`,
+                phone: m.Telefon,
               }))}
               selectedValue={memberName}
               onSelect={(option) => {
@@ -203,30 +195,22 @@ export default function PrivateLessonModal({
             </Text>
 
             <SimpleDropdown
-              options={trainers
-                .filter((t) => t.offersPrivateLessons === true)
-                .map((t) => ({
-                  id: t.id,
-                  name: t.name,
-                  monthlyPrivateLessonHours: t.monthlyPrivateLessonHours || 0,
-                }))}
+              options={trainers.map((t) => ({
+                id: t.Id,
+                name: `${t.Ad} ${t.Soyad}`,
+                monthlyPrivateLessonHours: 0,
+              }))}
               selectedValue={trainerName}
               onSelect={(option) => {
                 setTrainerName(option.name);
-                setMonthlyHours(option.monthlyPrivateLessonHours || 0);
+                setMonthlyHours(0);
                 // Initialize lesson slots for the selected trainer
                 if (editingLesson) {
                   // For editing, keep existing single slot
                   setLessonSlots([lessonSlots[0] || { date: "", time: "" }]);
                 } else {
-                  // For new lessons, create empty slots
-                  const newSlots: LessonSlot[] = Array.from({
-                    length: option.monthlyPrivateLessonHours || 0,
-                  }).map(() => ({
-                    date: "",
-                    time: "",
-                  }));
-                  setLessonSlots(newSlots);
+                  // For new lessons, create one empty slot
+                  setLessonSlots([{ date: "", time: "" }]);
                 }
               }}
               label="Antrenör"

@@ -3,11 +3,29 @@ import { View, ScrollView, TouchableOpacity, Linking } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { useSalonStorage } from "@/context/SalonStorageContext";
+import { useSalonStore } from "@/store/salonStore";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function SalonBilgileriScreen() {
-  const { salonInfo } = useSalonStorage();
+  const { currentSalon, salons, loadSalons } = useSalonStore();
+
+  React.useEffect(() => {
+    if (salons.length === 0) {
+      loadSalons();
+    }
+  }, []);
+
+  const salonInfo = currentSalon ||
+    salons[0] || {
+      salon_id: 0,
+      ad: "Yükleniyor...",
+      telefon: "",
+      e_posta: "",
+      adres: "",
+      kapasite: 0,
+      aktif_uye_sayisi: 0,
+      Qr_kod: "",
+    };
 
   const handleCall = (phone: string) => {
     Linking.openURL(`tel:${phone.replace(/[^0-9+]/g, "")}`);
@@ -37,7 +55,7 @@ export default function SalonBilgileriScreen() {
         {/* Salon Name */}
         <View className="mb-8">
           <Text className="text-cyan-400 text-lg font-bold text-center">
-            {salonInfo.name}
+            {salonInfo.ad}
           </Text>
         </View>
 
@@ -49,7 +67,7 @@ export default function SalonBilgileriScreen() {
 
           {/* Phone */}
           <TouchableOpacity
-            onPress={() => handleCall(salonInfo.phone)}
+            onPress={() => handleCall(salonInfo.telefon || "")}
             className="bg-[#3A4857] rounded-xl p-4 mb-3 flex-row items-center"
           >
             <Ionicons
@@ -61,7 +79,7 @@ export default function SalonBilgileriScreen() {
             <View className="flex-1">
               <Text className="text-gray-400 text-sm">Telefon</Text>
               <Text className="text-white text-base font-semibold">
-                {salonInfo.phone}
+                {salonInfo.telefon || "Bilgi yok"}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={24} color="#21BBD5" />
@@ -69,7 +87,7 @@ export default function SalonBilgileriScreen() {
 
           {/* Email */}
           <TouchableOpacity
-            onPress={() => handleEmail(salonInfo.email)}
+            onPress={() => handleEmail(salonInfo.e_posta || "")}
             className="bg-[#3A4857] rounded-xl p-4 mb-3 flex-row items-center"
           >
             <Ionicons
@@ -81,7 +99,7 @@ export default function SalonBilgileriScreen() {
             <View className="flex-1">
               <Text className="text-gray-400 text-sm">E-posta</Text>
               <Text className="text-white text-base font-semibold">
-                {salonInfo.email}
+                {salonInfo.e_posta || "Bilgi yok"}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={24} color="#21BBD5" />
@@ -89,7 +107,7 @@ export default function SalonBilgileriScreen() {
 
           {/* Address */}
           <TouchableOpacity
-            onPress={() => handleOpenMap(salonInfo.address)}
+            onPress={() => handleOpenMap(salonInfo.adres || "")}
             className="bg-[#3A4857] rounded-xl p-4 flex-row items-flex-start"
           >
             <Ionicons
@@ -101,7 +119,7 @@ export default function SalonBilgileriScreen() {
             <View className="flex-1">
               <Text className="text-gray-400 text-sm">Adres</Text>
               <Text className="text-white text-base font-semibold leading-5">
-                {salonInfo.address}
+                {salonInfo.adres || "Bilgi yok"}
               </Text>
             </View>
             <Ionicons
@@ -122,14 +140,14 @@ export default function SalonBilgileriScreen() {
           <View className="bg-[#3A4857] rounded-xl p-4 mb-3">
             <Text className="text-gray-400 text-sm mb-2">Hafta İçi</Text>
             <Text className="text-white text-base font-semibold">
-              {salonInfo.workingHours.weekdays}
+              06:00 - 23:00
             </Text>
           </View>
 
           <View className="bg-[#3A4857] rounded-xl p-4">
             <Text className="text-gray-400 text-sm mb-2">Hafta Sonu</Text>
             <Text className="text-white text-base font-semibold">
-              {salonInfo.workingHours.weekend}
+              08:00 - 22:00
             </Text>
           </View>
         </View>
@@ -137,21 +155,13 @@ export default function SalonBilgileriScreen() {
         {/* Amenities */}
         <View className="mb-6">
           <Text className="text-white text-lg font-bold mb-4">
-            Salon Olanaklarımız
+            Salon Bilgileri
           </Text>
 
           <View className="bg-[#3A4857] rounded-2xl p-6">
-            {salonInfo.amenities.map((amenity, index) => (
-              <View key={index} className="flex-row items-center mb-4">
-                <Ionicons
-                  name="star"
-                  size={20}
-                  color="#21BBD5"
-                  style={{ marginRight: 12 }}
-                />
-                <Text className="text-white text-base flex-1">{amenity}</Text>
-              </View>
-            ))}
+            <Text className="text-gray-300 text-sm">
+              Salon hakkında detaylı bilgi için lütfen bizimle iletişime geçin.
+            </Text>
           </View>
         </View>
       </ScrollView>

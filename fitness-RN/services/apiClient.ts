@@ -1,0 +1,143 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const API_BASE_URL = "http://localhost:5196/api";
+
+interface RequestOptions {
+  headers?: Record<string, string>;
+  requireAuth?: boolean;
+}
+
+class ApiClient {
+  private baseUrl: string;
+
+  constructor(baseUrl: string) {
+    this.baseUrl = baseUrl;
+  }
+
+  private async getHeaders(
+    options?: RequestOptions
+  ): Promise<Record<string, string>> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    };
+
+    // Auth token ekle (varsayılan olarak true)
+    if (options?.requireAuth !== false) {
+      const token = await AsyncStorage.getItem("authToken");
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    }
+
+    return headers;
+  }
+
+  async get<T>(endpoint: string, options?: RequestOptions): Promise<T> {
+    try {
+      const headers = await this.getHeaders(options);
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        method: "GET",
+        headers,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`GET ${endpoint} error:`, error);
+      throw error;
+    }
+  }
+
+  async post<T>(
+    endpoint: string,
+    data?: any,
+    options?: RequestOptions
+  ): Promise<T> {
+    try {
+      const headers = await this.getHeaders(options);
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        method: "POST",
+        headers,
+        body: data ? JSON.stringify(data) : undefined,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `HTTP error! status: ${response.status}`);
+      }
+
+      // Response boş olabilir
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        return await response.json();
+      }
+      return (await response.text()) as any;
+    } catch (error) {
+      console.error(`POST ${endpoint} error:`, error);
+      throw error;
+    }
+  }
+
+  async put<T>(
+    endpoint: string,
+    data: any,
+    options?: RequestOptions
+  ): Promise<T> {
+    try {
+      const headers = await this.getHeaders(options);
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      // Response boş olabilir
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        return await response.json();
+      }
+      return (await response.text()) as any;
+    } catch (error) {
+      console.error(`PUT ${endpoint} error:`, error);
+      throw error;
+    }
+  }
+
+  async delete<T>(endpoint: string, options?: RequestOptions): Promise<T> {
+    try {
+      const headers = await this.getHeaders(options);
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        method: "DELETE",
+        headers,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      // Response boş olabilir
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        return await response.json();
+      }
+      return (await response.text()) as any;
+    } catch (error) {
+      console.error(`DELETE ${endpoint} error:`, error);
+      throw error;
+    }
+  }
+}
+
+// Singleton instance
+export const apiClient = new ApiClient(API_BASE_URL);
+
+// API base URL'i export et (bazı özel durumlar için)
+export { API_BASE_URL };

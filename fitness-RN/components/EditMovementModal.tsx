@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { Text } from "./Text";
 import { Ionicons } from "@expo/vector-icons";
-import { Movement } from "@/context/MovementsContext";
+import { type Movement } from "@/services/shared/hareketService";
 
 interface EditMovementModalProps {
   visible: boolean;
@@ -40,6 +40,7 @@ export default function EditMovementModal({
 }: EditMovementModalProps) {
   const [name, setName] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [difficulty, setDifficulty] = useState("orta");
   const [description, setDescription] = useState("");
   const [sets, setSets] = useState("");
   const [reps, setReps] = useState("");
@@ -49,12 +50,14 @@ export default function EditMovementModal({
     if (movement) {
       setName(movement.name);
       setSelectedCategories(movement.categories || []);
+      setDifficulty(movement.difficulty || "orta");
       setDescription(movement.description || "");
       setSets(movement.sets?.toString() || "");
       setReps(movement.reps?.toString() || "");
     } else {
       setName("");
       setSelectedCategories([]);
+      setDifficulty("orta");
       setDescription("");
       setSets("");
       setReps("");
@@ -89,10 +92,11 @@ export default function EditMovementModal({
     if (!validateForm()) return;
 
     const newMovement: Movement = {
-      id: movement?.id || Date.now().toString(),
+      id: movement?.id || "",
       name: name.trim(),
       categories: selectedCategories,
-      description: description.trim() || undefined,
+      difficulty: difficulty,
+      description: description.trim(),
       sets: sets ? parseInt(sets) : undefined,
       reps: reps ? parseInt(reps) : undefined,
     };
@@ -183,6 +187,32 @@ export default function EditMovementModal({
                   {errors.category}
                 </Text>
               )}
+            </View>
+
+            {/* Zorluk Seviyesi */}
+            <View className="mb-5">
+              <Text className="text-white text-sm font-semibold mb-2">
+                Zorluk Seviyesi
+              </Text>
+              <View className="flex-row gap-3">
+                {["kolay", "orta", "zor"].map((level) => (
+                  <TouchableOpacity
+                    key={level}
+                    className={`flex-1 py-3 rounded-lg ${
+                      difficulty === level ? "bg-[#21BBD5]" : "bg-[#3A4857]"
+                    }`}
+                    onPress={() => setDifficulty(level)}
+                  >
+                    <Text
+                      className={`text-center font-medium capitalize ${
+                        difficulty === level ? "text-white" : "text-gray-400"
+                      }`}
+                    >
+                      {level.charAt(0).toUpperCase() + level.slice(1)}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
             </View>
 
             {/* Açıklama */}

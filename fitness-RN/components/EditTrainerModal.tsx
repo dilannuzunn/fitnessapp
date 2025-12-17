@@ -14,20 +14,7 @@ import BirthDateInput from "@/components/BirthDateInput";
 import DateInput from "@/components/DateInput";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-
-interface Trainer {
-  id?: number;
-  name: string;
-  phone?: string;
-  email?: string;
-  birthDate?: string;
-  specialties?: string[];
-  experience?: string;
-  certification?: string;
-  hourlyRate?: string;
-  availability?: string[];
-  bio?: string;
-}
+import { type Trainer } from "@/services/admin/antrenorService";
 
 interface EditTrainerModalProps {
   visible: boolean;

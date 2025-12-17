@@ -11,16 +11,10 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { qrService } from "@/services/shared/qrService";
-
-interface QREntryLog {
-  KullaniciId: number;
-  KullaniciAdi: string;
-  GirisZamani: string;
-}
+import { qrService, QREntryResponse } from "@/services/shared/qrService";
 
 export default function QRAdminScreen() {
-  const [qrEntryLogs, setQrEntryLogs] = useState<QREntryLog[]>([]);
+  const [qrEntryLogs, setQrEntryLogs] = useState<QREntryResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -100,11 +94,11 @@ export default function QRAdminScreen() {
           )}
 
           {!loading &&
-            qrEntryLogs.map((entry) => {
+            qrEntryLogs.map((entry, index) => {
               const entryDate = new Date(entry.GirisZamani);
               return (
                 <View
-                  key={entry.KullaniciId}
+                  key={`${entry.KullaniciId}-${entry.GirisZamani}-${index}`}
                   className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
                 >
                   <View className="flex-row items-center">

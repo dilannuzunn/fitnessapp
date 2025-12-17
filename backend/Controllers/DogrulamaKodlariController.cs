@@ -82,7 +82,7 @@ namespace FitnessApp.Controllers
                         soyad = kullanici.soyad,
                         email = kullanici.email,
                         rol = kullanici.rol.ToString(),
-                        token = "temp_token_" + kullanici.kullanici_id
+                        token = kullanici.token
                     }
                 });
             }

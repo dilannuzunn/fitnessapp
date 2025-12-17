@@ -12,12 +12,19 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useUserProfile } from "@/context/UserProfileContext";
-import { useMemberStorage } from "@/context/MemberStorageContext";
+import { useUserProfileStore } from "@/store/userProfileStore";
+import { useMemberStore } from "@/store/memberStore";
 
 export default function UyeProfiliScreen() {
-  const { profile, updateProfile } = useUserProfile();
-  const { updateMember, getMemberByPhone } = useMemberStorage();
+  const { profile, updateProfile } = useUserProfileStore();
+  const { members, updateMember } = useMemberStore();
+
+  const getMemberByPhone = (phone: string) => {
+    const normalizedPhone = phone.replace(/\s/g, "");
+    return members.find(
+      (member) => member.Telefon?.replace(/\s/g, "") === normalizedPhone
+    );
+  };
 
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -75,8 +82,8 @@ export default function UyeProfiliScreen() {
     // Eğer phone ile eşleşen member varsa admin panelindeki veriyi de güncelle
     if (profile.phone) {
       const existingMember = getMemberByPhone(profile.phone);
-      if (existingMember) {
-        updateMember(existingMember.id, {
+      if (existingMember && existingMember.UyeId) {
+        updateMember(existingMember.UyeId, {
           ...profileData,
           weight: editForm.weight,
           height: editForm.height,

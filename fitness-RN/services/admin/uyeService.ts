@@ -1,48 +1,85 @@
 // services/admin/memberService.ts
-const API_BASE_URL = "http://localhost:5196/api";
+import { apiClient } from "@/services/apiClient";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export interface MemberResponse {
+  UyeId?: number;
   Ad: string;
   Soyad: string;
   Telefon: string;
+  Email?: string;
   PaketAdi: string;
   KalanGun: number;
+  ToplamGiris?: number;
+  Cinsiyet?: string;
+  DogumTarihi?: string;
 }
 
 export interface MemberDetailResponse {
-  id: number;
-  ad: string;
-  soyad: string;
-  email: string;
-  telefon: string;
-  rol: string;
-  dogumTarihi?: string;
-  cinsiyet?: string;
-  acilDurumTel?: string;
-  notlar?: string;
-  paketAdi: string; // Backend'te gerekli field
+  Id: number;
+  Ad: string;
+  Soyad: string;
+  Email: string;
+  Telefon: string;
+  Rol: number;
+  DogumTarihi?: string;
+  Cinsiyet?: number;
+  AcilDurumTel?: string;
+  Notlar?: string;
+  PaketAdi?: string;
 }
+
+// Frontend format
+export interface Member {
+  id: number;
+  name: string;
+  phone: string;
+  email?: string;
+  package: string;
+  birthDate?: string;
+  gender?: "Erkek" | "Kadın";
+  emergencyContact?: string;
+  notes?: string;
+}
+
+// Backend'den gelen detayı frontend formatına dönüştür
+export const mapMemberDetailToFrontend = (
+  detail: MemberDetailResponse
+): Member => {
+  return {
+    id: detail.Id,
+    name: `${detail.Ad} ${detail.Soyad}`,
+    phone: detail.Telefon,
+    email: detail.Email,
+    package: detail.PaketAdi || "Paket Yok",
+    birthDate: detail.DogumTarihi,
+    gender: detail.Cinsiyet === 1 ? "Kadın" : "Erkek",
+    emergencyContact: detail.AcilDurumTel,
+    notes: detail.Notlar,
+  };
+};
+
+// Frontend'den gelen veriyi backend formatına dönüştür
+export const mapMemberFrontendToBackend = (member: any): any => {
+  const nameParts = member.name.split(" ");
+  return {
+    Ad: nameParts[0] || "",
+    Soyad: nameParts.slice(1).join(" ") || "",
+    Email: member.email || "",
+    Telefon: member.phone || "",
+    Rol: 0,
+    DogumTarihi: member.birthDate,
+    Cinsiyet: member.gender === "Erkek" ? 0 : 1,
+    AcilDurumTel: member.emergencyContact || "",
+    Notlar: member.notes || "",
+    PaketAdi: member.package || "",
+  };
+};
 
 export const memberService = {
   // Tüm paketleri getir
   async getAllPackages(): Promise<any[]> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Paket`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Get packages error:", error);
-      throw error;
-    }
+    return await apiClient.get<any[]>("/admin/Paket");
   },
 
   // Tüm üyeleri getir
@@ -52,37 +89,22 @@ export const memberService = {
       console.log("Trying to get active members from /liste endpoint...");
 
       try {
-        const activeResponse = await fetch(`${API_BASE_URL}/admin/Uye/liste`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
+        const activeMembers = await apiClient.get<any[]>("/admin/Uye/liste");
+        console.log(
+          "Active members response RAW:",
+          JSON.stringify(activeMembers, null, 2)
+        );
+        console.log("Number of active members:", activeMembers.length);
 
-        console.log("Active members response status:", activeResponse.status);
-        if (activeResponse.ok) {
-          const activeMembers = await activeResponse.json();
-          console.log(
-            "Active members response RAW:",
-            JSON.stringify(activeMembers, null, 2)
-          );
-          console.log("Number of active members:", activeMembers.length);
-
-          if (activeMembers.length > 0) {
-            // Format dönüştür - Backend PascalCase formatından
-            return activeMembers.map((member: any) => ({
-              Ad: member.Ad || "",
-              Soyad: member.Soyad || "",
-              Telefon: member.Telefon || "",
-              PaketAdi: member.PaketAdi || "Paket Yok",
-              KalanGun: member.KalanGun || 0,
-            }));
-          }
-        } else {
-          console.log(
-            "Active members endpoint failed with status:",
-            activeResponse.status
-          );
+        if (activeMembers.length > 0) {
+          // Format dönüştür - Backend PascalCase formatından
+          return activeMembers.map((member: any) => ({
+            Ad: member.Ad || "",
+            Soyad: member.Soyad || "",
+            Telefon: member.Telefon || "",
+            PaketAdi: member.PaketAdi || "Paket Yok",
+            KalanGun: member.KalanGun || 0,
+          }));
         }
       } catch (error) {
         console.log("Active members endpoint error:", error);
@@ -93,21 +115,9 @@ export const memberService = {
       );
 
       // Geçici: Tüm üyeleri göster (abonelik filtresi olmadan)
-      const response = await fetch(
-        `${API_BASE_URL}/admin/Uye/kullanici-listesi-Ders`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
+      const members = await apiClient.get<any[]>(
+        "/admin/Uye/kullanici-listesi-Ders"
       );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const members = await response.json();
 
       // Format dönüştür - kullanici-listesi-Ders formatından normal format'a
       return members.map((member: any) => ({
@@ -181,29 +191,12 @@ export const memberService = {
 
       console.log("Creating subscription:", subscriptionData);
 
-      // Backend'te abonelik endpoint'ini çağır
       try {
-        const response = await fetch(
-          `${API_BASE_URL}/admin/Uye/abonelik-ekle`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(subscriptionData),
-          }
+        const response = await apiClient.post<string>(
+          "/admin/Uye/abonelik-ekle",
+          subscriptionData
         );
-
-        console.log("Subscription response status:", response.status);
-        console.log("Subscription response ok:", response.ok);
-
-        if (response.ok) {
-          const responseText = await response.text();
-          console.log("Subscription created successfully:", responseText);
-        } else {
-          const errorText = await response.text();
-          console.warn("Subscription creation failed:", errorText);
-        }
+        console.log("Subscription created successfully:", response);
       } catch (err) {
         console.warn("Subscription API error:", err);
       }
@@ -212,25 +205,22 @@ export const memberService = {
     }
   },
 
-  // Tek üye detayı getir
-  async getMemberById(id: number): Promise<MemberDetailResponse> {
+  // Tek üye detayı getir - backend'den direkt
+  async getMemberDetailById(id: number): Promise<MemberDetailResponse> {
+    return await apiClient.get<MemberDetailResponse>(`/admin/Uye/${id}`);
+  },
+
+  // Telefon numarasından üye ID'sini bul
+  async getMemberIdByPhone(phone: string): Promise<number | null> {
     try {
-      const response = await fetch(`${API_BASE_URL}/admin/Uye/${id}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
+      const members = await apiClient.get<any[]>(
+        "/admin/Uye/kullanici-listesi-Ders"
+      );
+      const foundMember = members.find((m: any) => m.Telefon === phone);
+      return foundMember?.kullanici_id || null;
     } catch (error) {
-      console.error("Get member error:", error);
-      throw error;
+      console.error("Get member ID by phone error:", error);
+      return null;
     }
   },
 
@@ -239,25 +229,19 @@ export const memberService = {
     try {
       console.log("=== ADD MEMBER DEBUG ===");
       console.log("Adding member to backend:", member);
-      console.log("Request URL:", `${API_BASE_URL}/admin/Uye/ekle`);
-      console.log("Request body:", JSON.stringify(member, null, 2));
 
-      const response = await fetch(`${API_BASE_URL}/admin/Uye/ekle`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(member),
-      });
+      try {
+        await apiClient.post("/admin/Uye/ekle", member);
+        console.log("Member added successfully");
+        console.log("=== ADD MEMBER DEBUG END ===");
 
-      console.log("Add member response status:", response.status);
-      console.log("Add member response ok:", response.ok);
+        // Abonelik oluşturmayı try-catch ile ayrı tut
+        this.createMemberSubscription(member);
 
-      if (!response.ok) {
-        const errorText = await response.text();
+        console.log("=== ADD MEMBER COMPLETE ===");
+      } catch (apiError: any) {
+        const errorText = apiError.message || "";
         console.error("Backend error response:", errorText);
-        console.error("Request email was:", JSON.stringify(member, null, 2));
-        console.error("Raw backend response status:", response.status);
         console.log("=== ADD MEMBER ERROR END ===");
 
         // Email duplicate hatası kontrolü (çeşitli formatlar)
@@ -299,25 +283,8 @@ export const memberService = {
           );
         }
 
-        // Diğer validation hataları
-        try {
-          const errorJson = JSON.parse(errorText);
-          if (errorJson.errors) {
-            console.error("Validation errors:", errorJson.errors);
-          }
-        } catch (parseError) {
-          console.error("Could not parse error response as JSON");
-        }
-
         throw new Error(`Üye eklenirken hata oluştu. Detay: ${errorText}`);
       }
-      console.log("Member added successfully");
-      console.log("=== ADD MEMBER DEBUG END ===");
-
-      // Abonelik oluşturmayı try-catch ile ayrı tut
-      this.createMemberSubscription(member);
-
-      console.log("=== ADD MEMBER COMPLETE ===");
     } catch (error) {
       console.error("Add member error:", error);
       throw error;
@@ -348,43 +315,33 @@ export const memberService = {
           if (packageData) {
             // Üye listesini çek ve yeni eklenen üyeyi bul
             console.log("Getting member list to find new member...");
-            const allMembersResponse = await fetch(
-              `${API_BASE_URL}/admin/Uye/kullanici-listesi-Ders`
+            const members = await apiClient.get<any[]>(
+              "/admin/Uye/kullanici-listesi-Ders"
             );
-            console.log(
-              "Member list response status:",
-              allMembersResponse.status
-            );
+            console.log("All members from API:", members);
 
-            if (allMembersResponse.ok) {
-              const members = await allMembersResponse.json();
-              console.log("All members from API:", members);
+            // Telefon ile üyeyi bul
+            const newMember = members.find((m: any) => {
+              return (
+                m.Telefon === member.Telefon || m.Telefon === member.telefon
+              );
+            });
+            console.log("Found new member:", newMember);
 
-              // Telefon ile üyeyi bul
-              const newMember = members.find((m: any) => {
-                return (
-                  m.Telefon === member.Telefon || m.Telefon === member.telefon
-                );
-              });
-              console.log("Found new member:", newMember);
-
-              if (newMember && newMember.kullanici_id) {
-                // Paket süresini kullanarak abonelik oluştur
-                console.log(
-                  `Creating ${packageData.duration}-day subscription for member ID:`,
-                  newMember.kullanici_id
-                );
-                await this.createSubscription(
-                  newMember.kullanici_id,
-                  packageData.id,
-                  packageData.duration
-                );
-                console.log("Subscription creation attempt completed");
-              } else {
-                console.warn("New member not found in list or missing ID");
-              }
+            if (newMember && newMember.kullanici_id) {
+              // Paket süresini kullanarak abonelik oluştur
+              console.log(
+                `Creating ${packageData.duration}-day subscription for member ID:`,
+                newMember.kullanici_id
+              );
+              await this.createSubscription(
+                newMember.kullanici_id,
+                packageData.id,
+                packageData.duration
+              );
+              console.log("Subscription creation attempt completed");
             } else {
-              console.error("Failed to get member list for subscription");
+              console.warn("New member not found in list or missing ID");
             }
           } else {
             console.warn("Package data not found for:", packageName);
@@ -407,40 +364,11 @@ export const memberService = {
     id: number,
     member: Omit<MemberDetailResponse, "id">
   ): Promise<void> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Uye/duzenle/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(member),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-    } catch (error) {
-      console.error("Update member error:", error);
-      throw error;
-    }
+    await apiClient.put(`/admin/Uye/duzenle/${id}`, member);
   },
 
   // Üye sil
   async deleteMember(id: number): Promise<void> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Uye/sil/${id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-    } catch (error) {
-      console.error("Delete member error:", error);
-      throw error;
-    }
+    await apiClient.delete(`/admin/Uye/sil/${id}`);
   },
 };

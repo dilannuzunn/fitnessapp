@@ -1,9 +1,7 @@
 import React from "react";
 import { View, TouchableOpacity, Image } from "react-native";
 import { Text } from "@/components/Text";
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { type Member } from "@/context/MemberStorageContext";
+import { type MemberResponse as Member } from "@/services/admin/uyeService";
 
 interface MemberCardProps {
   member: Member;
@@ -17,9 +15,9 @@ export default function MemberCard({ member, onEdit }: MemberCardProps) {
       <View className="w-12 h-12 rounded-full mr-4 overflow-hidden">
         <Image
           source={
-            member.gender === "Kadın" || member.gender === "kadın"
+            member.Cinsiyet === "Kadın" || member.Cinsiyet === "kadın"
               ? require("@/assets/images/woman.png")
-              : member.gender === "Erkek" || member.gender === "erkek"
+              : member.Cinsiyet === "Erkek" || member.Cinsiyet === "erkek"
               ? require("@/assets/images/man.png")
               : require("@/assets/images/man.png") // Varsayılan
           }
@@ -31,15 +29,15 @@ export default function MemberCard({ member, onEdit }: MemberCardProps) {
       {/* Member Info */}
       <View className="flex-1">
         <Text className="text-white font-semibold text-base mb-1">
-          {member.name}
+          {member.Ad} {member.Soyad}
         </Text>
-        <Text className="text-gray-400 text-sm mb-1">{member.phone}</Text>
+        <Text className="text-gray-400 text-sm mb-1">{member.Telefon}</Text>
         <View className="flex-row items-center">
           <Text className="text-[#21BBD5] text-sm font-medium">
-            {member.package}
+            {member.PaketAdi}
           </Text>
           <Text className="text-gray-400 text-xs ml-2">
-            {member.remainingDays} gün kaldı
+            {member.KalanGun} gün kaldı
           </Text>
         </View>
       </View>

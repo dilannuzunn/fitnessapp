@@ -13,39 +13,26 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import EditTrainerModal from "@/components/EditTrainerModal";
 import TrainerCard from "@/components/TrainerCard";
 import { Ionicons } from "@expo/vector-icons";
+import { useTrainerStore } from "@/store/trainerStore";
 import {
   trainerService,
-  type TrainerResponse,
+  type Trainer,
+  mapTrainerResponseToFrontend,
+  mapTrainerFrontendToBackend,
 } from "@/services/admin/antrenorService";
-import { type Trainer } from "@/context/TrainerStorageContext";
 
 export default function TumAntrenorlerScreen() {
   const [searchText, setSearchText] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("Tümü");
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingTrainer, setEditingTrainer] = useState<Trainer | null>(null);
-  const [trainers, setTrainers] = useState<Trainer[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  // Backend'den antrenörleri yükle
-  const loadTrainers = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await trainerService.getAllTrainers();
-      setTrainers(response as any[]);
-    } catch (error) {
-      console.error("Failed to load trainers:", error);
-      setError("Antrenörler yüklenirken hata oluştu");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // Zustand store
+  const { trainers, loading, error, loadTrainers } = useTrainerStore();
 
   useEffect(() => {
     loadTrainers();
-  }, [loadTrainers]);
+  }, []);
 
   const handleEditTrainer = useCallback((trainer: Trainer) => {
     setEditingTrainer(trainer);
@@ -65,15 +52,19 @@ export default function TumAntrenorlerScreen() {
   const handleSaveTrainer = useCallback(
     async (trainerData: any) => {
       try {
-        setLoading(true);
+        // Frontend formatından backend formatına dönüştür
+        const backendTrainerData = mapTrainerFrontendToBackend(trainerData);
 
         if (trainerData.id) {
           // Mevcut antrenörü güncelle
-          await trainerService.updateTrainer(trainerData.id, trainerData);
+          await trainerService.updateTrainer(
+            trainerData.id,
+            backendTrainerData
+          );
           Alert.alert("Başarılı", "Antrenör bilgileri güncellendi");
         } else {
           // Yeni antrenör ekle
-          await trainerService.addTrainer(trainerData);
+          await trainerService.addTrainer(backendTrainerData);
           Alert.alert("Başarılı", "Yeni antrenör eklendi");
         }
 
@@ -83,8 +74,6 @@ export default function TumAntrenorlerScreen() {
       } catch (error) {
         console.error("Error saving trainer:", error);
         Alert.alert("Hata", "Antrenör kaydedilirken hata oluştu");
-      } finally {
-        setLoading(false);
       }
     },
     [loadTrainers, handleCloseModal]
@@ -93,7 +82,6 @@ export default function TumAntrenorlerScreen() {
   const handleDeleteTrainer = useCallback(
     async (trainerId: number) => {
       try {
-        setLoading(true);
         await trainerService.deleteTrainer(trainerId);
         Alert.alert("Başarılı", "Antrenör silindi");
 
@@ -103,8 +91,6 @@ export default function TumAntrenorlerScreen() {
       } catch (error) {
         console.error("Error deleting trainer:", error);
         Alert.alert("Hata", "Antrenör silinirken hata oluştu");
-      } finally {
-        setLoading(false);
       }
     },
     [loadTrainers, handleCloseModal]
@@ -113,9 +99,11 @@ export default function TumAntrenorlerScreen() {
   // Filtrelenmiş antrenörler listesi
   const filteredTrainers = trainers.filter((trainer) => {
     // Arama filtresi
+    const trainerName = trainer.name.toLowerCase();
+    const trainerSpecialty = trainer.specialties?.join(" ").toLowerCase() || "";
     const matchesSearch =
-      trainer.name.toLowerCase().includes(searchText.toLowerCase()) ||
-      trainer.specialty.toLowerCase().includes(searchText.toLowerCase());
+      trainerName.includes(searchText.toLowerCase()) ||
+      trainerSpecialty.includes(searchText.toLowerCase());
 
     // Durum filtresi
     let matchesFilter = true;
@@ -220,9 +208,11 @@ export default function TumAntrenorlerScreen() {
             </TouchableOpacity>
           </View>
         ) : filteredTrainers.length > 0 ? (
-          filteredTrainers.map((trainer) => (
+          filteredTrainers.map((trainer, index) => (
             <TrainerCard
-              key={trainer.id}
+              key={
+                trainer.id ? `trainer-${trainer.id}` : `trainer-index-${index}`
+              }
               trainer={trainer}
               onEdit={handleEditTrainer}
             />

@@ -3,25 +3,29 @@ import { View, ScrollView, TouchableOpacity } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { useGroupClassStorage } from "@/context/GroupClassStorageContext";
-import { useMemberGroupClass } from "@/context/MemberGroupClassContext";
-import { usePrivateLessonStorage } from "@/context/PrivateLessonStorageContext";
-import { useUserProfile } from "@/context/UserProfileContext";
+import { useGroupClassStore } from "@/store/groupClassStore";
+import { useMemberGroupClassStore } from "@/store/memberGroupClassStore";
+import { usePrivateLessonStore } from "@/store/privateLessonStore";
+import { useUserProfileStore } from "@/store/userProfileStore";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function RandevularimScreen() {
   const [activeTab, setActiveTab] = useState<"grup" | "ozel">("grup");
-  const { profile } = useUserProfile();
-  const { groupClasses } = useGroupClassStorage();
-  const { getMemberEnrollments } = useMemberGroupClass();
-  const { getMemberLessons } = usePrivateLessonStorage();
+  const { profile } = useUserProfileStore();
+  const { groupClasses } = useGroupClassStore();
+  const { getMemberEnrollments } = useMemberGroupClassStore();
+  const { getMemberLessons } = usePrivateLessonStore();
 
   // Üyenin ID'sini al (gerçek uygulamada login context'inden gelecek)
   const currentMemberId = 1; // Masi Ramezanzade'nin ID'si
 
   // Context'lerden gerçek veriyi al
-  const memberGroupClasses = getMemberEnrollments(currentMemberId);
-  const memberPrivateLessons = getMemberLessons(currentMemberId);
+  const memberGroupClasses = getMemberEnrollments
+    ? getMemberEnrollments(currentMemberId)
+    : [];
+  const memberPrivateLessons = getMemberLessons
+    ? getMemberLessons(currentMemberId)
+    : [];
 
   // Süresi geçmiş dersleri filtrele - Context'lerde otomatik olarak yapılıyor
   // useEffect kaldırıldı çünkü context'ler güncel veriyi sağlıyor

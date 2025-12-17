@@ -43,13 +43,41 @@ export default function EditMemberModal({
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [selectedPackage, setSelectedPackage] = useState("");
+  const [selectedPackageId, setSelectedPackageId] = useState<number | null>(
+    null
+  );
   const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState("");
   const [emergencyContact, setEmergencyContact] = useState("");
   const [notes, setNotes] = useState("");
+  const [packages, setPackages] = useState<Array<{ id: number; name: string }>>(
+    []
+  );
 
-  const packages = ["Aylık Üyelik", "Yıllık Üyelik", "Haftalık Üyelik", "PremPaket"];
   const genders = ["Erkek", "Kadın"];
+
+  // Paketleri backend'ten yükle
+  useEffect(() => {
+    const loadPackages = async () => {
+      try {
+        const { memberService } = await import("@/services/admin/uyeService");
+        const allPackages = await memberService.getAllPackages();
+        const packageList = allPackages.map((pkg: any) => ({
+          id: pkg.paket_id,
+          name: pkg.paket_adi,
+        }));
+        setPackages(packageList);
+      } catch (error) {
+        console.error("Failed to load packages:", error);
+        // Fallback paketler
+        setPackages([
+          { id: 3, name: "Aylık Üyelik" },
+          { id: 4, name: "Yıllık Üyelik" },
+        ]);
+      }
+    };
+    loadPackages();
+  }, []);
 
   useEffect(() => {
     if (member) {
@@ -59,6 +87,9 @@ export default function EditMemberModal({
       setPhone(member.phone);
       setEmail(member.email || "");
       setSelectedPackage(member.package);
+      // Paket ID'sini bulmaya çalış
+      const foundPkg = packages.find((p) => p.name === member.package);
+      setSelectedPackageId(foundPkg?.id || null);
       setBirthDate(member.birthDate || "");
       setGender(member.gender || "");
       setEmergencyContact(member.emergencyContact || "");
@@ -69,13 +100,14 @@ export default function EditMemberModal({
       setLastName("");
       setPhone("");
       setEmail("");
-      setSelectedPackage("Aylık Üyelik");
+      setSelectedPackage("");
+      setSelectedPackageId(null);
       setBirthDate("");
       setGender("");
       setEmergencyContact("");
       setNotes("");
     }
-  }, [member]);
+  }, [member, packages]);
 
   const handleSave = useCallback(() => {
     // Doğum tarihini düzgün formata çevir
@@ -120,7 +152,8 @@ export default function EditMemberModal({
       Cinsiyet: gender === "Erkek" ? 0 : gender === "Kadın" ? 1 : 0, // 0=erkek, 1=kadin enum değerleri
       AcilDurumTel: emergencyContact.trim() || "",
       Notlar: notes.trim() || "",
-      PaketAdi: selectedPackage || "", // PascalCase ve boş string fallback
+      PaketId: selectedPackageId, // Paket ID'si gönder
+      PaketAdi: selectedPackage || "", // Paket adını da ekleyelim (opsiyonel)
       KalanGun: 0, // Default değer
       Token: "00000000-0000-0000-0000-000000000000", // Default GUID
     };
@@ -273,18 +306,25 @@ export default function EditMemberModal({
             <View className="bg-[#3A4857] rounded-xl p-2">
               {packages.map((pkg) => (
                 <TouchableOpacity
-                  key={pkg}
+                  key={pkg.id}
                   className={`p-3 rounded-lg mb-1 ${
-                    selectedPackage === pkg ? "bg-[#21BBD5]" : "bg-transparent"
+                    selectedPackage === pkg.name
+                      ? "bg-[#21BBD5]"
+                      : "bg-transparent"
                   }`}
-                  onPress={() => setSelectedPackage(pkg)}
+                  onPress={() => {
+                    setSelectedPackage(pkg.name);
+                    setSelectedPackageId(pkg.id);
+                  }}
                 >
                   <Text
                     className={`text-center font-medium ${
-                      selectedPackage === pkg ? "text-white" : "text-gray-400"
+                      selectedPackage === pkg.name
+                        ? "text-white"
+                        : "text-gray-400"
                     }`}
                   >
-                    {pkg}
+                    {pkg.name}
                   </Text>
                 </TouchableOpacity>
               ))}

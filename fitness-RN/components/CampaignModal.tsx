@@ -141,7 +141,12 @@ export default function CampaignModal({
             <RNTextInput
               className="bg-[#3A4857] text-white p-4 rounded-xl"
               value={editEntryThreshold}
-              onChangeText={setEditEntryThreshold}
+              onChangeText={(text) => {
+                // Sadece rakam girişine izin ver
+                if (/^\d*$/.test(text)) {
+                  setEditEntryThreshold(text);
+                }
+              }}
               placeholder="Örnek: 100"
               keyboardType="numeric"
               placeholderTextColor="#9CA3AF"
@@ -156,7 +161,12 @@ export default function CampaignModal({
             <RNTextInput
               className="bg-[#3A4857] text-white p-4 rounded-xl"
               value={editBonusMonths}
-              onChangeText={setEditBonusMonths}
+              onChangeText={(text) => {
+                // Sadece rakam girişine izin ver
+                if (/^\d*$/.test(text)) {
+                  setEditBonusMonths(text);
+                }
+              }}
               placeholder="Örnek: 1"
               keyboardType="numeric"
               placeholderTextColor="#9CA3AF"

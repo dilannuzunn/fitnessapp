@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:5196/api";
+import { apiClient } from "@/services/apiClient";
 
 export interface PackageResponse {
   paket_id: number;
@@ -8,7 +8,7 @@ export interface PackageResponse {
   sure_gun: number;
   Salon?: string;
   Ozellikler: string[];
-  salon_id?: number; // Backend'den gelmeyebilir, optional
+  salon_id?: number;
 }
 
 export interface PackageRequest {
@@ -23,77 +23,19 @@ export interface PackageRequest {
 export const packageService = {
   // Tüm paketleri getir
   async getAllPackages(): Promise<PackageResponse[]> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Paket`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error fetching packages:", error);
-      throw error;
-    }
+    return await apiClient.get<PackageResponse[]>("/admin/Paket");
   },
 
   // Belirli salon ID'ye göre paketleri getir
   async getPackagesBySalonId(salonId: number): Promise<PackageResponse[]> {
-    try {
-      // Backend'de /admin/Paket/salon/{salonId} endpoint'i var
-      const url = `${API_BASE_URL}/admin/Paket/salon/${salonId}`;
-      console.log("DEBUG packageService: Making request to:", url);
-
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      console.log("DEBUG packageService: Response status:", response.status);
-      console.log("DEBUG packageService: Response ok:", response.ok);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      console.log("DEBUG packageService: Packages from backend:", data);
-
-      return data;
-    } catch (error) {
-      console.error("ERROR Error fetching packages by salon:", error);
-      throw error;
-    }
+    return await apiClient.get<PackageResponse[]>(
+      `/admin/Paket/salon/${salonId}`
+    );
   },
 
   // Paket detayı getir
   async getPackageById(id: number): Promise<PackageResponse> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Paket/${id}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error fetching package:", error);
-      throw error;
-    }
+    return await apiClient.get<PackageResponse>(`/admin/Paket/${id}`);
   },
 
   // Paket ekle
@@ -104,64 +46,17 @@ export const packageService = {
     sure_gun: number;
     ozellikler: string[];
   }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Paket/paket-ekle`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(packageData),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error adding package:", error);
-      throw error;
-    }
+    return await apiClient.post("/admin/Paket/paket-ekle", packageData);
   },
 
   // Paket güncelle
   async updatePackage(id: number, packageData: PackageRequest): Promise<void> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Paket/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(packageData),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-    } catch (error) {
-      console.error("Error updating package:", error);
-      throw error;
-    }
+    await apiClient.put(`/admin/Paket/${id}`, packageData);
   },
 
   // Paket sil
   async deletePackage(id: number): Promise<void> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Paket/${id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-    } catch (error) {
-      console.error("Error deleting package:", error);
-      throw error;
-    }
+    await apiClient.delete(`/admin/Paket/${id}`);
   },
 };
 

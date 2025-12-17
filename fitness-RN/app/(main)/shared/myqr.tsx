@@ -4,7 +4,7 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useUserProfile } from "@/context/UserProfileContext";
+import { useUserProfileStore } from "@/store/userProfileStore";
 
 interface QREntryLog {
   id: number;
@@ -13,8 +13,8 @@ interface QREntryLog {
 }
 
 export default function MyQRScreen() {
-  const { profile } = useUserProfile();
-  
+  const { profile } = useUserProfileStore();
+
   // Mock data - gerçek uygulamada bu veriler context'ten gelecek
   const [qrEntryLogs] = useState<QREntryLog[]>([
     {
@@ -40,7 +40,7 @@ export default function MyQRScreen() {
 
   const generateMyQR = () => {
     Alert.alert(
-      "QR Kodum", 
+      "QR Kodum",
       `${profile?.name || "Kullanıcı"} için QR kod oluşturuldu`,
       [{ text: "Tamam" }]
     );
@@ -48,12 +48,8 @@ export default function MyQRScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader
-        title="QR Kod"
-        showBackButton={true}
-        showMenuButton={false}
-      />
-      
+      <PageHeader title="QR Kod" showBackButton={true} showMenuButton={false} />
+
       <ScrollView className="flex-1 px-4 pt-6">
         {/* QR Kod Tarama Bölümü */}
         <View className="bg-[#3A4857] rounded-2xl p-5 mb-6">
@@ -61,7 +57,7 @@ export default function MyQRScreen() {
             <Ionicons name="qr-code-outline" size={100} color="#21BBD5" />
           </View>
           <View className="items-center">
-            <TouchableOpacity 
+            <TouchableOpacity
               className="bg-[#21BBD5] rounded-xl py-3 px-8"
               onPress={handleQRScan}
             >
@@ -80,7 +76,7 @@ export default function MyQRScreen() {
               <Ionicons name="refresh" size={20} color="#21BBD5" />
             </TouchableOpacity>
           </View>
-          
+
           <View className="items-center py-4">
             <View className="bg-white p-4 rounded-xl mb-4">
               <Ionicons name="qr-code" size={80} color="#2A2C38" />
@@ -93,7 +89,7 @@ export default function MyQRScreen() {
             </Text>
           </View>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             className="bg-[#21BBD5]/20 border border-[#21BBD5] rounded-xl py-3"
             onPress={generateMyQR}
           >
@@ -114,11 +110,21 @@ export default function MyQRScreen() {
               className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
             >
               <View className="flex-row items-center">
-                <Ionicons name="person-circle-outline" size={24} color="#21BBD5" />
-                <Text className="text-white font-medium ml-3">{entry.name}</Text>
+                <Ionicons
+                  name="person-circle-outline"
+                  size={24}
+                  color="#21BBD5"
+                />
+                <Text className="text-white font-medium ml-3">
+                  {entry.name}
+                </Text>
               </View>
               <Text className="text-gray-400 text-sm">
-                {entry.lastEntry.toLocaleDateString('tr-TR')} {entry.lastEntry.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}
+                {entry.lastEntry.toLocaleDateString("tr-TR")}{" "}
+                {entry.lastEntry.toLocaleTimeString("tr-TR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </Text>
             </View>
           ))}

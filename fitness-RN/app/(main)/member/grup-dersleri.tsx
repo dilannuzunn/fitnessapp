@@ -2,22 +2,23 @@ import React, { useState } from "react";
 import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
-import { useGroupClassStorage } from "@/context/GroupClassStorageContext";
+import { useGroupClassStore } from "@/store/groupClassStore";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function MemberGroupClassesScreen() {
   const { groupClasses, enrollMemberInClass, removeMemberFromClass } =
-    useGroupClassStorage();
+    useGroupClassStore();
   const [enrolledClasses, setEnrolledClasses] = useState<number[]>([]);
 
   const handleEnroll = (classId: number) => {
-    const groupClass = groupClasses.find((c) => c.id === classId);
+    const groupClass = groupClasses.find((c) => c.DersId === classId);
     if (!groupClass) return;
 
-    if (groupClass.currentCapacity >= groupClass.capacity) {
-      Alert.alert("Uyarı", "Bu ders kapasitesi dolmuş.");
-      return;
-    }
+    // Backend'de currentCapacity yok, bu yüzden kontrol kaldırıldı
+    // if (groupClass.currentCapacity >= groupClass.Kapasite) {
+    //   Alert.alert("Uyarı", "Bu ders kapasitesi dolmuş.");
+    //   return;
+    // }
 
     if (enrolledClasses.includes(classId)) {
       // Already enrolled, remove
@@ -34,8 +35,8 @@ export default function MemberGroupClassesScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader 
-        title="Grup Dersleri" 
+      <PageHeader
+        title="Grup Dersleri"
         showBackButton={true}
         showMenuButton={false}
       />
@@ -46,26 +47,25 @@ export default function MemberGroupClassesScreen() {
       >
         {groupClasses.length > 0 ? (
           groupClasses.map((groupClass) => {
-            const isFull = groupClass.currentCapacity >= groupClass.capacity;
-            const isEnrolled = enrolledClasses.includes(groupClass.id);
+            const isEnrolled = enrolledClasses.includes(groupClass.DersId);
+            const firstTimeSlot =
+              groupClass.Gunler && groupClass.Gunler.length > 0
+                ? groupClass.Gunler[0]
+                : null;
 
             return (
               <View
-                key={groupClass.id}
+                key={groupClass.DersId}
                 className="bg-[#3A4857] rounded-2xl p-5 mb-4"
               >
                 {/* Header with Class Name and Status */}
                 <View className="flex-row items-center justify-between mb-4">
                   <Text className="text-white font-bold text-lg flex-1">
-                    {groupClass.name}
+                    {groupClass.DersAdi}
                   </Text>
-                  <View
-                    className={`px-3 py-1 rounded-full ${
-                      isFull ? "bg-red-500" : "bg-green-500"
-                    }`}
-                  >
+                  <View className="bg-green-500 px-3 py-1 rounded-full">
                     <Text className="text-white text-xs font-semibold">
-                      {isFull ? "Dolu" : "Boş"}
+                      Aktif
                     </Text>
                   </View>
                 </View>
@@ -74,7 +74,12 @@ export default function MemberGroupClassesScreen() {
                 <View className="flex-row items-center mb-3">
                   <Ionicons name="time" size={16} color="#21BBD5" />
                   <Text className="text-gray-400 text-sm ml-2">
-                    {groupClass.startTime} - {groupClass.endTime}
+                    {firstTimeSlot
+                      ? `${firstTimeSlot.BaslangicSaati.substring(
+                          0,
+                          5
+                        )} - ${firstTimeSlot.BitisSaati.substring(0, 5)}`
+                      : "Saat bilgisi yok"}
                   </Text>
                 </View>
 
@@ -82,15 +87,16 @@ export default function MemberGroupClassesScreen() {
                 <View className="flex-row items-center mb-3">
                   <Ionicons name="calendar" size={16} color="#21BBD5" />
                   <Text className="text-gray-400 text-sm ml-2">
-                    {groupClass.days.join(", ")}
+                    {groupClass.Gunler
+                      ? groupClass.Gunler.map((g) => g.Gun).join(", ")
+                      : "Gün bilgisi yok"}
                   </Text>
                 </View>
 
                 {/* Capacity */}
                 <View className="mb-3">
                   <Text className="text-gray-400 text-sm">
-                    Katılımcılar: {groupClass.currentCapacity}/
-                    {groupClass.capacity} Kişi
+                    Kapasite: {groupClass.Kapasite} Kişi
                   </Text>
                 </View>
 
@@ -99,32 +105,17 @@ export default function MemberGroupClassesScreen() {
                   <Ionicons name="person" size={16} color="#21BBD5" />
                   <Text className="text-gray-300 text-sm ml-2">Eğitmen:</Text>
                   <Text className="text-white text-sm font-medium ml-1">
-                    {groupClass.instructor}
+                    {groupClass.Antrenor}
                   </Text>
                 </View>
 
                 {/* Enroll Button */}
                 <TouchableOpacity
-                  onPress={() => handleEnroll(groupClass.id)}
-                  disabled={isFull && !isEnrolled}
-                  className={`py-3 rounded-lg ${
-                    isEnrolled
-                      ? "bg-gray-600"
-                      : isFull
-                      ? "bg-gray-700"
-                      : "bg-[#21BBD5]"
-                  }`}
+                  onPress={() => handleEnroll(groupClass.DersId)}
+                  className="bg-[#21BBD5] py-3 rounded-lg"
                 >
-                  <Text
-                    className={`text-center font-semibold ${
-                      isEnrolled || isFull ? "text-gray-400" : "text-white"
-                    }`}
-                  >
-                    {isEnrolled
-                      ? "Dersten Çık"
-                      : isFull
-                      ? "Kapasite Dolu"
-                      : "Derse Katıl"}
+                  <Text className="text-center font-semibold text-white">
+                    {isEnrolled ? "Dersten Çık" : "Derse Katıl"}
                   </Text>
                 </TouchableOpacity>
               </View>

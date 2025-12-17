@@ -15,7 +15,7 @@ import {
   salonService,
   mapSalonToFrontend,
   type SalonResponse,
-} from "@/services/salonService";
+} from "@/services/admin/salonService";
 
 export default function SalonBilgileriScreen() {
   const { role = "admin" } = useLocalSearchParams<{ role?: string }>();
@@ -30,8 +30,14 @@ export default function SalonBilgileriScreen() {
     try {
       setLoading(true);
       setError(null);
-      // İlk salon bilgisini al (ID: 1)
-      const salonData = await salonService.getSalonById(1);
+      // Tüm salonları getir ve ID:1'i bul (sadece bu endpoint var)
+      const allSalons = await salonService.getAllSalons();
+      const salonData = allSalons.find((s) => s.salon_id === 1);
+      if (!salonData) {
+        setError("Salon (ID:1) bulunamadı");
+        setLoading(false);
+        return;
+      }
       const mappedSalon = mapSalonToFrontend(salonData);
       setSalon(mappedSalon);
       console.log("Salon data:", mappedSalon);
@@ -86,7 +92,11 @@ export default function SalonBilgileriScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="Salon Bilgileri" showBackButton={true} />
+      <PageHeader
+        title="Salon Bilgileri"
+        showBackButton={true}
+        showMenuButton={false}
+      />
 
       <ScrollView
         className="flex-1 px-4 pt-4"

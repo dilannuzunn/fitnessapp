@@ -15,6 +15,8 @@ public class FitnessDbContext : DbContext
     public DbSet<AntrenorBilgi> AntrenorBilgiler { get; set; } = null!;
     public DbSet<Randevular> randevular { get; set; } = null!;
     public DbSet<HazirProgram> HazirProgramlar { get; set; }
+    public DbSet<Kupon> Kuponlar { get; set; }
+
     public DbSet<HazirProgramHareket> HazirProgramHareketler { get; set; }
     public DbSet<Salon> Salonlar { get; set; }
     public DbSet<Paket> Paketler { get; set; }

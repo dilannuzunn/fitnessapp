@@ -13,7 +13,7 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import EditMemberModal from "@/components/EditMemberModal";
 import BackendMemberCard from "@/components/BackendMemberCard";
 import { Ionicons } from "@expo/vector-icons";
-import { memberService, type MemberResponse } from "@/services/memberService";
+import { memberService, type MemberResponse } from "@/services/admin/uyeService";
 
 export default function TumUyelerScreen() {
   const [searchText, setSearchText] = useState("");

@@ -168,6 +168,24 @@ public class AntrenorController : ControllerBase
 
         return Ok(new { kullanici.kullanici_id, success = true });
     }
+    // 🔽 Dropdown için sade antrenör listesi
+[AdminAuthorize]
+[HttpGet("liste")]
+public async Task<IActionResult> GetAntrenorDropdown()
+{
+    var list = await _context.kullanici
+        .Where(x => x.rol == rol_tipi.antrenor)
+        .Select(x => new
+        {
+            Id = x.kullanici_id,
+            AdSoyad = x.ad + " " + x.soyad
+        })
+        .OrderBy(x => x.AdSoyad)
+        .ToListAsync();
+
+    return Ok(list);
+}
+
 
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteAntrenor(int id)

@@ -17,8 +17,8 @@ import {
   mapPackageToFrontend,
   mapPackageToBackend,
   type PackageResponse,
-} from "@/services/packageService";
-import { salonService } from "@/services/salonService";
+} from "@/services/admin/paketService";
+import { salonService } from "@/services/admin/salonService";
 
 interface Package {
   id: number;

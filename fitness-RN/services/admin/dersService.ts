@@ -26,7 +26,7 @@ class GroupLessonService {
   async getAllGroupLessons(): Promise<GroupLesson[]> {
     try {
       console.log("Fetching group lessons from backend...");
-      const response = await fetch(`${API_BASE_URL}/Randevular/grupdersler`, {
+      const response = await fetch(`${API_BASE_URL}/admin/GrupDers/grup-ders`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -51,7 +51,7 @@ class GroupLessonService {
   async createGroupLesson(groupLessonData: GroupLessonDto): Promise<any> {
     try {
       console.log("Creating group lesson:", groupLessonData);
-      const response = await fetch(`${API_BASE_URL}/Randevular/grupdersler`, {
+      const response = await fetch(`${API_BASE_URL}/admin/GrupDers/grup-ders`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

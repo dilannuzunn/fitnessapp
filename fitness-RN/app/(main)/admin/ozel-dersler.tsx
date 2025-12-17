@@ -11,18 +11,11 @@ import PageHeader from "@/components/PageHeader";
 import PrivateLessonCard from "@/components/PrivateLessonCard";
 import PrivateLessonModal from "@/components/PrivateLessonModal";
 import { Ionicons } from "@expo/vector-icons";
-import { privateLessonService } from "@/services/admin/randevuService";
-
-interface PrivateLesson {
-  id: number;
-  date: string;
-  time: string;
-  room: string;
-  member: string;
-  memberPhone?: string;
-  trainer: string;
-  status: "Planlandı" | "Onaylandı" | "İptal Edildi";
-}
+import {
+  privateLessonService,
+  PrivateLessonResponse as PrivateLesson,
+} from "@/services/admin/randevuService";
+import { useAuthStore } from "@/store/authStore";
 
 export default function OzelDerslerScreen() {
   const [activeTab, setActiveTab] = useState<
@@ -37,6 +30,7 @@ export default function OzelDerslerScreen() {
   const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuthStore();
 
   useEffect(() => {
     loadPrivateLessons();
@@ -46,8 +40,12 @@ export default function OzelDerslerScreen() {
     try {
       setLoading(true);
       setError(null);
-      const data = await privateLessonService.getAllPrivateLessons();
-      setPrivateLessons(data);
+      // TODO: Backend ekibinden özel dersleri getirmek için endpoint istenmeli
+      // Örnek: GET /api/admin/Randevular/ozel-dersler
+      // const data = await privateLessonService.getAllPrivateLessons();
+      // setPrivateLessons(data);
+      setPrivateLessons([]);
+      setError("Özel dersleri listelemek için backend endpoint'i eklenmeli. Backend ekibine GET /api/admin/Randevular endpoint'ini özel ders filtreleme ile eklemeyi isteyin.");
     } catch (err) {
       console.error("Error loading private lessons:", err);
       setError("Özel dersler yüklenirken hata oluştu");
@@ -85,9 +83,14 @@ export default function OzelDerslerScreen() {
           text: "Evet, İptal Et",
           onPress: async () => {
             try {
-              // Backend'e iptal isteği gönder
-              // Nota: Backend'de antrenor ID gerekli, şimdilik lesson.id kullanıyoruz
-              await privateLessonService.cancelPrivateLesson(lesson.id, 1);
+              // Backend'e iptal isteği gönder - AuthStore'dan antrenor ID al
+              const antrenorId = user?.kullanici_id
+                ? parseInt(user.kullanici_id)
+                : 1;
+              await privateLessonService.cancelPrivateLesson(
+                lesson.id,
+                antrenorId
+              );
 
               // Local state'i güncelle
               setPrivateLessons((prevLessons) =>

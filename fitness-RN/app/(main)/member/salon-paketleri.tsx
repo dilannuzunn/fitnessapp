@@ -3,11 +3,11 @@ import { View, ScrollView } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { usePackageStorage } from "@/context/PackageStorageContext";
+import { usePackageStore } from "@/store/packageStore";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function SalonPaketleriScreen() {
-  const { packages } = usePackageStorage();
+  const { packages } = usePackageStore();
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
@@ -25,30 +25,19 @@ export default function SalonPaketleriScreen() {
           <View className="pb-6">
             {packages.map((pkg) => (
               <View
-                key={pkg.id}
-                className={`rounded-2xl p-6 mb-4 border-2 ${
-                  pkg.isPopular
-                    ? "bg-cyan-400/10 border-cyan-400"
-                    : "bg-[#3A4857] border-[#3A4857]"
-                }`}
+                key={pkg.paket_id}
+                className="rounded-2xl p-6 mb-4 border-2 bg-[#3A4857] border-[#3A4857]"
               >
-                {/* Header with name and popular badge */}
+                {/* Header with name */}
                 <View className="flex-row items-center justify-between mb-4">
                   <View className="flex-1">
                     <Text className="text-white text-xl font-bold">
-                      {pkg.name}
+                      {pkg.paket_adi}
                     </Text>
                     <Text className="text-gray-400 text-sm mt-1">
-                      {pkg.duration}
+                      {pkg.sure_gun} gün
                     </Text>
                   </View>
-                  {pkg.isPopular && (
-                    <View className="bg-yellow-400 rounded-full px-3 py-1 ml-4">
-                      <Text className="text-[#2A2C38] text-xs font-bold">
-                        POPÜLER
-                      </Text>
-                    </View>
-                  )}
                 </View>
 
                 {/* Price */}
@@ -57,7 +46,7 @@ export default function SalonPaketleriScreen() {
                     Üyelik Fiyatı
                   </Text>
                   <Text className="text-cyan-400 text-3xl font-bold">
-                    ₺{pkg.price}
+                    ₺{pkg.fiyat}
                   </Text>
                 </View>
 
@@ -66,22 +55,26 @@ export default function SalonPaketleriScreen() {
                   <Text className="text-white text-sm font-semibold mb-3">
                     Dahil Edilen Özellikler:
                   </Text>
-                  {pkg.features.map((feature: string, index: number) => (
-                    <View
-                      key={index}
-                      className="flex-row items-flex-start mb-2"
-                    >
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={20}
-                        color="#21BBD5"
-                        style={{ marginRight: 10, marginTop: 2 }}
-                      />
-                      <Text className="text-gray-300 text-sm flex-1">
-                        {feature}
-                      </Text>
-                    </View>
-                  ))}
+                  {pkg.Ozellikler && pkg.Ozellikler.length > 0 ? (
+                    pkg.Ozellikler.map((feature: string, index: number) => (
+                      <View
+                        key={index}
+                        className="flex-row items-flex-start mb-2"
+                      >
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={20}
+                          color="#21BBD5"
+                          style={{ marginRight: 10, marginTop: 2 }}
+                        />
+                        <Text className="text-gray-300 text-sm flex-1">
+                          {feature}
+                        </Text>
+                      </View>
+                    ))
+                  ) : (
+                    <Text className="text-gray-400 text-sm">Özellik bilgisi yok</Text>
+                  )}
                 </View>
               </View>
             ))}

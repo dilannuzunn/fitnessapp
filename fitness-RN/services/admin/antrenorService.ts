@@ -1,17 +1,39 @@
-const API_BASE_URL = "http://localhost:5196/api";
+import { apiClient } from "@/services/apiClient";
+
+// Frontend format için Trainer interface
+export interface Trainer {
+  id: number;
+  name: string;
+  specialty: string;
+  students: number;
+  experience: string;
+  status: string;
+  gender?: "Erkek" | "Kadın";
+  onLeave?: boolean;
+  photo?: string;
+  phone?: string;
+  email?: string;
+  birthDate?: string;
+  specialties?: string[];
+  hourlyRate?: string;
+  certification?: string;
+  capacity?: number;
+  availability?: string[];
+  bio?: string;
+}
 
 export interface TrainerResponse {
-  Id: number;
+  Id?: number;
   Ad: string;
   Soyad: string;
   Email: string;
   Telefon?: string;
-  Cinsiyet: number;
+  Cinsiyet: string;
   DogumTarihi?: string;
   AntrenorBilgi?: {
     SaatlikUcret?: number;
     Fotograf?: string;
-    İzinDurumu: number;
+    İzinDurumu: string;
     SalonId: number;
     DeneyimYili: number;
     SertifikaYolu?: string;
@@ -39,96 +61,77 @@ export interface TrainerRequest {
   };
 }
 
+// Backend'den gelen trainer'ı frontend formatına dönüştür
+export const mapTrainerResponseToFrontend = (
+  trainer: TrainerResponse
+): Trainer => {
+  return {
+    id: trainer.Id || 0,
+    name: `${trainer.Ad} ${trainer.Soyad}`,
+    specialty:
+      trainer.AntrenorBilgi?.Uzmanliklar?.join(", ") || "Belirtilmemiş",
+    students: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
+    experience: trainer.AntrenorBilgi?.DeneyimYili?.toString() || "0",
+    status: trainer.AntrenorBilgi?.İzinDurumu === "izinli" ? "İzinli" : "Aktif",
+    onLeave: trainer.AntrenorBilgi?.İzinDurumu === "izinli",
+    gender: trainer.Cinsiyet === "erkek" ? "Erkek" : "Kadın",
+    photo: trainer.AntrenorBilgi?.Fotograf,
+    phone: trainer.Telefon,
+    email: trainer.Email,
+    birthDate: trainer.DogumTarihi,
+    specialties: trainer.AntrenorBilgi?.Uzmanliklar || [],
+    hourlyRate: trainer.AntrenorBilgi?.SaatlikUcret?.toString() || "0",
+    certification: trainer.AntrenorBilgi?.SertifikaYolu,
+    capacity: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
+  };
+};
+
+// Frontend'den gelen trainer'ı backend formatına dönüştür
+export const mapTrainerFrontendToBackend = (
+  trainerData: any
+): TrainerRequest => {
+  const nameParts = trainerData.name.split(" ");
+  return {
+    Ad: nameParts[0],
+    Soyad: nameParts.slice(1).join(" "),
+    Email: trainerData.email,
+    Telefon: trainerData.phone,
+    Cinsiyet: trainerData.gender === "Erkek" ? 0 : 1,
+    DogumTarihi: trainerData.birthDate,
+    AntrenorBilgi: {
+      SaatlikUcret: parseFloat(trainerData.hourlyRate) || 0,
+      Fotograf: trainerData.photo || null,
+      İzinDurumu: trainerData.onLeave ? 1 : 0,
+      SalonId: 1, // Default salon ID
+      DeneyimYili: parseInt(trainerData.experience) || 0,
+      SertifikaYolu: trainerData.certification || null,
+      AylikUyeKapasitesi: parseInt(trainerData.capacity) || 0,
+      Uzmanliklar: trainerData.specialties || [],
+    },
+  };
+};
+
 export const trainerService = {
   // Tüm antrenörleri getir
   async getAllTrainers(): Promise<TrainerResponse[]> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Antrenor/antrenorlerlistesi`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error fetching trainers:", error);
-      throw error;
-    }
+    return await apiClient.get<TrainerResponse[]>("/admin/Antrenor");
   },
 
   // İzinli antrenörleri getir
   async getAvailableTrainers(): Promise<TrainerResponse[]> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Antrenor/izinli`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error fetching available trainers:", error);
-      throw error;
-    }
+    return await apiClient.get<TrainerResponse[]>("/admin/Antrenor/izinli");
   },
 
   // Antrenör ekle
   async addTrainer(
     trainer: TrainerRequest
   ): Promise<{ kullanici_id: number; success: boolean }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Antrenor`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(trainer),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error adding trainer:", error);
-      throw error;
-    }
+    return await apiClient.post("/admin/Antrenor", trainer);
   },
 
   // Antrenör ID'ye göre getir
   async getTrainerById(id: number): Promise<TrainerResponse> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Antrenor/${id}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error fetching trainer:", error);
-      throw error;
-    }
+    return await apiClient.get<TrainerResponse>(`/admin/Antrenor/${id}`);
   },
 
   // Antrenör güncelle
@@ -136,71 +139,18 @@ export const trainerService = {
     id: number,
     trainer: TrainerRequest
   ): Promise<{ success: boolean; message: string }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Antrenor/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(trainer),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error updating trainer:", error);
-      throw error;
-    }
+    return await apiClient.put(`/admin/Antrenor/${id}`, trainer);
   },
 
   // Antrenör sil
-  async deleteTrainer(id: number): Promise<{ success: boolean; message: string }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Antrenor/${id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error deleting trainer:", error);
-      throw error;
-    }
+  async deleteTrainer(
+    id: number
+  ): Promise<{ success: boolean; message: string }> {
+    return await apiClient.delete(`/admin/Antrenor/${id}`);
   },
 
   // Antrenör tarafından yönetilen özel dersleri getir
   async getTrainerAppointments(trainerId: number): Promise<any[]> {
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/admin/Randevular/antrenor/${trainerId}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error("Error fetching trainer appointments:", error);
-      throw error;
-    }
+    return await apiClient.get<any[]>(`/admin/Randevular/antrenor/${trainerId}`);
   },
 };

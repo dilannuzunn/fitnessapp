@@ -33,6 +33,7 @@ namespace FitnessApp.Controllers
                 s.adres,
                 s.telefon,
                 s.kapasite,
+                s.aktif_uye_sayisi,
                 ozellikler = s.salonOzellikleri
                                 .Select(r => new { r.ozellik.OzellikId, r.ozellik.Ad })
                                 .ToList()

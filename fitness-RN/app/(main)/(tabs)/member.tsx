@@ -5,11 +5,11 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
 import MemberMenu from "../member/components/MemberMenu";
-import { useUserProfile } from "@/context/UserProfileContext";
+import { useUserProfileStore } from "@/store/userProfileStore";
 import { router } from "expo-router";
 
 export default function MemberScreen() {
-  const { profile } = useUserProfile();
+  const profile = useUserProfileStore((state) => state.profile);
   const [menuVisible, setMenuVisible] = useState(false);
 
   console.log("=== Member Screen Profile ===");

@@ -1,70 +1,41 @@
 import React, { useState } from "react";
-import { View, TouchableOpacity, ScrollView, Alert } from "react-native";
+import { View, ScrollView, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import { TextInput } from "@/components/TextInput";
 import PageHeader from "@/components/PageHeader";
 import GradientButton from "@/components/GradientButton";
-import { router, useLocalSearchParams } from "expo-router";
-import { useUserProfile } from "@/context/UserProfileContext";
+import { router } from "expo-router";
+import { useUserProfileStore } from "@/store/userProfileStore";
+import { useAuthStore } from "@/store/authStore";
 
 export default function CompleteProfileScreen() {
-  const { role, phone, email } = useLocalSearchParams<{
-    role: string;
-    phone?: string;
-    email?: string;
-  }>();
-  const { updateProfile } = useUserProfile();
-  const [gender, setGender] = useState("");
-  const [birthDate, setBirthDate] = useState("");
+  const { updateProfile } = useUserProfileStore();
+  const { setProfileComplete } = useAuthStore();
+
   const [weight, setWeight] = useState("");
   const [height, setHeight] = useState("");
 
-  const handleBirthDateChange = (text: string) => {
-    const numericOnly = text.replace(/[^0-9]/g, "");
-    let formatted = numericOnly;
-
-    // Otomatik "/" ekleme
-    if (numericOnly.length >= 2) {
-      formatted = numericOnly.slice(0, 2) + "/" + numericOnly.slice(2);
-    }
-    if (numericOnly.length >= 4) {
-      formatted =
-        numericOnly.slice(0, 2) +
-        "/" +
-        numericOnly.slice(2, 4) +
-        "/" +
-        numericOnly.slice(4, 8);
-    }
-
-    setBirthDate(formatted);
-  };
-  const handleComplete = () => {
+  const handleComplete = async () => {
     // Form validasyonu
     if (!weight || !height) {
       Alert.alert("Hata", "Lütfen tüm alanları doldurun");
       return;
     }
 
-    // Profil bilgilerini context'e kaydet
-    updateProfile({
-      gender,
-      birthDate,
-      weight,
-      height,
-      phone: phone,
-      email: email,
-    });
+    try {
+      // Profil bilgilerini kaydet
+      updateProfile({
+        weight,
+        height,
+      });
 
-    // Profil tamamlama işlemi
-    console.log("Profile completed:", { gender, birthDate, weight, height });
+      // Profil tamamlandı olarak işaretle
+      await setProfileComplete(true);
 
-    // Rol'e göre yönlendirme
-    if (role === "trainer") {
-      router.push("/(main)/(tabs)/trainer");
-    } else if (role === "admin") {
-      router.push("/(main)/(tabs)/admin");
-    } else {
-      router.push("/(main)/(tabs)/member");
+      // Ana ekrana yönlendir
+      router.replace("/(main)/(tabs)/member");
+    } catch (error) {
+      Alert.alert("Hata", "Profil kaydedilirken bir hata oluştu");
     }
   };
 
@@ -91,7 +62,7 @@ export default function CompleteProfileScreen() {
 
         {/* Kilo ve Boy */}
         <View className="gap-4 mb-8">
-          <View className="flex-1">
+          <View>
             <Text className="text-white text-md mb-3">Kilonuz (kg)</Text>
             <TextInput
               className="bg-[#3A3D4A] text-white p-4 rounded-lg border border-[#4A4D5A] w-full h-14"
@@ -100,10 +71,11 @@ export default function CompleteProfileScreen() {
               value={weight}
               onChangeText={setWeight}
               keyboardType="numeric"
+              editable={true}
             />
           </View>
 
-          <View className="flex-1">
+          <View>
             <Text className="text-white text-md mb-3">Boyunuz (cm)</Text>
             <TextInput
               className="bg-[#3A3D4A] text-white p-4 rounded-lg border border-[#4A4D5A] w-full h-14"
@@ -112,6 +84,7 @@ export default function CompleteProfileScreen() {
               value={height}
               onChangeText={setHeight}
               keyboardType="numeric"
+              editable={true}
             />
           </View>
         </View>

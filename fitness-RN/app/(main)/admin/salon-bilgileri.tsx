@@ -9,11 +9,13 @@ import {
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
+import EditSalonModal from "@/components/EditSalonModal";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
   salonService,
   mapSalonToFrontend,
+  mapSalonToBackend,
   type SalonResponse,
 } from "@/services/admin/salonService";
 
@@ -24,6 +26,7 @@ export default function SalonBilgileriScreen() {
   const [salon, setSalon] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showEditModal, setShowEditModal] = useState(false);
 
   // Backend'den salon bilgilerini yükle
   const loadSalonData = async () => {
@@ -38,14 +41,27 @@ export default function SalonBilgileriScreen() {
         setLoading(false);
         return;
       }
+      console.log("Backend'den gelen salon data:", salonData);
       const mappedSalon = mapSalonToFrontend(salonData);
+      console.log("Mapped salon data:", mappedSalon);
       setSalon(mappedSalon);
-      console.log("Salon data:", mappedSalon);
     } catch (error) {
       console.error("Failed to load salon data:", error);
       setError("Salon bilgileri yüklenirken hata oluştu");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveSalon = async (salonData: any) => {
+    try {
+      const backendData = mapSalonToBackend(salonData.id, salonData);
+      await salonService.updateSalon(salonData.id, backendData);
+      Alert.alert("Başarılı", "Salon bilgileri güncellendi");
+      await loadSalonData(); // Refresh data
+    } catch (error) {
+      console.error("Failed to update salon:", error);
+      Alert.alert("Hata", "Salon güncellenirken hata oluştu");
     }
   };
 
@@ -112,53 +128,48 @@ export default function SalonBilgileriScreen() {
               <Text className="text-white text-xl font-bold">{salon.name}</Text>
               <Text className="text-[#21BBD5] text-sm">{salon.address}</Text>
             </View>
+            {/* Edit Button */}
+            <TouchableOpacity
+              onPress={() => setShowEditModal(true)}
+              className="w-10 h-10 bg-[#21BBD5] rounded-full items-center justify-center"
+            >
+              <Ionicons name="pencil" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
 
           <View className="mb-4">
             <Text className="text-white text-sm">📞 {salon.phone}</Text>
-            {salon.email && (
-              <Text className="text-white text-sm">✉️ {salon.email}</Text>
-            )}
-            {salon.website && (
-              <Text className="text-white text-sm">🌐 {salon.website}</Text>
-            )}
-          </View>
-
-          {salon.description && (
-            <View className="mb-4">
-              <Text className="text-gray-400 text-xs">{salon.description}</Text>
-            </View>
-          )}
-
-          <View className="mb-4">
-            <Text className="text-gray-400 text-xs">
-              Toplam Üye: {salon.activeMembers}
-            </Text>
           </View>
         </View>
 
         <View className="flex-row mb-4 gap-3">
-          <View className="flex-1 bg-[#3A4857] rounded-xl p-4 flex-row items-center">
-            <Ionicons name="wifi" size={20} color="#FFFFFF" />
-            <Text className="text-white text-sm font-medium ml-2">Wi-Fi</Text>
-          </View>
-          <View className="flex-1 bg-[#3A4857] rounded-xl p-4 flex-row items-center">
-            <Ionicons name="water" size={20} color="#FFFFFF" />
-            <Text className="text-white text-sm font-medium ml-2">Duş</Text>
-          </View>
+          {salon.features &&
+            salon.features.slice(0, 2).map((feature: string, index: number) => (
+              <View
+                key={index}
+                className="flex-1 bg-[#3A4857] rounded-xl p-4 flex-row items-center"
+              >
+                <Ionicons name="checkmark-circle" size={20} color="#21BBD5" />
+                <Text className="text-white text-sm font-medium ml-2">
+                  {feature}
+                </Text>
+              </View>
+            ))}
         </View>
 
         <View className="flex-row mb-4 gap-3">
-          <View className="flex-1 bg-[#3A4857] rounded-xl p-4 flex-row items-center">
-            <Ionicons name="barbell" size={20} color="#FFFFFF" />
-            <Text className="text-white text-sm font-medium ml-2">
-              Serbest Ağırlık
-            </Text>
-          </View>
-          <View className="flex-1 bg-[#3A4857] rounded-xl p-4 flex-row items-center">
-            <Ionicons name="thermometer" size={20} color="#FFFFFF" />
-            <Text className="text-white text-sm font-medium ml-2">Sauna</Text>
-          </View>
+          {salon.features &&
+            salon.features.slice(2, 4).map((feature: string, index: number) => (
+              <View
+                key={index}
+                className="flex-1 bg-[#3A4857] rounded-xl p-4 flex-row items-center"
+              >
+                <Ionicons name="checkmark-circle" size={20} color="#21BBD5" />
+                <Text className="text-white text-sm font-medium ml-2">
+                  {feature}
+                </Text>
+              </View>
+            ))}
         </View>
 
         {/* Kapasite Card */}
@@ -190,6 +201,13 @@ export default function SalonBilgileriScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <EditSalonModal
+        visible={showEditModal}
+        salon={salon}
+        onClose={() => setShowEditModal(false)}
+        onSave={handleSaveSalon}
+      />
 
       <RoleBasedBottomNav role={userRole} />
     </View>

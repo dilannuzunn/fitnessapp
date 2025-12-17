@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:5196/api";
+import { apiClient } from "@/services/apiClient";
 
 export interface PrivateLessonRequest {
   AntrenorId: number;
@@ -22,53 +22,19 @@ export interface PrivateLessonResponse {
 export const privateLessonService = {
   // Tüm özel dersleri getir
   async getAllPrivateLessons(): Promise<PrivateLessonResponse[]> {
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/admin/Randevular/ozel-ders`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Get private lessons error:", error);
-      throw error;
-    }
+    return await apiClient.get<PrivateLessonResponse[]>(
+      "/admin/Randevular/ozel-ders"
+    );
   },
 
   // Özel ders oluştur
   async createPrivateLesson(
     lessonData: PrivateLessonRequest
   ): Promise<{ RandevuId: number; Message: string }> {
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/admin/Randevular/ozel-ders`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(lessonData),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Create private lesson error:", error);
-      throw error;
-    }
+    return await apiClient.post<{ RandevuId: number; Message: string }>(
+      "/admin/Randevular/ozel-ders",
+      lessonData
+    );
   },
 
   // Özel dersi iptal et
@@ -76,25 +42,24 @@ export const privateLessonService = {
     randevuId: number,
     antrenorId: number
   ): Promise<{ message: string; RandevuId: number }> {
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/admin/Randevular/iptal/${randevuId}?antrenorId=${antrenorId}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+    return await apiClient.put<{ message: string; RandevuId: number }>(
+      `/admin/Randevular/iptal/${randevuId}?antrenorId=${antrenorId}`,
+      {} // PUT request için boş body gönder
+    );
+  },
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+  // Randevu ID'sine göre getir
+  async getPrivateLessonById(randevuId: number): Promise<any> {
+    return await apiClient.get(`/admin/Randevular/${randevuId}`);
+  },
 
-      return await response.json();
-    } catch (error) {
-      console.error("Cancel private lesson error:", error);
-      throw error;
-    }
+  // Tüm randevuları getir (hepsi endpoint)
+  async getAllAppointments(): Promise<any[]> {
+    return await apiClient.get<any[]>("/admin/Randevular/hepsi");
+  },
+
+  // İptal edilmiş randevuları getir
+  async getCancelledAppointments(): Promise<any[]> {
+    return await apiClient.get<any[]>("/admin/Randevular/iptal");
   },
 };

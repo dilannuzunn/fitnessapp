@@ -6,7 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import CreateProgramModal from "@/components/CreateProgramModal";
 import { Ionicons } from "@expo/vector-icons";
-import { usePrograms } from "@/contexts/ProgramContext";
+import { useProgramStore } from "@/store/programStore";
 
 const exerciseCategories = [
   {
@@ -91,7 +91,7 @@ const exerciseCategories = [
 
 export default function AntrenmanTakibiScreen() {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
-  const { createTemplateProgram } = usePrograms(); // addProgram yerine createTemplateProgram
+  const { createTemplateProgram } = useProgramStore(); // addProgram yerine createTemplateProgram
 
   return (
     <View className="flex-1 bg-[#2A2C38]">

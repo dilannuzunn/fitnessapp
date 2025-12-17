@@ -44,7 +44,9 @@ export default function EditPackageModal({
   useEffect(() => {
     if (pkg && !isNew) {
       setEditName(pkg.name);
-      setEditDuration(pkg.duration.replace(" Ay", ""));
+      // Duration'dan sadece sayıyı çıkar (örn: "3 Ay" -> "3", "3 ay" -> "3", "3" -> "3")
+      const durationMatch = pkg.duration.match(/\d+/);
+      setEditDuration(durationMatch ? durationMatch[0] : "");
       setEditPrice(pkg.price.toString());
       setEditFeatures([...pkg.features]);
       setIsPopular(pkg.isPopular);
@@ -146,7 +148,12 @@ export default function EditPackageModal({
               <RNTextInput
                 className="bg-[#3A4857] text-white p-4 rounded-xl"
                 value={editDuration}
-                onChangeText={setEditDuration}
+                onChangeText={(text) => {
+                  // Sadece rakam girişine izin ver
+                  if (/^\d*$/.test(text)) {
+                    setEditDuration(text);
+                  }
+                }}
                 placeholder="Süre"
                 keyboardType="numeric"
                 placeholderTextColor="#9CA3AF"
@@ -154,12 +161,17 @@ export default function EditPackageModal({
             </View>
             <View className="flex-1">
               <Text className="text-white text-base font-medium mb-2">
-                Fiyat (₺/ay)
+                Fiyat (₺)
               </Text>
               <RNTextInput
                 className="bg-[#3A4857] text-white p-4 rounded-xl"
                 value={editPrice}
-                onChangeText={setEditPrice}
+                onChangeText={(text) => {
+                  // Sadece rakam girişine izin ver
+                  if (/^\d*$/.test(text)) {
+                    setEditPrice(text);
+                  }
+                }}
                 placeholder="Fiyat"
                 keyboardType="numeric"
                 placeholderTextColor="#9CA3AF"
@@ -180,13 +192,20 @@ export default function EditPackageModal({
                 Popüler Paket Olarak İşaretle
               </Text>
             </TouchableOpacity>
-          </View>{" "}
+          </View>
           <View className="mb-6">
             <Text className="text-white text-base font-medium mb-3">
               Paket Özellikleri
             </Text>
-            <View className="max-h-40">
-              <ScrollView showsVerticalScrollIndicator={false}>
+            <View
+              className="bg-[#1F2937] rounded-xl p-2"
+              style={{ height: 280 }}
+            >
+              <ScrollView
+                showsVerticalScrollIndicator={true}
+                persistentScrollbar={true}
+                style={{ flex: 1 }}
+              >
                 {availableFeatures.map((feature, index) => {
                   const isSelected = editFeatures.includes(feature);
                   return (

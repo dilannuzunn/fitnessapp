@@ -6,7 +6,6 @@ namespace FitnessApp.Dto
 {
     public class AntrenorDto
     {
-        [JsonIgnore]
         public int Id { get; set; }
         public string Ad { get; set; } = null!;
         public string Soyad { get; set; } = null!;

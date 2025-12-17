@@ -30,7 +30,6 @@ namespace FitnessApp.Controllers
                     p.paket_detayi,
                     p.fiyat,
                     p.sure_gun,
-                    Salon = p.salon != null ? p.salon.ad : null,
                     populer = p.PopulerMi,
                     Ozellikler = _context.PaketOzellikAtama
                         .Where(pa => pa.paket_id == p.paket_id)

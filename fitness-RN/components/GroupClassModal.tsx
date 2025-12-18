@@ -1,22 +1,18 @@
 import React, { useState, useEffect } from "react";
-import { View, Modal, ScrollView, TouchableOpacity, Alert, TextInput as RNTextInput } from "react-native";
+import {
+  View,
+  Modal,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  TextInput as RNTextInput,
+} from "react-native";
 import { Text } from "@/components/Text";
 import TimeInput from "@/components/TimeInput";
 import SimpleDropdown from "@/components/SimpleDropdown";
-import { useTrainerStorage } from "@/context/TrainerStorageContext";
+import { useTrainerStore } from "@/store/trainerStore";
 import { Ionicons } from "@expo/vector-icons";
-
-interface GroupClass {
-  id: number;
-  name: string;
-  startTime: string;
-  endTime: string;
-  days: string[];
-  capacity: number;
-  currentCapacity: number;
-  instructor: string;
-  status: "Düzenle";
-}
+import { type GroupClass } from "@/services/admin/dersService";
 
 interface GroupClassModalProps {
   visible: boolean;
@@ -41,7 +37,7 @@ export default function GroupClassModal({
   onSave,
   editingClass,
 }: GroupClassModalProps) {
-  const { trainers } = useTrainerStorage();
+  const { trainers } = useTrainerStore();
 
   const [name, setName] = useState("");
   const [startTime, setStartTime] = useState("");
@@ -73,7 +69,15 @@ export default function GroupClassModal({
   }, [editingClass, visible]);
 
   const handleSave = () => {
-    if (!name || !startTime || !endTime || selectedDays.length === 0 || !capacity || !currentCapacity || !instructor) {
+    if (
+      !name ||
+      !startTime ||
+      !endTime ||
+      selectedDays.length === 0 ||
+      !capacity ||
+      !currentCapacity ||
+      !instructor
+    ) {
       Alert.alert("Hata", "Lütfen tüm alanları doldurun");
       return;
     }
@@ -82,6 +86,7 @@ export default function GroupClassModal({
       name,
       startTime,
       endTime,
+      time: `${startTime} - ${endTime}`,
       days: selectedDays,
       capacity: parseInt(capacity),
       currentCapacity: parseInt(currentCapacity),
@@ -154,12 +159,10 @@ export default function GroupClassModal({
           {/* Trainer Selection Dropdown - Before Days */}
           <View className="mb-6">
             <SimpleDropdown
-              options={trainers
-                .filter((t) => t.offersGroupLessons === true)
-                .map((t) => ({
-                  id: t.id,
-                  name: t.name,
-                }))}
+              options={trainers.map((t) => ({
+                id: t.id,
+                name: t.name,
+              }))}
               selectedValue={instructor}
               onSelect={(option) => setInstructor(option.name)}
               label="Eğitmen"
@@ -170,14 +173,18 @@ export default function GroupClassModal({
 
           {/* Days Picker - Multiple selection */}
           <View className="mb-6">
-            <Text className="text-white text-base font-medium mb-3">Günler</Text>
+            <Text className="text-white text-base font-medium mb-3">
+              Günler
+            </Text>
             <View className="flex-row flex-wrap gap-2">
               {days.map((dayOption) => (
                 <TouchableOpacity
                   key={dayOption}
                   onPress={() => {
                     if (selectedDays.includes(dayOption)) {
-                      setSelectedDays(selectedDays.filter((d) => d !== dayOption));
+                      setSelectedDays(
+                        selectedDays.filter((d) => d !== dayOption)
+                      );
                     } else {
                       setSelectedDays([...selectedDays, dayOption]);
                     }

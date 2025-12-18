@@ -10,7 +10,8 @@ import {
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useUserProfile } from "@/context/UserProfileContext";
+import { useUserProfileStore } from "@/store/userProfileStore";
+import { useAuthStore } from "@/store/authStore";
 
 interface MemberMenuProps {
   visible: boolean;
@@ -18,7 +19,8 @@ interface MemberMenuProps {
 }
 
 export default function MemberMenu({ visible, onClose }: MemberMenuProps) {
-  const { clearProfile } = useUserProfile();
+  const { clearProfile } = useUserProfileStore();
+  const { clearAuth } = useAuthStore();
   const screenWidth = Dimensions.get("window").width;
   const [slideAnim] = useState(new Animated.Value(screenWidth));
 
@@ -107,9 +109,10 @@ export default function MemberMenu({ visible, onClose }: MemberMenuProps) {
       },
       {
         text: "Çıkış Yap",
-        onPress: () => {
+        onPress: async () => {
           clearProfile();
-          router.replace("/");
+          await clearAuth();
+          router.replace("/(auth)/otp");
         },
       },
     ]);

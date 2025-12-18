@@ -1,8 +1,8 @@
 import React from "react";
-import { View, TouchableOpacity, Animated } from "react-native";
+import { View, TouchableOpacity } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { useUserPrograms } from "@/context/UserProgramsContext";
+import { useUserProgramsStore } from "@/store/userProgramsStore";
 
 interface Exercise {
   name: string;
@@ -29,7 +29,7 @@ export default function ProgramCard({
   isExpanded,
   onToggleExpanded,
 }: ProgramCardProps) {
-  const { addProgram, isProgramAdded } = useUserPrograms();
+  const { addProgram, isProgramAdded } = useUserProgramsStore();
   const isAdded = isProgramAdded(program.id);
 
   const handleAddProgram = () => {

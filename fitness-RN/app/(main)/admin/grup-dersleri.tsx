@@ -4,20 +4,14 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import GroupClassCard from "@/components/GroupClassCard";
 import GroupClassModal from "@/components/GroupClassModal";
-import groupLessonService, { GroupLesson } from "@/services/admin/dersService";
+import groupLessonService, {
+  GroupLesson,
+  GroupLessonDto,
+  GroupClass,
+  mapGroupLessonToFrontend,
+  mapGroupClassToBackend,
+} from "@/services/admin/dersService";
 import { Ionicons } from "@expo/vector-icons";
-
-interface GroupClass {
-  id: number;
-  name: string;
-  startTime: string;
-  endTime: string;
-  days: string[];
-  capacity: number;
-  currentCapacity: number;
-  instructor: string;
-  status: "Düzenle";
-}
 
 export default function GrupDersleriScreen() {
   const [modalVisible, setModalVisible] = useState(false);
@@ -33,8 +27,13 @@ export default function GrupDersleriScreen() {
     try {
       setLoading(true);
       const lessons = await groupLessonService.getAllGroupLessons();
+      console.log(
+        "Loaded group lessons RAW:",
+        JSON.stringify(lessons, null, 2)
+      );
       setGroupLessons(lessons);
-      console.log("Loaded group lessons:", lessons);
+      const mapped = lessons.map(mapGroupLessonToFrontend);
+      console.log("Mapped group lessons:", JSON.stringify(mapped, null, 2));
     } catch (error) {
       console.error("Failed to load group lessons:", error);
       Alert.alert(
@@ -47,32 +46,10 @@ export default function GrupDersleriScreen() {
     }
   };
 
-  // Convert backend data to frontend format
-  const convertToGroupClass = (lesson: GroupLesson): GroupClass => {
-    // Get first time slot for display
-    const firstTime =
-      lesson.Gunler && lesson.Gunler.length > 0 ? lesson.Gunler[0] : null;
-    const startTime = firstTime
-      ? firstTime.BaslangicSaati.substring(0, 5)
-      : "00:00";
-    const endTime = firstTime ? firstTime.BitisSaati.substring(0, 5) : "00:00";
+  const filteredClasses = groupLessons.map(mapGroupLessonToFrontend);
 
-    return {
-      id: lesson.DersId,
-      name: lesson.DersAdi,
-      startTime,
-      endTime,
-      days: lesson.Gunler ? lesson.Gunler.map((g) => g.Gun) : [],
-      capacity: lesson.Kapasite,
-      currentCapacity: Math.floor(Math.random() * lesson.Kapasite), // Random current capacity for demo
-      instructor: lesson.Antrenor,
-      status: "Düzenle" as const,
-    };
-  };
-
-  const filteredClasses = groupLessons.map(convertToGroupClass);
-
-  const handleEditClass = (groupClass: GroupClass) => {
+  const handleEditClass = (groupClass: any) => {
+    // Tip kontrolünü gevşet
     setEditingClass(groupClass);
     setModalVisible(true);
   };
@@ -83,21 +60,37 @@ export default function GrupDersleriScreen() {
   };
 
   const handleSaveClass = async (
-    classData: Omit<GroupClass, "id"> | GroupClass
+    classData: any // Tip kontrolünü gevşet
   ) => {
     try {
+      // Trainer ID kontrolü
+      if (!classData.trainerId) {
+        Alert.alert("Hata", "Lütfen bir antrenör seçin");
+        return;
+      }
+
+      // Frontend'den backend formatına dönüştür
+      const backendData = mapGroupClassToBackend(classData);
+
       if ("id" in classData) {
-        // TODO: Implement update functionality
-        Alert.alert("Bilgi", "Güncelleme özelliği henüz eklenmedi.");
+        // Güncelleme
+        await groupLessonService.updateGroupLesson(classData.id, backendData);
+        Alert.alert("Başarılı", "Grup dersi güncellendi");
       } else {
-        // TODO: Implement add functionality
-        Alert.alert("Bilgi", "Ekleme özelliği henüz eklenmedi.");
+        // Yeni ekleme
+        await groupLessonService.createGroupLesson(backendData);
+        Alert.alert("Başarılı", "Grup dersi eklendi");
       }
       setModalVisible(false);
+      setEditingClass(null);
       // Reload data after save
       await loadGroupLessons();
-    } catch (error) {
-      Alert.alert("Hata", "İşlem gerçekleştirilirken bir hata oluştu.");
+    } catch (error: any) {
+      console.error("Save class error:", error);
+      Alert.alert(
+        "Hata",
+        error.message || "İşlem gerçekleştirilirken bir hata oluştu."
+      );
     }
   };
 
@@ -120,7 +113,7 @@ export default function GrupDersleriScreen() {
         ) : filteredClasses.length > 0 ? (
           filteredClasses.map((groupClass) => (
             <GroupClassCard
-              key={groupClass.id}
+              key={`group-class-${groupClass.id}`}
               groupClass={groupClass}
               onEdit={handleEditClass}
             />

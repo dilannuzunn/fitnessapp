@@ -5,7 +5,7 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { usePrograms } from "@/contexts/ProgramContext";
+import { useProgramStore } from "@/store/programStore";
 import { router } from "expo-router";
 
 interface Exercise {
@@ -32,7 +32,7 @@ const exerciseCategories = [
 
 export default function HazirProgramlarScreen() {
   const { templatePrograms, deleteTemplate, programs, saveAsTemplate } =
-    usePrograms();
+    useProgramStore();
   const [expandedPrograms, setExpandedPrograms] = useState<string[]>([]);
 
   console.log("🏠 Hazır programlar sayfası yüklendi");

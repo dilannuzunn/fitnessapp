@@ -2,18 +2,7 @@ import React from "react";
 import { View, TouchableOpacity } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
-
-interface GroupClass {
-  id: number;
-  name: string;
-  startTime: string;
-  endTime: string;
-  days: string[];
-  capacity: number;
-  currentCapacity: number;
-  instructor: string;
-  status: "Düzenle";
-}
+import { type GroupClass } from "@/services/admin/dersService";
 
 interface GroupClassCardProps {
   groupClass: GroupClass;

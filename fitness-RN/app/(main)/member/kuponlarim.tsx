@@ -2,29 +2,37 @@ import React, { useMemo } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Alert } from "react-native";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { useCouponStorage } from "@/context/CouponStorageContext";
-import { useUserProfile } from "@/context/UserProfileContext";
-import { useMemberStorage } from "@/context/MemberStorageContext";
+import { useCouponStore } from "@/store/couponStore";
+import { useUserProfileStore } from "@/store/userProfileStore";
+import { useMemberStore } from "@/store/memberStore";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function KuponlarımScreen() {
-  const { profile } = useUserProfile();
-  const { getMemberByPhone } = useMemberStorage();
-  const { coupons, userCoupons, redeemCoupon } = useCouponStorage();
+  const { profile } = useUserProfileStore();
+  const { members } = useMemberStore();
+  const { coupons, userCoupons, redeemCoupon } = useCouponStore();
+
+  // Get member by phone
+  const getMemberByPhone = (phone: string) => {
+    const normalizedPhone = phone.replace(/\s/g, "");
+    return members.find(
+      (member) => member.Telefon?.replace(/\s/g, "") === normalizedPhone
+    );
+  };
 
   // Get member's total visits
   const memberVisits = useMemo(() => {
     if (!profile.phone) return 0;
     const member = getMemberByPhone(profile.phone);
-    return member?.totalVisits || 0;
-  }, [profile.phone, getMemberByPhone]);
+    return member?.ToplamGiris || 0;
+  }, [profile.phone, members]);
 
   // Get member ID for context
   const memberId = useMemo(() => {
     if (!profile.phone) return 0;
     const member = getMemberByPhone(profile.phone);
-    return member?.id || 0;
-  }, [profile.phone, getMemberByPhone]);
+    return member?.UyeId || 0;
+  }, [profile.phone, members]);
 
   // Get user's earned coupons (unredeemed)
   const earnedCoupons = useMemo(() => {

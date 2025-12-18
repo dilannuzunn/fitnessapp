@@ -12,13 +12,13 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import EditPackageModal from "@/components/EditPackageModal";
 import CampaignModal from "@/components/CampaignModal";
 import { Ionicons } from "@expo/vector-icons";
+import { usePackageStore } from "@/store/packageStore";
 import {
   packageService,
   mapPackageToFrontend,
   mapPackageToBackend,
-  type PackageResponse,
 } from "@/services/admin/paketService";
-import { salonService } from "@/services/admin/salonService";
+import { couponService } from "@/services/admin/kuponService";
 
 interface Package {
   id: number;
@@ -33,8 +33,8 @@ interface Campaign {
   id: number;
   title: string;
   description: string;
-  entryThreshold: number; // Kaç giriş yapıldığında ödül aktif olur (örnek: 100)
-  bonusMonths: number; // Kaç ay bonus verilecek
+  entryThreshold: number;
+  bonusMonths: number;
   startDate: string;
   endDate: string;
   isActive: boolean;
@@ -45,14 +45,23 @@ export default function SalonPaketleriScreen() {
   const [editingPackage, setEditingPackage] = useState<Package | null>(null);
   const [isNewPackage, setIsNewPackage] = useState(false);
   const [showCampaignModal, setShowCampaignModal] = useState(false);
-  const [packages, setPackages] = useState<Package[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [salonId, setSalonId] = useState<number | null>(null);
+
+  // Zustand store
+  const {
+    packages: rawPackages,
+    loading,
+    error,
+    loadPackages,
+  } = usePackageStore();
+
+  // Backend formatını frontend formatına çevir
+  const packages = rawPackages.map(mapPackageToFrontend);
+  const [salonId] = useState<number>(1);
   const [campaign, setCampaign] = useState<Campaign>({
     id: 1,
     title: "100 Girişe 1 Ay Hediye",
-    description: "Üyeler salona 100 kere girdikten sonra paketlerine ekstra 1 ay eklenir",
+    description:
+      "Üyeler salona 100 kere girdikten sonra paketlerine ekstra 1 ay eklenir",
     entryThreshold: 100,
     bonusMonths: 1,
     startDate: "01.11.2025",
@@ -74,60 +83,29 @@ export default function SalonPaketleriScreen() {
     "Grup Dersleri (%30 indirim)",
   ];
 
-  // Backend'den paket verilerini yükle
-  const loadPackages = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      console.log("DEBUG: Starting loadPackages, salonId:", salonId);
-
-      // İlk salon ID'yi al
-      if (!salonId) {
-        console.log("DEBUG: No salonId, fetching salons...");
-        const salons = await salonService.getAllSalons();
-        console.log("DEBUG: Salons fetched:", salons);
-        if (salons.length > 0) {
-          console.log("DEBUG: Using salon ID:", salons[0].salon_id);
-          setSalonId(salons[0].salon_id);
-          console.log(
-            "DEBUG: Calling getPackagesBySalonId with ID:",
-            salons[0].salon_id
-          );
-          const salonPackages = await packageService.getPackagesBySalonId(
-            salons[0].salon_id
-          );
-          console.log("DEBUG: Packages from backend:", salonPackages);
-          const mappedPackages = salonPackages.map(mapPackageToFrontend);
-          console.log("DEBUG: Mapped packages:", mappedPackages);
-          setPackages(mappedPackages);
-        } else {
-          console.log("No salons found");
-          setPackages([]);
-        }
-      } else {
-        console.log("DEBUG: Using existing salonId:", salonId);
-        const salonPackages = await packageService.getPackagesBySalonId(
-          salonId
-        );
-        console.log("DEBUG: Packages from backend:", salonPackages);
-        const mappedPackages = salonPackages.map(mapPackageToFrontend);
-        console.log("DEBUG: Mapped packages:", mappedPackages);
-        setPackages(mappedPackages);
-      }
-
-      console.log("DEBUG: Final packages state will be:", packages);
-    } catch (error) {
-      console.error("ERROR Failed to load packages:", error);
-      setError("Paketler yüklenirken hata oluştu");
-      setPackages([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [salonId]);
-
+  // Sayfa yüklenince paketleri ve kampanyayı getir
   useEffect(() => {
-    loadPackages();
-  }, [loadPackages]);
+    loadPackages(salonId);
+    loadCampaign();
+  }, []);
+
+  const loadCampaign = async () => {
+    try {
+      const couponData = await couponService.getCouponLimit();
+      setCampaign({
+        id: couponData.LimitId,
+        title: "100 Girişe 1 Ay",
+        description: `Üyeler salona ${couponData.LimitGün} kere girdikten sonra paketlerine ekstra ${couponData.EkSüre} ay eklenir`,
+        entryThreshold: couponData.LimitGün,
+        bonusMonths: couponData.EkSüre,
+        startDate: "01.11.2025",
+        endDate: "31.12.2025",
+        isActive: true,
+      });
+    } catch (error) {
+      console.error("Error loading campaign:", error);
+    }
+  };
 
   const handleEditPackage = useCallback((pkg: Package) => {
     setEditingPackage(pkg);
@@ -150,7 +128,6 @@ export default function SalonPaketleriScreen() {
   const handleSavePackage = useCallback(
     async (packageData: any) => {
       try {
-        setLoading(true);
         const backendData = mapPackageToBackend(packageData, salonId || 1);
 
         if (isNewPackage) {
@@ -164,16 +141,14 @@ export default function SalonPaketleriScreen() {
         }
 
         // Listeyi yeniden yükle
-        await loadPackages();
+        await loadPackages(salonId);
         handleCloseModal();
       } catch (error) {
         console.error("Error saving package:", error);
         Alert.alert("Hata", "Paket kaydedilirken hata oluştu");
-      } finally {
-        setLoading(false);
       }
     },
-    [isNewPackage, loadPackages]
+    [isNewPackage, salonId]
   );
 
   const handleOpenCampaignModal = useCallback(() => {
@@ -187,31 +162,35 @@ export default function SalonPaketleriScreen() {
   const handleDeletePackage = useCallback(
     async (packageId: number) => {
       try {
-        setLoading(true);
         await packageService.deletePackage(packageId);
         Alert.alert("Başarılı", "Paket silindi");
 
         // Listeyi yeniden yükle
-        await loadPackages();
+        await loadPackages(salonId);
       } catch (error) {
         console.error("Error deleting package:", error);
         Alert.alert("Hata", "Paket silinirken hata oluştu");
-      } finally {
-        setLoading(false);
       }
     },
-    [loadPackages]
+    [salonId]
   );
 
-  const handleSaveCampaign = useCallback((updatedCampaign: Campaign) => {
-    setCampaign(updatedCampaign);
-    console.log("Kampanya kaydedildi:", updatedCampaign);
-    console.log("Giriş Eşiği:", updatedCampaign.entryThreshold, "giriş");
-    console.log("Bonus Ay:", updatedCampaign.bonusMonths, "ay");
-    console.log("Açıklama:", updatedCampaign.description);
-    
-    // TODO: Backend'e kampanya verilerini kaydet
-    // await campaignService.updateCampaign(updatedCampaign);
+  const handleSaveCampaign = useCallback(async (updatedCampaign: Campaign) => {
+    try {
+      await couponService.updateCouponLimit({
+        GelmeSayisi: updatedCampaign.entryThreshold,
+        EkSure: updatedCampaign.bonusMonths,
+      });
+
+      setCampaign(updatedCampaign);
+      Alert.alert("Başarılı", "Kampanya ayarları güncellendi");
+      console.log("Kampanya kaydedildi:", updatedCampaign);
+      console.log("Giriş Eşiği:", updatedCampaign.entryThreshold, "giriş");
+      console.log("Bonus Ay:", updatedCampaign.bonusMonths, "ay");
+    } catch (error) {
+      console.error("Error saving campaign:", error);
+      Alert.alert("Hata", "Kampanya kaydedilirken hata oluştu");
+    }
   }, []);
 
   const PackageCard = ({ pkg }: { pkg: Package }) => (
@@ -274,6 +253,7 @@ export default function SalonPaketleriScreen() {
       <ScrollView
         className="flex-1 px-4 pt-4"
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 30 }}
       >
         {loading ? (
           <View className="flex-1 items-center justify-center py-20">
@@ -291,7 +271,7 @@ export default function SalonPaketleriScreen() {
             </Text>
             <TouchableOpacity
               className="bg-[#21BBD5] px-6 py-3 rounded-lg"
-              onPress={loadPackages}
+              onPress={() => loadPackages(salonId)}
             >
               <Text className="text-white font-medium">Tekrar Dene</Text>
             </TouchableOpacity>
@@ -327,9 +307,7 @@ export default function SalonPaketleriScreen() {
                 className="bg-[#21BBD5] bg-opacity-20 px-4 py-3 rounded-full"
                 onPress={handleOpenCampaignModal}
               >
-                <Text className="text-white text-xs font-medium">
-                  Yönet
-                </Text>
+                <Text className="text-white text-xs font-medium">Yönet</Text>
               </TouchableOpacity>
             </View>
           </View>

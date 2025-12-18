@@ -1,5 +1,16 @@
 // services/shared/movementService.ts
-const API_BASE_URL = "http://localhost:5196/api";
+import { apiClient } from "@/services/apiClient";
+
+// Frontend format için Movement interface
+export interface Movement {
+  id: string;
+  name: string;
+  categories: string[];
+  difficulty?: string; // kolay, orta, zor
+  description?: string;
+  sets?: number;
+  reps?: number;
+}
 
 export interface MovementRequest {
   HareketAdi: string;
@@ -19,68 +30,22 @@ export interface MovementResponse {
 export const movementService = {
   // Tüm hareketleri getir
   async getAllMovements(): Promise<MovementResponse[]> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Hareket`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Get movements error:", error);
-      throw error;
-    }
+    return await apiClient.get<MovementResponse[]>("/admin/Hareket");
   },
 
   // ID'ye göre hareket getir
   async getMovementById(id: number): Promise<MovementResponse> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Hareket/${id}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Get movement by id error:", error);
-      throw error;
-    }
+    return await apiClient.get<MovementResponse>(`/admin/Hareket/${id}`);
   },
 
   // Yeni hareket oluştur
   async createMovement(
     movementData: MovementRequest
   ): Promise<{ message: string }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Hareket`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(movementData),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Create movement error:", error);
-      throw error;
-    }
+    return await apiClient.post<{ message: string }>(
+      "/admin/Hareket",
+      movementData
+    );
   },
 
   // Hareketi güncelle
@@ -88,44 +53,31 @@ export const movementService = {
     id: number,
     movementData: MovementRequest
   ): Promise<{ message: string }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Hareket/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(movementData),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Update movement error:", error);
-      throw error;
-    }
+    return await apiClient.put<{ message: string }>(
+      `/admin/Hareket/${id}`,
+      movementData
+    );
   },
 
   // Hareketi sil
   async deleteMovement(id: number): Promise<{ message: string }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/Hareket/${id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Delete movement error:", error);
-      throw error;
-    }
+    return await apiClient.delete<{ message: string }>(`/admin/Hareket/${id}`);
   },
 };
+
+// Backend'den gelen Movement'ı frontend formatına dönüştür
+export const mapMovementToFrontend = (item: MovementResponse): Movement => ({
+  id: item.HareketId?.toString() || Math.random().toString(),
+  name: item.HareketAdi || "",
+  categories: item.Kategori ? [item.Kategori] : [],
+  difficulty: item.ZorlukSeviyesi || "orta",
+  description: item.HareketMedia || undefined,
+});
+
+// Frontend'den gelen Movement'ı backend formatına dönüştür
+export const mapMovementToBackend = (movement: Movement): MovementRequest => ({
+  HareketAdi: movement.name,
+  Kategori: movement.categories[0] || "",
+  ZorlukSeviyesi: movement.difficulty || "orta",
+  HareketMedia: movement.description,
+});

@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { Program, Exercise } from "@/contexts/ProgramContext";
+import { Program, Exercise } from "@/store/programStore";
 
 interface CreateProgramModalProps {
   visible: boolean;

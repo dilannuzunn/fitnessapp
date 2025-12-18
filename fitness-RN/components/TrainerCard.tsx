@@ -2,26 +2,7 @@ import React, { useState } from "react";
 import { View, TouchableOpacity, Image } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
-
-interface Trainer {
-  id: number;
-  name: string;
-  specialty: string;
-  students: number;
-  experience: string;
-  status: string;
-  onLeave?: boolean;
-  gender?: "Erkek" | "Kadın";
-  photo?: string;
-  phone?: string;
-  email?: string;
-  certification?: string;
-  hourlyRate?: string;
-  availability?: string[];
-  bio?: string;
-  birthDate?: string;
-  capacity?: number;
-}
+import { type Trainer } from "@/services/admin/antrenorService";
 
 interface TrainerCardProps {
   trainer: Trainer;

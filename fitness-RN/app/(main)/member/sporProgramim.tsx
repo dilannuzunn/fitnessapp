@@ -4,10 +4,10 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useUserPrograms } from "@/context/UserProgramsContext";
+import { useUserProgramsStore } from "@/store/userProgramsStore";
 
 export default function SporProgramimScreen() {
-  const { addedPrograms, removeProgram } = useUserPrograms();
+  const { addedPrograms, removeProgram } = useUserProgramsStore();
 
   console.log("Spor Programım sayfasında addedPrograms:", addedPrograms);
 

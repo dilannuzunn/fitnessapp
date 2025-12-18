@@ -4,10 +4,10 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useUserProfile } from "@/context/UserProfileContext";
+import { useUserProfileStore } from "@/store/userProfileStore";
 
 export default function TrainerQRScreen() {
-  const { profile } = useUserProfile();
+  const { profile } = useUserProfileStore();
 
   const generateMyQR = () => {
     Alert.alert(

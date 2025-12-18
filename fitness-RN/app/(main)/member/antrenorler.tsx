@@ -3,15 +3,18 @@ import { View, ScrollView } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { useTrainerStorage } from "@/context/TrainerStorageContext";
+import { useTrainerStore } from "@/store/trainerStore";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function AntrenerlerScreen() {
-  const { trainers } = useTrainerStorage();
+  const { trainers } = useTrainerStore();
 
   // Salona kayıtlı olan tüm antrenörleri göster (izinli olanlar hariç)
   const availableTrainers = useMemo(() => {
-    return trainers.filter((trainer) => !trainer.onLeave);
+    return trainers.filter(
+      (trainer) =>
+        trainer.AntrenorBilgi && trainer.AntrenorBilgi.İzinDurumu === 0
+    );
   }, [trainers]);
 
   return (
@@ -34,7 +37,7 @@ export default function AntrenerlerScreen() {
 
             {availableTrainers.map((trainer) => (
               <View
-                key={trainer.id}
+                key={trainer.Id}
                 className="bg-[#3A4857] rounded-2xl p-4 mb-4 flex-row items-center"
               >
                 {/* Avatar */}
@@ -45,14 +48,15 @@ export default function AntrenerlerScreen() {
                 {/* Trainer Info */}
                 <View className="flex-1">
                   <Text className="text-white text-lg font-semibold mb-1">
-                    {trainer.name}
+                    {trainer.Ad} {trainer.Soyad}
                   </Text>
                   <Text className="text-gray-400 text-sm mb-2">
-                    {trainer.specialty || "Genel Antrenör"}
+                    {trainer.AntrenorBilgi?.Uzmanliklar?.join(", ") ||
+                      "Genel Antrenör"}
                   </Text>
-                  {trainer.phone && (
+                  {trainer.Telefon && (
                     <Text className="text-cyan-400 text-s">
-                      {trainer.phone}
+                      {trainer.Telefon}
                     </Text>
                   )}
                 </View>

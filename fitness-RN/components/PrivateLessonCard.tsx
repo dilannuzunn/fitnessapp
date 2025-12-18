@@ -2,16 +2,7 @@ import React from "react";
 import { View, TouchableOpacity } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
-
-interface PrivateLesson {
-  id: number;
-  date: string;
-  time: string;
-  room: string;
-  member: string;
-  trainer: string;
-  status: "Planlandı" | "Onaylandı" | "İptal Edildi";
-}
+import { type PrivateLessonResponse as PrivateLesson } from "@/services/admin/randevuService";
 
 interface PrivateLessonCardProps {
   lesson: PrivateLesson;

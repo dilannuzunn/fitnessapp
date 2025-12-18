@@ -1,4 +1,6 @@
 // services/auth/authService.ts
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 interface LoginResponse {
   success: boolean;
   message: string;
@@ -74,6 +76,12 @@ export const authService = {
       );
 
       const data = await response.json();
+      
+      // Login başarılı - token'ı AsyncStorage'a kaydet
+      if (data.success && data.user?.token) {
+        await AsyncStorage.setItem("authToken", data.user.token);
+      }
+      
       return data;
     } catch (error) {
       console.error("Verify code error:", error);
@@ -82,5 +90,10 @@ export const authService = {
         message: "Bağlantı hatası. Lütfen tekrar deneyin.",
       };
     }
+  },
+
+  async logout(): Promise<void> {
+    // Logout - token'ı temizle
+    await AsyncStorage.removeItem("authToken");
   },
 };

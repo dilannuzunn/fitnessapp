@@ -10,33 +10,24 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { couponService } from "@/services/admin/kuponService";
-
-interface MemberNearThreshold {
-  UyeId?: number;
-  AdSoyad?: string;
-  GelmeGunSayisi?: number;
-  id?: number;
-  name?: string;
-  entryCount?: number;
-}
-
-interface CouponWinner {
-  id: number;
-  name: string;
-  couponCode: string;
-}
+import {
+  couponService,
+  MemberNearThreshold,
+  CouponWinner,
+} from "@/services/admin/kuponService";
 
 export default function KuponYonetimiScreen() {
   const [membersNearThreshold, setMembersNearThreshold] = useState<
     MemberNearThreshold[]
   >([]);
-  const [couponWinners] = useState<CouponWinner[]>([]);
+  const [couponWinners, setCouponWinners] = useState<CouponWinner[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadMembersNearThreshold();
+    // TODO: Backend'de GET /api/admin/Kupon/kazananlar endpoint'i eklenmeli
+    // loadCouponWinners();
   }, []);
 
   const loadMembersNearThreshold = async () => {
@@ -53,9 +44,24 @@ export default function KuponYonetimiScreen() {
     }
   };
 
+  // TODO: Backend'de GET /api/admin/Kupon/kazananlar endpoint'i eklenmeli
+  // Backend ekibinden istenmesi gereken endpoint:
+  // GET /api/admin/Kupon/kazananlar  
+  // Response: [{ UyeId, AdSoyad, Telefon, KuponKodu }]
+  /*
+  const loadCouponWinners = async () => {
+    try {
+      const data = await couponService.getCouponWinners();
+      setCouponWinners(data);
+    } catch (err) {
+      console.error("Error loading coupon winners:", err);
+    }
+  };
+  */
+
   const handleDefineCoupon = (member: MemberNearThreshold) => {
-    const memberId = member.id ?? member.UyeId;
-    const memberName = member.name ?? member.AdSoyad;
+    const memberId = member.id;
+    const memberName = member.name;
 
     Alert.alert(
       "Kupon Tanımla",
@@ -74,6 +80,7 @@ export default function KuponYonetimiScreen() {
               Alert.alert("Başarılı", result.message);
               // Listeyi yenile
               loadMembersNearThreshold();
+              // loadCouponWinners(); // Backend endpoint eksik
             } catch (err) {
               Alert.alert("Hata", "Kupon tanımlanırken hata oluştu");
               console.error("Error assigning coupon:", err);
@@ -138,20 +145,17 @@ export default function KuponYonetimiScreen() {
               </View>
 
               {membersNearThreshold.map((member) => {
-                const id = member.id ?? member.UyeId;
-                const name = member.name ?? member.AdSoyad;
-                const count = member.entryCount ?? member.GelmeGunSayisi;
                 return (
                   <View
-                    key={id}
+                    key={member.id}
                     className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
                   >
                     <View className="flex-1">
                       <Text className="text-white font-medium text-base">
-                        {name}
+                        {member.name}
                       </Text>
                       <Text className="text-gray-400 text-sm mt-1">
-                        {count} giriş
+                        {member.entryCount} giriş
                       </Text>
                     </View>
 

@@ -2,7 +2,7 @@ import React from "react";
 import { View, TouchableOpacity, Image } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { type MemberResponse } from "@/services/memberService";
+import { type MemberResponse } from "@/services/admin/uyeService";
 
 interface BackendMemberCardProps {
   member: MemberResponse;

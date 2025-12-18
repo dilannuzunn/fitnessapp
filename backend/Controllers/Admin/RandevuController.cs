@@ -33,7 +33,6 @@ namespace FitnessApp.Controllers
                     date = r.BaslangicZamani.Date,
                     time = r.BaslangicZamani.ToString("HH:mm"),
 
-                    room = (string?)null, // 🔥 salon şimdilik YOK
 
                     member = r.Randevuuye != null && r.Randevuuye.Uye != null
                         ? r.Randevuuye.Uye.ad + " " + r.Randevuuye.Uye.soyad

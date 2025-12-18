@@ -31,7 +31,10 @@ namespace FitnessApp.Controllers
             {
                 kupon.LimitId,
                 kupon.LimitGün,
-                kupon.EkSüre
+                kupon.EkSüre,
+                kupon.KBaslik,
+                kupon.KAciklama,
+                kupon.KAktifMi
             });
         }
         [AdminAuthorize]
@@ -49,7 +52,7 @@ namespace FitnessApp.Controllers
 
 
             if (girisSayisi < 100)
-                return BadRequest(new { message = "Üye henüz 100 girişe ulaşmadı." });
+                return BadRequest(new { message = "Üye henüz {} girişe ulaşmadı." });
 
 
             var aktifKuponVarMi = await _context.Kuponlar
@@ -114,6 +117,9 @@ namespace FitnessApp.Controllers
             {
                 kupon = new KuponLimit
                 {
+                    KBaslik = dto.KBaslik,
+                    KAciklama = dto.KAciklama,
+                    KAktifMi = dto.KAktifMi,
                     LimitGün = dto.GelmeSayisi,
                     EkSüre = dto.EkSure
                 };
@@ -123,6 +129,9 @@ namespace FitnessApp.Controllers
             {
                 kupon.LimitGün = dto.GelmeSayisi;
                 kupon.EkSüre = dto.EkSure;
+                kupon.KBaslik = dto.KBaslik;
+                kupon.KAciklama = dto.KAciklama;
+                kupon.KAktifMi = dto.KAktifMi;
             }
 
             await _context.SaveChangesAsync();

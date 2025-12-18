@@ -45,6 +45,8 @@ public class FitnessDbContext : DbContext
 
     public DbSet<Derskatilim> DersKatilim { get; set; } = null!;
     public DbSet<KullaniciProgram> KullaniciProgramlar { get; set; } = null!;
+    public DbSet<HareketKategori> HareketKategoris { get; set; } = null!;
+    public DbSet<Kategori> Kategoriler { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -85,6 +87,19 @@ public class FitnessDbContext : DbContext
                   .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
                   .HasConstraintName("FK_antrenorbilgi_kullanici");
         });
+
+        modelBuilder.Entity<HareketKategori>()
+        .HasKey(kh => new { kh.HareketId, kh.KategoriId });
+
+    modelBuilder.Entity<HareketKategori>()
+        .HasOne(kh => kh.Hareket)
+        .WithMany(h => h.KategoriHareketler)
+        .HasForeignKey(kh => kh.HareketId);
+
+    modelBuilder.Entity<HareketKategori>()
+        .HasOne(kh => kh.Kategori)
+        .WithMany(k => k.KategoriHareketler)
+        .HasForeignKey(kh => kh.KategoriId);
 
         base.OnModelCreating(modelBuilder);
 

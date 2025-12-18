@@ -22,119 +22,164 @@ public class HareketController : ControllerBase
     public async Task<ActionResult<List<HareketDto>>> GetAllHareketler()
     {
         var hareketler = await _context.Hareketler
+            .Include(h => h.KategoriHareketler)
+                .ThenInclude(kh => kh.Kategori)
             .Select(h => new HareketDto
             {
                 HareketId = h.hareket_id,
                 HareketAdi = h.hareket_adi,
-                Kategori = h.kategori,
                 ZorlukSeviyesi = h.zorluk_seviyesi.ToString(),
-                HareketMedia = h.hareket_media
+                HareketMedia = h.hareket_media,
+                KategoriAdlari= h.KategoriHareketler
+                    .Select(kh => kh.Kategori.KategoriAdi)
+                    .ToList()
+
             })
             .ToListAsync();
 
         return Ok(hareketler);
     }
 
+
+
     // GET: api/hareket/{id}
     [HttpGet("{id}")]
     public async Task<ActionResult<HareketDto>> GetHareketById(int id)
     {
-        var h = await _context.Hareketler.FindAsync(id);
-        if (h == null) return NotFound();
+        var h = await _context.Hareketler
+            .Include(h => h.KategoriHareketler)
+                .ThenInclude(kh => kh.Kategori)
+            .FirstOrDefaultAsync(h => h.hareket_id == id);
+
+        if (h == null)
+            return NotFound(new { message = "Hareket bulunamadı." });
 
         var dto = new HareketDto
         {
             HareketId = h.hareket_id,
             HareketAdi = h.hareket_adi,
-            Kategori = h.kategori,
             ZorlukSeviyesi = h.zorluk_seviyesi.ToString(),
-            HareketMedia = h.hareket_media
+            HareketMedia = h.hareket_media,
+            KategoriAdlari= h.KategoriHareketler
+                .Select(kh => kh.Kategori.KategoriAdi)
+                .ToList()
         };
 
         return Ok(dto);
     }
 
+
+
     [AdminAuthorize]
     [HttpPost]
     public async Task<ActionResult> CreateHareket(HareketDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.HareketAdi))
-            return BadRequest(new { message = "Hareket adı boş olamaz." });
-
-        var mevcutHareket = await _context.Hareketler
-            .FirstOrDefaultAsync(h => h.hareket_adi.ToLower() == dto.HareketAdi.ToLower());
-
-        if (mevcutHareket != null)
-            return BadRequest(new { message = "Bu isimde bir hareket zaten mevcut." });
-
         if (!Enum.TryParse<zorluk_tipi>(dto.ZorlukSeviyesi, true, out var zorluk))
-            return BadRequest(new { message = "Geçersiz zorluk seviyesi değeri." });
+            return BadRequest(new { message = "Zorluk seviyesi hatalı" });
 
-        var hareket = new Hareket
+        using var transaction = await _context.Database.BeginTransactionAsync();
+
+        try
         {
-            hareket_adi = dto.HareketAdi,
-            kategori = dto.Kategori,
-            zorluk_seviyesi = zorluk,
-            hareket_media = dto.HareketMedia
-        };
+            // 1️⃣ Hareket ekle
+            var hareket = new Hareket
+            {
+                hareket_adi = dto.HareketAdi.Trim(),
+                zorluk_seviyesi = zorluk,
+                hareket_media = dto.HareketMedia
+            };
 
-        _context.Hareketler.Add(hareket);
-        await _context.SaveChangesAsync();
+            _context.Hareketler.Add(hareket);
+            await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetHareketById), new { id = hareket.hareket_id },
-            new { message = "Hareket başarıyla eklendi." });
+            // 2️⃣ Kategorileri işle
+            foreach (var kategoriAdi in dto.KategoriAdlari.Distinct())
+            {
+                var temizAd = kategoriAdi.Trim();
+
+                var kategori = await _context.Kategoriler
+                    .FirstOrDefaultAsync(k =>
+                        k.KategoriAdi.ToLower() == temizAd.ToLower());
+
+                // Yoksa otomatik ekle
+                if (kategori == null)
+                {
+                    kategori = new Kategori
+                    {
+                        KategoriAdi = temizAd
+                    };
+
+                    _context.Kategoriler.Add(kategori);
+                    await _context.SaveChangesAsync();
+                }
+
+                // 3️⃣ Ara tabloya bağla
+                _context.HareketKategoris.Add(new HareketKategori
+                {
+                    HareketId = hareket.hareket_id,
+                    KategoriId = kategori.KategoriId
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return Ok(new { message = "Hareket ve kategoriler başarıyla eklendi" });
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
+
+
+
+
+
 
     [AdminAuthorize]
     [HttpPut("{id}")]
     public async Task<ActionResult> UpdateHareket(int id, HareketDto dto)
     {
-        var hareket = await _context.Hareketler.FindAsync(id);
+        var hareket = await _context.Hareketler
+            .Include(h => h.KategoriHareketler)
+            .FirstOrDefaultAsync(h => h.hareket_id == id);
+
         if (hareket == null)
-            return NotFound(new { message = "Hareket bulunamadı." });
+            return NotFound();
 
-        if (!string.IsNullOrWhiteSpace(dto.HareketAdi))
-            hareket.hareket_adi = dto.HareketAdi;
-
-        hareket.kategori = dto.Kategori;
-
-        if (!string.IsNullOrWhiteSpace(dto.ZorlukSeviyesi))
-        {
-            if (!Enum.TryParse<zorluk_tipi>(dto.ZorlukSeviyesi, true, out var zorluk))
-                return BadRequest(new { message = "Geçersiz zorluk seviyesi değeri." });
-            hareket.zorluk_seviyesi = zorluk;
-        }
-
+        hareket.hareket_adi = dto.HareketAdi;
         hareket.hareket_media = dto.HareketMedia;
 
-        await _context.SaveChangesAsync();
-        return Ok(new { message = "Hareket güncellendi." });
-    }
-    [AdminAuthorize]
-[HttpGet("kategoriler")]
-public async Task<IActionResult> GetHareketKategoriler()
-{
-    var kategoriler = await _context.Hareketler
-        .Where(h => h.kategori != null && h.kategori != "")
-        .Select(h => h.kategori!)
-        .Distinct()
-        .OrderBy(k => k)
-        .ToListAsync();
+        if (Enum.TryParse<zorluk_tipi>(dto.ZorlukSeviyesi, true, out var zorluk))
+            hareket.zorluk_seviyesi = zorluk;
 
-    return Ok(kategoriler);
-}
+        // Eski kategorileri sil
+        _context.HareketKategoris.RemoveRange(hareket.KategoriHareketler);
+
+        await _context.SaveChangesAsync();
+        return Ok("Güncellendi");
+    }
 
     [AdminAuthorize]
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteHareket(int id)
     {
-        var hareket = await _context.Hareketler.FindAsync(id);
+        var hareket = await _context.Hareketler
+            .Include(h => h.KategoriHareketler)
+            .FirstOrDefaultAsync(h => h.hareket_id == id);
+
         if (hareket == null)
-            return NotFound(new { message = "Hareket bulunamadı." });
+            return NotFound();
 
+        _context.HareketKategoris.RemoveRange(hareket.KategoriHareketler);
         _context.Hareketler.Remove(hareket);
-        await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Hareket başarıyla silindi." });
+        await _context.SaveChangesAsync();
+        return Ok("Silindi");
     }
+
+
+
 }

@@ -31,7 +31,7 @@ namespace FitnessApp.Dto
         public int MaxKatilimci { get; set; }
         public string? Aciklama { get; set; }
 
-        public List<DersGunleriDto>? DersGunleri { get; set; }
+        public List<DersGunleriDto>? DersGunleri { get; set; } = new();
     }
 
 

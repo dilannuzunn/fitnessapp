@@ -19,42 +19,40 @@ namespace FitnessApp.Controllers
             _context = context;
         }
         [HttpGet("ozel-ders")]
-public async Task<IActionResult> GetOzelDersler()
-{
-    var list = await _context.randevular
-        .Where(r => r.Tur == randevu_tur_enum.ozel)
-        .Include(r => r.Antrenor)
-        .Include(r => r.Randevuuye)
-            .ThenInclude(ru => ru.Uye)
-        .OrderByDescending(r => r.BaslangicZamani)
-        .Select(r => new
+        public async Task<IActionResult> GetOzelDersler()
         {
-            id = r.RandevuId,
-            date = r.BaslangicZamani.Date,
-            time = r.BaslangicZamani.ToString("HH:mm"),
+            var list = await _context.randevular
+                .Where(r => r.Tur == randevu_tur_enum.ozel)
+                .Include(r => r.Antrenor)
+                .Include(r => r.Randevuuye)
+                    .ThenInclude(ru => ru.Uye)
+                .OrderByDescending(r => r.BaslangicZamani)
+                .Select(r => new
+                {
+                    id = r.RandevuId,
+                    date = r.BaslangicZamani.Date,
+                    time = r.BaslangicZamani.ToString("HH:mm"),
 
-            room = (string?)null, // 🔥 salon şimdilik YOK
+                    room = (string?)null, // 🔥 salon şimdilik YOK
 
-            member = r.Randevuuye != null && r.Randevuuye.Uye != null
-                ? r.Randevuuye.Uye.ad + " " + r.Randevuuye.Uye.soyad
-                : null,
+                    member = r.Randevuuye != null && r.Randevuuye.Uye != null
+                        ? r.Randevuuye.Uye.ad + " " + r.Randevuuye.Uye.soyad
+                        : null,
 
-            memberPhone = r.Randevuuye != null && r.Randevuuye.Uye != null
-                ? r.Randevuuye.Uye.telefon
-                : null,
+                    memberPhone = r.Randevuuye != null && r.Randevuuye.Uye != null
+                        ? r.Randevuuye.Uye.telefon
+                        : null,
 
-            trainer = r.Antrenor != null
-                ? r.Antrenor.ad + " " + r.Antrenor.soyad
-                : null,
+                    trainer = r.Antrenor != null
+                        ? r.Antrenor.ad + " " + r.Antrenor.soyad
+                        : null,
 
-            status = r.Durum.ToString()
-        })
-        .ToListAsync();
+                    status = r.Durum.ToString()
+                })
+                .ToListAsync();
 
-    return Ok(list);
-}
-
-
+            return Ok(list);
+        }
 
         [HttpPost("ozel-ders")]
         public async Task<IActionResult> CreateOzelDers([FromBody] RandevuDto dto)

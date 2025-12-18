@@ -46,10 +46,8 @@ namespace FitnessApp.Controllers.Uye
                 MaxKatilimci = d.MaxKatilimci,
                 Aciklama = d.Aciklama,
                 KatildiMi = kullaniciKatilimlari.Contains(d.GrupDersId),
-
                 DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
                 {
-                    Id = g.Id,
                     Gun = g.Gun,
                     BaslangicSaati = g.BaslangicSaati,
                     BitisSaati = g.BitisSaati
@@ -137,7 +135,6 @@ namespace FitnessApp.Controllers.Uye
                 KatilimTarihi = katilimlar.First(k => k.DersId == d.GrupDersId).KatilimTarihi,
                 DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
                 {
-                    Id = g.Id,
                     Gun = g.Gun,
                     BaslangicSaati = g.BaslangicSaati,
                     BitisSaati = g.BitisSaati

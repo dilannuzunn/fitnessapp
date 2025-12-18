@@ -31,7 +31,6 @@ public class GrupDersController : Controller
             Aciklama = d.Aciklama,
             DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
             {
-                Id = g.Id,
                 Gun = g.Gun,
                 BaslangicSaati = g.BaslangicSaati,
                 BitisSaati = g.BitisSaati
@@ -62,7 +61,6 @@ public class GrupDersController : Controller
             Aciklama = ders.Aciklama,
             DersGunleri = ders.DersGunleri.Select(g => new DersGunleriDto
             {
-                Id = g.Id,
                 Gun = g.Gun,
                 BaslangicSaati = g.BaslangicSaati,
                 BitisSaati = g.BitisSaati

@@ -36,71 +36,73 @@ namespace FitnessApp.Controllers
         }
         [AdminAuthorize]
         [HttpPost("tanımla/{userId}")]
-public async Task<IActionResult> DefineCoupon(int userId)
-{
-    var uye = await _context.kullanici.FindAsync(userId);
-    if (uye == null)
-        return NotFound(new { message = "Üye bulunamadı." });
-
-    // 100 giriş kontrolü (enum yoksa int kullan)
-    var girisSayisi = await _context.SalonGirisCikislar
-    .Where(x => x.KullaniciId == userId && x.Durum == giris_durum_enum.giris)
-    .CountAsync();
-
-
-    if (girisSayisi < 100)
-        return BadRequest(new { message = "Üye henüz 100 girişe ulaşmadı." });
-
-    
-    var aktifKuponVarMi = await _context.Kuponlar
-        .AnyAsync(k => k.KullaniciId == userId && k.Aktif);
-
-    if (aktifKuponVarMi)
-        return BadRequest(new { message = "Üyenin zaten aktif bir kuponu var." });
-
-    var couponCode = $"FIT-{Guid.NewGuid():N}".Substring(0, 12).ToUpper();
-
-
-    var kupon = new Kupon
-    {
-        KullaniciId = userId,
-        KuponKodu = couponCode,
-        BaslangicTarihi = DateTime.Now,
-        BitisTarihi = DateTime.Now.AddMonths(1),
-        Aktif = true,
-        OlusturmaTarihi = DateTime.Now
-    };
-
-    _context.Kuponlar.Add(kupon);
-    await _context.SaveChangesAsync();
-
-    return Ok(new
-    {
-        message = "Kupon başarıyla tanımlandı.",
-        couponCode
-    });
-}
-[AdminAuthorize]
-[HttpGet("kazananlar")]
-public async Task<IActionResult> GetKuponKazananlar()
-{
-    var kazananlar = await _context.Kuponlar
-        .Include(k => k.Kullanici)
-        .OrderByDescending(k => k.OlusturmaTarihi)
-        .Select(k => new
+        public async Task<IActionResult> DefineCoupon(int userId)
         {
-            kuponId = k.KuponId,
-            kullaniciId = k.KullaniciId,
-            adSoyad = k.Kullanici.ad + " " + k.Kullanici.soyad,
-            kuponKodu = k.KuponKodu,
-            baslangicTarihi = k.BaslangicTarihi,
-            bitisTarihi = k.BitisTarihi,
-            aktif = k.Aktif
-        })
-        .ToListAsync();
+            var uye = await _context.kullanici.FindAsync(userId);
+            if (uye == null)
+                return NotFound(new { message = "Üye bulunamadı." });
 
-    return Ok(kazananlar);
-}
+            // 100 giriş kontrolü (enum yoksa int kullan)
+            var girisSayisi = await _context.SalonGirisCikislar
+            .Where(x => x.KullaniciId == userId && x.Durum == giris_durum_enum.giris)
+            .CountAsync();
+
+
+            if (girisSayisi < 100)
+                return BadRequest(new { message = "Üye henüz 100 girişe ulaşmadı." });
+
+
+            var aktifKuponVarMi = await _context.Kuponlar
+                .AnyAsync(k => k.KullaniciId == userId && k.Aktif);
+
+            if (aktifKuponVarMi)
+                return BadRequest(new { message = "Üyenin zaten aktif bir kuponu var." });
+
+            var couponCode = $"FIT-{Guid.NewGuid():N}".Substring(0, 12).ToUpper();
+
+
+            var kupon = new Kupon
+            {
+                KullaniciId = userId,
+                KuponKodu = couponCode,
+                BaslangicTarihi = DateTime.Now,
+                BitisTarihi = DateTime.Now.AddMonths(1),
+                Aktif = true,
+                OlusturmaTarihi = DateTime.Now
+            };
+
+            _context.Kuponlar.Add(kupon);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Kupon başarıyla tanımlandı.",
+                couponCode
+            });
+        }
+
+        [AdminAuthorize]
+        [HttpGet("kazananlar")]
+        public async Task<IActionResult> GetKuponKazananlar()
+        {
+            var kazananlar = await _context.Kuponlar
+                .Include(k => k.Kullanici)
+                .OrderByDescending(k => k.OlusturmaTarihi)
+                .Select(k => new
+                {
+                    kuponId = k.KuponId,
+                    kullaniciId = k.KullaniciId,
+                    adSoyad = k.Kullanici.ad + " " + k.Kullanici.soyad,
+                    kuponKodu = k.KuponKodu,
+                    baslangicTarihi = k.BaslangicTarihi,
+                    bitisTarihi = k.BitisTarihi,
+                    aktif = k.Aktif
+                })
+                .ToListAsync();
+
+            return Ok(kazananlar);
+        }
+
 
         [AdminAuthorize]
         [HttpPut]

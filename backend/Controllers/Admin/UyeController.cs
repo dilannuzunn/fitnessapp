@@ -57,8 +57,6 @@ namespace FitnessApp.Controllers
             return Ok(uyelerDto);
         }
 
-
-
         [AdminAuthorize]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetUyeById(int id)
@@ -73,8 +71,16 @@ namespace FitnessApp.Controllers
                     Email = k.email,
                     Telefon = k.telefon,
                     Rol = rol_tipi.uye,
+                    PaketAdi = k.Abonelikler
+                    .Where(a => a.durum == abonelik_durum_enum.aktif)
+                    .Select(a => a.Paket.paket_adi)
+                    .FirstOrDefault(),
+                    KalanGun = k.Abonelikler
+                    .Where(a => a.durum == abonelik_durum_enum.aktif)
+                    .Select(a => (int?)Math.Max(0, (int)(a.BitisTarihi - DateTime.Now).TotalDays))
+                    .FirstOrDefault() ?? 0,
                     DogumTarihi = k.dogum_tarihi,
-                    Cinsiyet = k.cinsiyet.ToString(),
+                    Cinsiyet = k.cinsiyet,
                     AcilDurumTel = k.AcilDurumTel,
                     Notlar = k.Notlar,
                 })

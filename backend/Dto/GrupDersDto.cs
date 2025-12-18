@@ -37,8 +37,6 @@ namespace FitnessApp.Dto
     public class DersGunleriDto
     {
 
-        public int Id { get; set; }
-        public int GrupDersId { get; set; }
         public string? Gun { get; set; }
         public TimeSpan BaslangicSaati { get; set; }
         public TimeSpan BitisSaati { get; set; }

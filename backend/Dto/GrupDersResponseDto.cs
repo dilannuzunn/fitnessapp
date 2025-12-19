@@ -20,6 +20,7 @@ namespace FitnessApp.Dto
         public string? DersIsmi { get; set; }
         public DateTime Tarih { get; set; }
         public int MaxKatilimci { get; set; }
+        public int KatilimciSayisi { get; set; }
         public string? Aciklama { get; set; }
         public List<DersGunleriDto>? DersGunleri { get; set; }
     }

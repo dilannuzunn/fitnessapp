@@ -15,29 +15,31 @@ public class GrupDersController : Controller
     }
 
     [HttpGet("grup-ders")]
-    public async Task<IActionResult> GetAll()
-    {
-        var dersler = await _context.GrupDersleri
-            .Include(g => g.DersGunleri)
-            .ToListAsync();
-
-        var response = dersler.Select(d => new GrupDersResponseAdminDto
+        public async Task<IActionResult> GetAll()
         {
-            GrupDersId = d.GrupDersId,
-            DersIsmi = d.DersIsmi,
-            Tarih = d.Tarih,
-            MaxKatilimci = d.MaxKatilimci,
-            Aciklama = d.Aciklama,
-            DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
-            {
-                Gun = g.Gun,
-                BaslangicSaati = g.BaslangicSaati,
-                BitisSaati = g.BitisSaati
-            }).ToList()
-        });
+            var dersler = await _context.GrupDersleri
+                .Include(g => g.DersGunleri)
+                .Include(g => g.DersAntrenor)
+                .ToListAsync();
 
-        return Ok(response);
-    }
+            var response = dersler.Select(d => new GrupDersResponseAdminDto
+            {
+                GrupDersId = d.GrupDersId,
+                DersIsmi = d.DersIsmi,
+                Tarih = d.Tarih,
+                MaxKatilimci = d.MaxKatilimci,
+                Aciklama = d.Aciklama,
+                KatilimciSayisi = _context.DersKatilim.Count(k => k.DersId == d.GrupDersId),
+                DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
+                {
+                    Gun = g.Gun,
+                    BaslangicSaati = g.BaslangicSaati,
+                    BitisSaati = g.BitisSaati
+                }).ToList()
+            }).ToList();
+
+            return Ok(response);
+        }
 
 
     [HttpGet("{id}")]
@@ -45,11 +47,9 @@ public class GrupDersController : Controller
     {
         var ders = await _context.GrupDersleri
             .Include(g => g.DersGunleri)
+            .Include(g => g.DersAntrenor)
             .FirstOrDefaultAsync(g => g.GrupDersId == id);
-
-        if (ders == null)
-            return NotFound();
-
+        if (ders == null) return NotFound();
         var response = new GrupDersResponseAdminDto
         {
             GrupDersId = ders.GrupDersId,
@@ -57,6 +57,7 @@ public class GrupDersController : Controller
             Tarih = ders.Tarih,
             MaxKatilimci = ders.MaxKatilimci,
             Aciklama = ders.Aciklama,
+            KatilimciSayisi = _context.DersKatilim.Count(k => k.DersId == ders.GrupDersId),
             DersGunleri = ders.DersGunleri.Select(g => new DersGunleriDto
             {
                 Gun = g.Gun,
@@ -67,6 +68,7 @@ public class GrupDersController : Controller
 
         return Ok(response);
     }
+        
     [HttpPut("grup-ders/{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] GrupDersUpdateDto dto)
     {

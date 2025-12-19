@@ -131,7 +131,6 @@ public class AntrenorController : ControllerBase
                 fotograf = dto.AntrenorBilgi.Fotograf,
                 saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret,
                 izin_durumu = dto.AntrenorBilgi.İzinDurumu,
-                salon_id = dto.AntrenorBilgi.SalonId,
                 deneyim_yili = dto.AntrenorBilgi.DeneyimYili,
                 sertifika_yolu = dto.AntrenorBilgi.SertifikaYolu,
                 aylik_uye_kapasitesi = dto.AntrenorBilgi.AylikUyeKapasitesi
@@ -169,22 +168,23 @@ public class AntrenorController : ControllerBase
         return Ok(new { kullanici.kullanici_id, success = true });
     }
     // 🔽 Dropdown için sade antrenör listesi
-[AdminAuthorize]
-[HttpGet("liste")]
-public async Task<IActionResult> GetAntrenorDropdown()
-{
-    var list = await _context.kullanici
-        .Where(x => x.rol == rol_tipi.antrenor)
-        .Select(x => new
-        {
-            Id = x.kullanici_id,
-            AdSoyad = x.ad + " " + x.soyad
-        })
-        .OrderBy(x => x.AdSoyad)
-        .ToListAsync();
+    [AdminAuthorize]
+    [HttpGet("liste")]
+    public async Task<IActionResult> GetAntrenorDropdown()
+    {
+        var list = await _context.kullanici
+            .Where(x => x.rol == rol_tipi.antrenor)
+            .Select(x => new
+            {
+                Id = x.kullanici_id,
+                AdSoyad = x.ad + " " + x.soyad
+            })
+            .OrderBy(x => x.AdSoyad)
+            .ToListAsync();
 
-    return Ok(list);
-}
+        return Ok(list);
+    }
+
 
 
     [HttpDelete("{id}")]

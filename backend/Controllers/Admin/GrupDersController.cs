@@ -26,7 +26,6 @@ public class GrupDersController : Controller
             GrupDersId = d.GrupDersId,
             DersIsmi = d.DersIsmi,
             Tarih = d.Tarih,
-            Saat = d.Saat,
             MaxKatilimci = d.MaxKatilimci,
             Aciklama = d.Aciklama,
             DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
@@ -56,7 +55,6 @@ public class GrupDersController : Controller
             GrupDersId = ders.GrupDersId,
             DersIsmi = ders.DersIsmi,
             Tarih = ders.Tarih,
-            Saat = ders.Saat,
             MaxKatilimci = ders.MaxKatilimci,
             Aciklama = ders.Aciklama,
             DersGunleri = ders.DersGunleri.Select(g => new DersGunleriDto
@@ -81,7 +79,6 @@ public class GrupDersController : Controller
 
         ders.DersIsmi=dto.DersIsmi;
         ders.Tarih = dto.Tarih;
-        ders.Saat = dto.Saat;
         ders.MaxKatilimci = dto.MaxKatilimci;
         ders.Aciklama = dto.Aciklama;
         ders.UpdatedAt = DateTime.Now;
@@ -136,14 +133,37 @@ public class GrupDersController : Controller
     }
 
 
-        
+
     [AdminAuthorize]
     [HttpPost]
-
     public async Task<IActionResult> Create([FromBody] GrupDersDto dto)
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
+
+        if (dto == null)
+            return BadRequest(new { message = "Gönderilen veri (dto) boş." });
+
+        if (dto.AntrenorId <= 0)
+            return BadRequest(new { message = "Geçerli bir AntrenorId giriniz." });
+
+        if (dto.MaxKatilimci <= 0)
+            return BadRequest(new { message = "MaxKatilimci 0'dan büyük olmalıdır." });
+
+        if (dto.Gunler == null || !dto.Gunler.Any())
+            return BadRequest(new { message = "En az bir gun bilgisi (Gunler) gönderilmelidir." });
+
+        // Validate each gun entry times
+        foreach (var g in dto.Gunler)
+        {
+            if (g == null)
+                return BadRequest(new { message = "Gunler içinde geçersiz bir öğe var." });
+            // Reject zero ticks coming from swagger default
+            if (g.BaslangicSaati == TimeSpan.Zero && g.BitisSaati == TimeSpan.Zero)
+                return BadRequest(new { message = $"{g.Gun} için başlangıç ve bitiş saatleri gönderilmemiş veya sıfır (Ticks=0)." });
+            if (g.BaslangicSaati >= g.BitisSaati)
+                return BadRequest(new { message = $"{g.Gun} için BaslangicSaati, BitisSaati'den önce olmalıdır." });
+        }
 
         var calismaGunleri = await _context.AntrenorCalismaGunleri
             .Where(a => a.AntrenorId == dto.AntrenorId && a.Dolu == false)
@@ -152,11 +172,11 @@ public class GrupDersController : Controller
 
         foreach (var gunDto in dto.Gunler)
         {
-            if (!calismaGunleri.Contains(gunDto.Gun))
+            if (string.IsNullOrWhiteSpace(gunDto.Gun) || !calismaGunleri.Contains(gunDto.Gun))
             {
                 return BadRequest(new
                 {
-                    message = $"Antrenör bu gün çalışmıyor: {gunDto.Gun}"
+                    message = $"Antrenör bu gün çalışmıyor veya gün bilgisi eksik: {gunDto.Gun}"
                 });
             }
         }
@@ -164,15 +184,15 @@ public class GrupDersController : Controller
         foreach (var gunDto in dto.Gunler)
         {
             bool cakisma = await _context.DersGunleri
-                .Include(d => d.GrupDers)
-                .AnyAsync(d =>
-                    d.Gun == gunDto.Gun &&
-                    d.GrupDers.DersAntrenor.Any(a => a.AntrenorId == dto.AntrenorId) &&
-                    (
-                        (gunDto.BaslangicSaati >= d.BaslangicSaati && gunDto.BaslangicSaati < d.BitisSaati) ||
-                        (gunDto.BitisSaati > d.BaslangicSaati && gunDto.BitisSaati <= d.BitisSaati)
-                    )
-                );
+            .Include(d => d.GrupDers)
+            .AnyAsync(d =>
+                d.Gun == gunDto.Gun &&
+                (d.GrupDers != null && d.GrupDers.DersAntrenor != null && d.GrupDers.DersAntrenor.Any(a => a.AntrenorId == dto.AntrenorId)) &&
+                (
+                    (gunDto.BaslangicSaati >= d.BaslangicSaati && gunDto.BaslangicSaati < d.BitisSaati) ||
+                    (gunDto.BitisSaati > d.BaslangicSaati && gunDto.BitisSaati <= d.BitisSaati)
+                )
+            );
 
             if (cakisma)
             {
@@ -187,7 +207,6 @@ public class GrupDersController : Controller
         {
             DersIsmi = dto.DersIsmi,
             Tarih = dto.Tarih,
-            Saat = dto.Saat,
             MaxKatilimci = dto.MaxKatilimci,
             Aciklama = dto.Aciklama
         };
@@ -224,7 +243,5 @@ public class GrupDersController : Controller
             message = "Grup dersi başarıyla oluşturuldu.",
             grupDersId = yeniDers.GrupDersId
         });
-
-
     }
 }

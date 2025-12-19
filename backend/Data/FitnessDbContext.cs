@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
-using fitneessapp.Models;
 using fitnessApp.Models;
 
 namespace FitnessApp.Data;
@@ -12,6 +11,7 @@ public class FitnessDbContext : DbContext
 
     public DbSet<Hareket> Hareketler { get; set; } = null!;
     public DbSet<Kullanici> kullanici { get; set; } = null!;
+    public DbSet<Derskatilim> Derskatilim { get; set; }
     public DbSet<AntrenorBilgi> AntrenorBilgiler { get; set; } = null!;
     public DbSet<Randevular> randevular { get; set; } = null!;
     public DbSet<HazirProgram> HazirProgramlar { get; set; }
@@ -163,7 +163,7 @@ public class FitnessDbContext : DbContext
         modelBuilder.Entity<AntrenorCalismaGunleri>(entity =>
             {
                 entity.ToTable("antrenorcalismagunleri");
-                entity.HasKey(e => e.Id);
+                entity.HasKey(e => new { e.AntrenorId, e.Gun });
                 entity.Property(e => e.AntrenorId).HasColumnName("antrenor_id");
                 entity.Property(e => e.Gun).HasColumnName("gun");
                 entity.Property(e => e.Dolu).HasColumnName("dolu");

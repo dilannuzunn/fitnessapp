@@ -80,7 +80,7 @@ namespace FitnessApp.Controllers
                     Telefon = user.telefon,
                     Cinsiyet = user.cinsiyet.ToString(),
                     Yas = yas,
-
+                    DogumTarihi = user.dogum_tarihi,
                     Boy = sonOlcum?.Boy,
                     Kilo = sonOlcum?.Kilo,
 

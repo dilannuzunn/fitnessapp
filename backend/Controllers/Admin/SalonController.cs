@@ -34,12 +34,13 @@ namespace FitnessApp.Controllers
                 s.telefon,
                 s.kapasite,
                 s.aciklama,
-                s.calisma_saatleri,
+                s.CalismaSaatiBas,
+                s.CalismaSaatiBit,
                 s.web_sitesi,
                 s.e_posta,
                 s.aktif_uye_sayisi,
                 ozellikler = s.salonOzellikleri
-                                .Select(r => new { r.ozellik.OzellikId, r.ozellik.Ad })
+                                .Select(r => new {r.ozellik.Ad })
                                 .ToList()
             });
 
@@ -57,11 +58,17 @@ namespace FitnessApp.Controllers
             if (salon == null)
                 return NotFound(new { message = "Salon bulunamadı." });
 
-            // Temel bilgileri güncelle
+
             salon.ad = salondto.ad;
             salon.adres = salondto.Adres;
             salon.telefon = salondto.Telefon;
             salon.kapasite = salondto.Kapasite;
+            salon.aciklama = salondto.Aciklama;
+            salon.CalismaSaatiBas = salondto.CalismaBaslangicSaati;
+            salon.CalismaSaatiBit = salondto.CalismaBitisSaati;
+            salon.web_sitesi = salondto.Web_sitesi;
+            salon.e_posta = salondto.E_posta;
+
 
             // Özellikleri string isimlerle güncelle
             if (salondto.OzellikAdlari != null && salondto.OzellikAdlari.Count > 0)
@@ -107,6 +114,11 @@ namespace FitnessApp.Controllers
                 salon.adres,
                 salon.telefon,
                 salon.kapasite,
+                salon.aciklama,
+                salon.CalismaSaatiBas,
+                salon.CalismaSaatiBit,
+                salon.web_sitesi,
+                salon.e_posta,
                 ozellikler = salon.salonOzellikleri
                                 .Select(r => new { r.ozellik.OzellikId, r.ozellik.Ad })
                                 .ToList()

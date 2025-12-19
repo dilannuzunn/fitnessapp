@@ -16,6 +16,7 @@ namespace FitnessApp.Dto
     public class GrupDersResponseAdminDto
     {
         public int GrupDersId { get; set; }
+        public int KatilimciSayisi { get; set; }
         public string? DersIsmi { get; set; }
         public DateTime Tarih { get; set; }
         public TimeSpan Saat { get; set; }

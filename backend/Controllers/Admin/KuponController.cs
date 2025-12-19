@@ -38,51 +38,71 @@ namespace FitnessApp.Controllers
             });
         }
         [AdminAuthorize]
-        [HttpPost("tanımla/{userId}")]
-        public async Task<IActionResult> DefineCoupon(int userId)
+[HttpPost("tanımla/{userId}")]
+public async Task<IActionResult> DefineCoupon(int userId)
+{
+    
+    var uye = await _context.kullanici.FindAsync(userId);
+    if (uye == null)
+        return NotFound(new { message = "Üye bulunamadı." });
+
+    
+    var kuponLimit = await _context.KuponLimit
+        .Where(x => x.KAktifMi)
+        .FirstOrDefaultAsync();
+
+    if (kuponLimit == null)
+        return BadRequest(new { message = "Aktif kupon limiti tanımlı değil." });
+
+   
+    var gelmeSayisi = await _context.SalonGirisCikislar
+        .Where(x => x.KullaniciId == userId &&
+                    x.Durum == giris_durum_enum.cikis)
+        .CountAsync();
+
+    
+    if (gelmeSayisi < kuponLimit.LimitGün)
+    {
+        return BadRequest(new
         {
-            var uye = await _context.kullanici.FindAsync(userId);
-            if (uye == null)
-                return NotFound(new { message = "Üye bulunamadı." });
+            message = $"Üyenin mevcut gelme sayısı: {gelmeSayisi}. " +
+                      $"Kupon için gereken gelme sayısı: {kuponLimit.LimitGün}."
+        });
+    }
 
-            // 100 giriş kontrolü (enum yoksa int kullan)
-            var girisSayisi = await _context.SalonGirisCikislar
-            .Where(x => x.KullaniciId == userId && x.Durum == giris_durum_enum.giris)
-            .CountAsync();
+    
+    var aktifKuponVarMi = await _context.Kuponlar
+        .AnyAsync(k => k.KullaniciId == userId && k.Aktif);
 
+    if (aktifKuponVarMi)
+        return BadRequest(new { message = "Üyenin zaten aktif bir kuponu var." });
 
-            if (girisSayisi < 100)
-                return BadRequest(new { message = "Üye henüz {} girişe ulaşmadı." });
+    
+    var couponCode = $"FIT-{Guid.NewGuid():N}"
+        .Substring(0, 12)
+        .ToUpper();
 
+    var kupon = new Kupon
+    {
+        KullaniciId = userId,
+        KuponKodu = couponCode,
+        BaslangicTarihi = DateTime.Now,
+        BitisTarihi = DateTime.Now.AddDays(kuponLimit.EkSüre),
+        Aktif = true,
+        OlusturmaTarihi = DateTime.Now
+    };
 
-            var aktifKuponVarMi = await _context.Kuponlar
-                .AnyAsync(k => k.KullaniciId == userId && k.Aktif);
+    _context.Kuponlar.Add(kupon);
+    await _context.SaveChangesAsync();
 
-            if (aktifKuponVarMi)
-                return BadRequest(new { message = "Üyenin zaten aktif bir kuponu var." });
-
-            var couponCode = $"FIT-{Guid.NewGuid():N}".Substring(0, 12).ToUpper();
-
-
-            var kupon = new Kupon
-            {
-                KullaniciId = userId,
-                KuponKodu = couponCode,
-                BaslangicTarihi = DateTime.Now,
-                BitisTarihi = DateTime.Now.AddMonths(1),
-                Aktif = true,
-                OlusturmaTarihi = DateTime.Now
-            };
-
-            _context.Kuponlar.Add(kupon);
-            await _context.SaveChangesAsync();
-
-            return Ok(new
-            {
-                message = "Kupon başarıyla tanımlandı.",
-                couponCode
-            });
-        }
+    return Ok(new
+    {
+        message = "Kupon başarıyla tanımlandı.",
+        couponCode,
+        gerekenGelme = kuponLimit.LimitGün,
+        mevcutGelme = gelmeSayisi
+    });
+}
 
         [AdminAuthorize]
         [HttpGet("kazananlar")]

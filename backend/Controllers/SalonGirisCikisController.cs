@@ -38,9 +38,9 @@ namespace FitnessApp.Controllers
             return Ok(list);
         }
         [HttpGet("tum-kayitlar")]
-        public IActionResult GetAllEntries()
+        public async Task<IActionResult> GetAllEntries()
         {
-            var list = _context.SalonGirisCikislar
+            var list = await _context.SalonGirisCikislar
                 .Include(x => x.Kullanici)
                 .OrderByDescending(x => x.GirisZamani)
                 .Select(x => new

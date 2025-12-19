@@ -1,0 +1,160 @@
+// services/member/appointmentsService.ts
+import { apiClient } from "@/services/apiClient";
+
+// Backend'den gelen grup dersi response
+interface GrupDersBackendResponse {
+  DersIsmi: string;
+  Tarih: string;
+  Saat: string;
+  Aciklama?: string;
+  MaxKatilimci: number;
+  KatilimTarihi: string;
+  DersGunleri: Array<{
+    Id: number;
+    Gun: string;
+    BaslangicSaati: string;
+    BitisSaati: string;
+  }>;
+}
+
+// Backend'den gelen özel randevu response
+interface OzelRandevuBackendResponse {
+  RandevuId: number;
+  AntrenorAdi: string;
+  AntrenorUzmanliklar?: string[];
+  SalonAdi?: string;
+  BaslangicZamani: string;
+  BitisZamani: string;
+  Durum: string;
+  RezervasyonZamani: string;
+}
+
+// Frontend grup dersi formatı
+export interface GroupClassAppointment {
+  id: number;
+  groupClassName: string;
+  trainer: string;
+  date: string;
+  time: string;
+  room: string;
+  status: string;
+  enrollmentDate: string;
+  description?: string;
+  maxParticipants: number;
+  schedule: Array<{
+    day: string;
+    startTime: string;
+    endTime: string;
+  }>;
+}
+
+// Frontend özel ders formatı
+export interface PrivateLessonAppointment {
+  id: number;
+  trainer: string;
+  trainerSpecialty: string;
+  date: string;
+  time: string;
+  duration: string;
+  room: string;
+  status: string;
+  bookingDate: string;
+  goal?: string;
+}
+
+export const appointmentsService = {
+  // Grup derslerini getir
+  async getGroupClasses(): Promise<GroupClassAppointment[]> {
+    try {
+      const data = await apiClient.get<GrupDersBackendResponse[]>(
+        "/uye/GrupDers/uye/katildigi-dersler"
+      );
+
+      return data.map((ders, index) => ({
+        id: index + 1,
+        groupClassName: ders.DersIsmi,
+        trainer: "Eğitmen", // Backend'de eğitmen bilgisi yok, varsayılan
+        date: new Date(ders.Tarih).toLocaleDateString("tr-TR", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        }),
+        time: ders.Saat.substring(0, 5), // "HH:mm:ss" -> "HH:mm"
+        room: "Salon 1", // Backend'de salon bilgisi yok, varsayılan
+        status: "Aktif",
+        enrollmentDate: ders.KatilimTarihi,
+        description: ders.Aciklama,
+        maxParticipants: ders.MaxKatilimci,
+        schedule: ders.DersGunleri.map((gun) => ({
+          day: gun.Gun,
+          startTime: gun.BaslangicSaati.substring(0, 5),
+          endTime: gun.BitisSaati.substring(0, 5),
+        })),
+      }));
+    } catch (error) {
+      console.error("Get group classes error:", error);
+      throw error;
+    }
+  },
+
+  // Özel randevuları getir
+  async getPrivateLessons(): Promise<PrivateLessonAppointment[]> {
+    try {
+      const data = await apiClient.get<OzelRandevuBackendResponse[]>(
+        "/uye/Randevular/randevularim"
+      );
+
+      return data.map((randevu) => {
+        const baslangic = new Date(randevu.BaslangicZamani);
+        const bitis = new Date(randevu.BitisZamani);
+        const durationMinutes = Math.floor(
+          (bitis.getTime() - baslangic.getTime()) / (1000 * 60)
+        );
+
+        return {
+          id: randevu.RandevuId,
+          trainer: randevu.AntrenorAdi,
+          trainerSpecialty: randevu.AntrenorUzmanliklar && randevu.AntrenorUzmanliklar.length > 0
+            ? randevu.AntrenorUzmanliklar.join(", ")
+            : "Personal Trainer",
+          date: baslangic.toLocaleDateString("tr-TR", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric",
+          }),
+          time: baslangic.toLocaleTimeString("tr-TR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          duration: `${durationMinutes} dk`,
+          room: randevu.SalonAdi || "Özel Ders Salonu",
+          status: this.mapStatus(randevu.Durum),
+          bookingDate: randevu.RezervasyonZamani,
+        };
+      });
+    } catch (error) {
+      console.error("Get private lessons error:", error);
+      throw error;
+    }
+  },
+
+  // Backend durum değerini frontend formatına çevir
+  mapStatus(backendStatus: string): string {
+    const statusMap: Record<string, string> = {
+      beklemede: "Planlandı",
+      onaylandi: "Onaylandı",
+      iptal: "İptal",
+    };
+    return statusMap[backendStatus.toLowerCase()] || backendStatus;
+  },
+
+  // Grup dersinden çık
+  async leaveGroupClass(classId: number): Promise<void> {
+    try {
+      await apiClient.delete(`/uye/GrupDers/Cikis/${classId}`);
+    } catch (error) {
+      console.error("Leave group class error:", error);
+      throw error;
+    }
+  },
+};

@@ -201,7 +201,7 @@ export default function TumUyelerScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="Tüm Üyeler" showBackButton={true} />
+      <PageHeader title="Tüm Üyeler" showMenuButton={false} />
 
       {/* Search and Filter */}
       <View className="px-4 py-3">

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   ScrollView,
@@ -7,24 +7,29 @@ import {
   Modal,
   TextInput,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useUserProfileStore } from "@/store/userProfileStore";
-import { useMemberStore } from "@/store/memberStore";
+import { useMemberProfileStore } from "@/store/member/memberProfileStore";
+import PhoneNumberInput from "@/components/PhoneNumberInput";
+import BirthDateInput from "@/components/BirthDateInput";
+import {
+  formatGenderForDisplay,
+  formatGenderForBackend,
+  getGenderAvatar,
+  getGenderDisplayText,
+} from "@/utils/genderHelper";
 
 export default function UyeProfiliScreen() {
-  const { profile, updateProfile } = useUserProfileStore();
-  const { members, updateMember } = useMemberStore();
+  const { profile, loading, loadProfile, updateProfile } =
+    useMemberProfileStore();
 
-  const getMemberByPhone = (phone: string) => {
-    const normalizedPhone = phone.replace(/\s/g, "");
-    return members.find(
-      (member) => member.Telefon?.replace(/\s/g, "") === normalizedPhone
-    );
-  };
+  useEffect(() => {
+    loadProfile();
+  }, []);
 
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -44,21 +49,42 @@ export default function UyeProfiliScreen() {
     const firstName = nameParts[0] || "";
     const lastName = nameParts.slice(1).join(" ") || "";
 
+    // Cinsiyet formatını düzenle (backend -> UI format)
+    const genderDisplay = formatGenderForDisplay(profile.gender);
+
+    // Doğum tarihi formatını düzenle (ISO -> DD.MM.YYYY)
+    let birthDateDisplay = "";
+    if (profile.birthDate) {
+      // Eğer zaten DD.MM.YYYY formatındaysa kullan
+      if (profile.birthDate.includes(".")) {
+        birthDateDisplay = profile.birthDate;
+      } else {
+        // ISO formatı ise dönüştür
+        const date = new Date(profile.birthDate);
+        if (!isNaN(date.getTime())) {
+          const day = String(date.getDate()).padStart(2, "0");
+          const month = String(date.getMonth() + 1).padStart(2, "0");
+          const year = date.getFullYear();
+          birthDateDisplay = `${day}.${month}.${year}`;
+        }
+      }
+    }
+
     // Mevcut profil bilgilerini form'a yükle
     setEditForm({
       firstName,
       lastName,
       email: profile.email || "",
       phone: profile.phone || "",
-      birthDate: profile.birthDate || "",
-      gender: profile.gender || "",
-      weight: profile.weight || "",
-      height: profile.height || "",
+      birthDate: birthDateDisplay,
+      gender: genderDisplay,
+      weight: profile.weight?.toString() || "",
+      height: profile.height?.toString() || "",
     });
     setIsEditModalVisible(true);
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     // Validation
     if (!editForm.firstName.trim()) {
       Alert.alert("Hata", "Ad alanı boş olamaz");
@@ -71,45 +97,41 @@ export default function UyeProfiliScreen() {
 
     // Ad ve soyadı birleştir
     const fullName = `${editForm.firstName.trim()} ${editForm.lastName.trim()}`;
-    const profileData = {
-      ...editForm,
+
+    // Cinsiyet enum formatına çevir (UI -> Backend format)
+    const genderEnum = formatGenderForBackend(editForm.gender);
+
+    const success = await updateProfile({
       name: fullName,
-    };
+      email: editForm.email,
+      phone: editForm.phone,
+      birthDate: editForm.birthDate,
+      gender: genderEnum,
+      weight: editForm.weight || undefined,
+      height: editForm.height || undefined,
+    });
 
-    // UserProfile context'ini güncelle
-    updateProfile(profileData);
-
-    // Eğer phone ile eşleşen member varsa admin panelindeki veriyi de güncelle
-    if (profile.phone) {
-      const existingMember = getMemberByPhone(profile.phone);
-      if (existingMember && existingMember.UyeId) {
-        updateMember(existingMember.UyeId, {
-          ...profileData,
-          weight: editForm.weight,
-          height: editForm.height,
-        });
-      }
+    if (success) {
+      Alert.alert("Başarılı", "Profil bilgileriniz güncellendi");
+      setIsEditModalVisible(false);
+      // Güncellenmiş profil bilgilerini backend'den yükle
+      await loadProfile();
+    } else {
+      Alert.alert("Hata", "Profil güncellenirken bir hata oluştu");
     }
-
-    Alert.alert("Başarılı", "Profil bilgileriniz güncellendi");
-    setIsEditModalVisible(false);
   };
 
-  console.log("Üye Profili Screen - Profile gender:", profile.gender);
-  console.log("Üye Profili Screen - Full profile:", profile);
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return "-";
 
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((word) => word.charAt(0))
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
+    // Backend'den ISO format gelebilir (2024-01-01T00:00:00)
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "-";
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return "Belirtilmemiş";
-    const [day, month, year] = dateString.split("/");
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
+
     return `${day}.${month}.${year}`;
   };
 
@@ -117,153 +139,161 @@ export default function UyeProfiliScreen() {
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="Profil" showBackButton={true} showMenuButton={false} />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Profile Header */}
-        <View className="items-center py-8 px-6">
-          {/* Avatar */}
-          <View className="w-20 h-20 rounded-full mb-4 overflow-hidden">
-            <Image
-              source={
-                profile.gender &&
-                (profile.gender.toLowerCase() === "kadın" ||
-                  profile.gender.toLowerCase() === "woman")
-                  ? require("@/assets/images/woman.png")
-                  : require("@/assets/images/man.png")
-              }
-              className="w-20 h-20 rounded-full"
-              resizeMode="cover"
-            />
-          </View>
-
-          {/* Name and Package */}
-          <Text className="text-white text-xl font-bold mb-1">
-            {profile.name}
-          </Text>
-          <Text className="text-[#21BBD5] text-sm mb-1">Premium Paket</Text>
-          <Text className="text-gray-400 text-xs">
-            Kalan 30 gün • Bitiş 12.10.2025
-          </Text>
-
-          {/* Edit Button */}
-          <TouchableOpacity
-            className="bg-[#21BBD5] px-6 py-2 rounded-full mt-4"
-            onPress={handleEditPress}
-          >
-            <Text className="text-white text-sm font-medium">Düzenle</Text>
-          </TouchableOpacity>
+      {loading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#21BBD5" />
+          <Text className="text-gray-400 mt-4">Profil yükleniyor...</Text>
         </View>
+      ) : (
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          {/* Profile Header */}
+          <View className="items-center py-8 px-6">
+            {/* Avatar */}
+            <View className="w-20 h-20 rounded-full mb-4 overflow-hidden">
+              <Image
+                source={
+                  getGenderAvatar(profile.gender) === "woman"
+                    ? require("@/assets/images/woman.png")
+                    : require("@/assets/images/man.png")
+                }
+                className="w-20 h-20 rounded-full"
+                resizeMode="cover"
+              />
+            </View>
 
-        {/* Stats */}
-        <View className="flex-row px-6 mb-8">
-          <View className="flex-1 items-center">
-            <Text className="text-white text-2xl font-bold">
-              {profile.height ? `${profile.height}cm` : ""}
+            {/* Name and Package */}
+            <Text className="text-white text-xl font-bold mb-1">
+              {profile.name || "Üye"}
             </Text>
-            <Text className="text-gray-400 text-sm">Boy</Text>
-          </View>
-          <View className="flex-1 items-center">
-            <Text className="text-white text-2xl font-bold">
-              {profile.weight ? `${profile.weight}kg` : ""}
+            <Text className="text-[#21BBD5] text-sm mb-1">
+              {profile.package || "Paket Yok"}
             </Text>
-            <Text className="text-gray-400 text-sm">Kilo</Text>
-          </View>
-          <View className="flex-1 items-center">
-            <Text className="text-white text-2xl font-bold">
-              {profile.age ? `${profile.age}yo` : ""}
+            <Text className="text-gray-400 text-xs">
+              Kalan {profile.remainingDays || 0} gün • Toplam{" "}
+              {profile.totalVisits || 0} giriş
             </Text>
-            <Text className="text-gray-400 text-sm">Yaş</Text>
-          </View>
-        </View>
 
-        {/* Profile Details */}
-        <View className="px-6 space-y-4">
-          {/* Ad Soyad */}
-          <View className="flex-row items-center py-3">
-            <Ionicons name="person" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium">
-                Ad Soyad
+            {/* Edit Button */}
+            <TouchableOpacity
+              className="bg-[#21BBD5] px-6 py-2 rounded-full mt-4"
+              onPress={handleEditPress}
+            >
+              <Text className="text-white text-sm font-medium">Düzenle</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Stats */}
+          <View className="flex-row px-6 mb-8">
+            <View className="flex-1 items-center">
+              <Text className="text-white text-2xl font-bold">
+                {profile.height && !isNaN(Number(profile.height))
+                  ? `${profile.height}cm`
+                  : "-"}
               </Text>
-              <Text className="text-white text-base">{profile.name}</Text>
+              <Text className="text-gray-400 text-sm">Boy</Text>
+            </View>
+            <View className="flex-1 items-center">
+              <Text className="text-white text-2xl font-bold">
+                {profile.weight && !isNaN(Number(profile.weight))
+                  ? `${profile.weight}kg`
+                  : "-"}
+              </Text>
+              <Text className="text-gray-400 text-sm">Kilo</Text>
+            </View>
+            <View className="flex-1 items-center">
+              <Text className="text-white text-2xl font-bold">
+                {profile.age && !isNaN(Number(profile.age))
+                  ? `${profile.age}yo`
+                  : "-"}
+              </Text>
+              <Text className="text-gray-400 text-sm">Yaş</Text>
             </View>
           </View>
 
-          {/* E-posta */}
-          <View className="flex-row items-center py-3">
-            <Ionicons name="mail" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium">
-                E-posta
-              </Text>
-              <Text className="text-white text-base">
-                {profile.email || ""}
-              </Text>
-            </View>
-          </View>
-
-          {/* Cinsiyet */}
-          <View className="flex-row items-center py-3">
-            <Ionicons name="male-female" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium">
-                Cinsiyet
-              </Text>
-              <Text className="text-white text-base">
-                {profile.gender &&
-                (profile.gender.toLowerCase() === "kadın" ||
-                  profile.gender.toLowerCase() === "woman")
-                  ? "Kadın"
-                  : profile.gender &&
-                    (profile.gender.toLowerCase() === "erkek" ||
-                      profile.gender.toLowerCase() === "man")
-                  ? "Erkek"
-                  : profile.gender || "Belirtilmemiş"}
-              </Text>
-            </View>
-          </View>
-
-          {/* Doğum tarihi */}
-          <View className="flex-row items-center py-3">
-            <Ionicons name="calendar" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium">
-                Doğum tarihi
-              </Text>
-              <Text className="text-white text-base">
-                {formatDate(profile.birthDate) || "19.08.1999"}
-              </Text>
-            </View>
-          </View>
-
-          {/* Telefon numarası */}
-          <View className="flex-row items-center py-3">
-            <Ionicons name="call" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium">
-                Telefon numarası
-              </Text>
-              <Text className="text-white text-base">
-                {profile.phone || "0507 302 16 01"}
-              </Text>
-            </View>
-          </View>
-
-          {/* Bildirimler açık/kapalı */}
-          <View className="flex-row items-center justify-between py-3">
-            <View className="flex-row items-center flex-1">
-              <Ionicons name="notifications" size={20} color="#21BBD5" />
-              <View className="ml-4">
+          {/* Profile Details */}
+          <View className="px-6 space-y-4">
+            {/* Ad Soyad */}
+            <View className="flex-row items-center py-3">
+              <Ionicons name="person" size={20} color="#21BBD5" />
+              <View className="ml-4 flex-1">
                 <Text className="text-[#21BBD5] text-sm font-medium">
-                  Bildirimler aç/kapat
+                  Ad Soyad
+                </Text>
+                <Text className="text-white text-base">
+                  {profile.name || "-"}
                 </Text>
               </View>
             </View>
-            <View className="w-12 h-6 bg-[#21BBD5] rounded-full p-1">
-              <View className="w-4 h-4 bg-white rounded-full ml-auto" />
+
+            {/* E-posta */}
+            <View className="flex-row items-center py-3">
+              <Ionicons name="mail" size={20} color="#21BBD5" />
+              <View className="ml-4 flex-1">
+                <Text className="text-[#21BBD5] text-sm font-medium">
+                  E-posta
+                </Text>
+                <Text className="text-white text-base">
+                  {profile.email || "-"}
+                </Text>
+              </View>
+            </View>
+
+            {/* Cinsiyet */}
+            <View className="flex-row items-center py-3">
+              <Ionicons name="male-female" size={20} color="#21BBD5" />
+              <View className="ml-4 flex-1">
+                <Text className="text-[#21BBD5] text-sm font-medium">
+                  Cinsiyet
+                </Text>
+                <Text className="text-white text-base">
+                  {getGenderDisplayText(profile.gender)}
+                </Text>
+              </View>
+            </View>
+
+            {/* Doğum tarihi */}
+            <View className="flex-row items-center py-3">
+              <Ionicons name="calendar" size={20} color="#21BBD5" />
+              <View className="ml-4 flex-1">
+                <Text className="text-[#21BBD5] text-sm font-medium">
+                  Doğum tarihi
+                </Text>
+                <Text className="text-white text-base">
+                  {formatDate(profile.birthDate)}
+                </Text>
+              </View>
+            </View>
+
+            {/* Telefon numarası */}
+            <View className="flex-row items-center py-3">
+              <Ionicons name="call" size={20} color="#21BBD5" />
+              <View className="ml-4 flex-1">
+                <Text className="text-[#21BBD5] text-sm font-medium">
+                  Telefon numarası
+                </Text>
+                <Text className="text-white text-base">
+                  {profile.phone || "-"}
+                </Text>
+              </View>
+            </View>
+
+            {/* Bildirimler açık/kapalı */}
+            <View className="flex-row items-center justify-between py-3">
+              <View className="flex-row items-center flex-1">
+                <Ionicons name="notifications" size={20} color="#21BBD5" />
+                <View className="ml-4">
+                  <Text className="text-[#21BBD5] text-sm font-medium">
+                    Bildirimler aç/kapat
+                  </Text>
+                </View>
+              </View>
+              <View className="w-12 h-6 bg-[#21BBD5] rounded-full p-1">
+                <View className="w-4 h-4 bg-white rounded-full ml-auto" />
+              </View>
             </View>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      )}
 
       {/* Edit Profile Modal */}
       <Modal
@@ -337,37 +367,22 @@ export default function UyeProfiliScreen() {
             </View>
 
             {/* Telefon */}
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">
-                Telefon
-              </Text>
-              <TextInput
-                value={editForm.phone}
-                onChangeText={(text) =>
-                  setEditForm({ ...editForm, phone: text })
-                }
-                placeholder="0507 302 16 01"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="phone-pad"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-              />
-            </View>
+            <PhoneNumberInput
+              value={editForm.phone}
+              onChangeText={(text) => setEditForm({ ...editForm, phone: text })}
+              label="Telefon"
+              placeholder="0555 555 55 55"
+            />
 
             {/* Doğum Tarihi */}
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">
-                Doğum Tarihi
-              </Text>
-              <TextInput
-                value={editForm.birthDate}
-                onChangeText={(text) =>
-                  setEditForm({ ...editForm, birthDate: text })
-                }
-                placeholder="GG/AA/YYYY"
-                placeholderTextColor="#9CA3AF"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-              />
-            </View>
+            <BirthDateInput
+              value={editForm.birthDate}
+              onChangeText={(text) =>
+                setEditForm({ ...editForm, birthDate: text })
+              }
+              label="Doğum Tarihi"
+              placeholder="DD.MM.YYYY"
+            />
 
             {/* Cinsiyet */}
             <View className="mb-6">
@@ -421,12 +436,20 @@ export default function UyeProfiliScreen() {
               </Text>
               <TextInput
                 value={editForm.weight}
-                onChangeText={(text) =>
-                  setEditForm({ ...editForm, weight: text })
-                }
-                placeholder="65"
+                onChangeText={(text) => {
+                  // Sadece sayı ve nokta girişine izin ver
+                  const cleaned = text.replace(/[^0-9.]/g, "");
+                  // Birden fazla nokta olmasın
+                  const parts = cleaned.split(".");
+                  const formatted =
+                    parts.length > 2
+                      ? parts[0] + "." + parts.slice(1).join("")
+                      : cleaned;
+                  setEditForm({ ...editForm, weight: formatted });
+                }}
+                placeholder="65.5"
                 placeholderTextColor="#9CA3AF"
-                keyboardType="numeric"
+                keyboardType="decimal-pad"
                 className="bg-[#3A4857] text-white p-4 rounded-xl"
               />
             </View>
@@ -438,12 +461,14 @@ export default function UyeProfiliScreen() {
               </Text>
               <TextInput
                 value={editForm.height}
-                onChangeText={(text) =>
-                  setEditForm({ ...editForm, height: text })
-                }
+                onChangeText={(text) => {
+                  // Sadece sayı girişine izin ver
+                  const cleaned = text.replace(/[^0-9]/g, "");
+                  setEditForm({ ...editForm, height: cleaned });
+                }}
                 placeholder="175"
                 placeholderTextColor="#9CA3AF"
-                keyboardType="numeric"
+                keyboardType="number-pad"
                 className="bg-[#3A4857] text-white p-4 rounded-xl"
               />
             </View>

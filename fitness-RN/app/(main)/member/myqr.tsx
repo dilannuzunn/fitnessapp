@@ -1,50 +1,38 @@
 import React from "react";
-import { View, TouchableOpacity, Alert } from "react-native";
+import { View, ScrollView, TouchableOpacity } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useUserProfileStore } from "@/store/userProfileStore";
+import { router } from "expo-router";
 
 export default function MemberQRScreen() {
-  const { profile } = useUserProfileStore();
-
-  const generateMyQR = () => {
-    Alert.alert(
-      "QR Kodum",
-      `${profile?.name || "Kullanıcı"} için QR kod yenilendi`,
-      [{ text: "Tamam" }]
-    );
+  const handleQRScan = () => {
+    router.push("/(main)/shared/qr");
   };
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="MyQR" showBackButton={true} showMenuButton={false} />
 
-      <View className="flex-1 items-center justify-center px-6">
-        {/* Büyük QR Kod */}
-        <View className="flex-row items-center justify-between w-full mb-6">
-          <TouchableOpacity onPress={generateMyQR}>
-            <Ionicons name="refresh" size={24} color="#21BBD5" />
-          </TouchableOpacity>
-        </View>
-
-        <View className="items-center">
-          <View className="bg-white p-8 rounded-2xl mb-6">
-            <Ionicons name="qr-code" size={200} color="#2A2C38" />
+      <ScrollView className="flex-1 px-4 pt-6">
+        {/* QR Kod Tarama Bölümü */}
+        <View className="bg-[#3A4857] rounded-2xl p-5 mb-6">
+          <View className="flex-1 items-center mb-8">
+            <Ionicons name="qr-code-outline" size={100} color="#21BBD5" />
           </View>
-
-          <Text className="text-gray-300 text-lg font-semibold text-center mb-2">
-            {profile?.name || "Kullanıcı"}
-          </Text>
-          <Text className="text-gray-500 text-sm text-center mb-2">
-            Üye No: 001
-          </Text>
-          <Text className="text-gray-400 text-xs text-center">
-            Giriş için bu QR kodu kullanın
-          </Text>
+          <View className="items-center">
+            <TouchableOpacity
+              className="bg-[#21BBD5] rounded-xl py-3 px-8"
+              onPress={handleQRScan}
+            >
+              <Text className="text-white text-center font-semibold">
+                Kodu Tara
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
+      </ScrollView>
 
       <RoleBasedBottomNav role="member" activeTab="qr" />
     </View>

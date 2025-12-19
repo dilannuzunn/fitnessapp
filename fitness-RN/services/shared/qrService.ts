@@ -1,5 +1,5 @@
 // services/shared/qrService.ts
-const API_BASE_URL = "http://10.0.2.2:5196/api";
+import { apiClient } from "@/services/apiClient";
 
 export interface QREntryResponse {
   KullaniciId: number;
@@ -7,25 +7,18 @@ export interface QREntryResponse {
   GirisZamani: string;
 }
 
+export interface CheckInOutResponse {
+  message: string;
+}
+
 export const qrService = {
   // Son 10 giriş kaydını getir
   async getLastEntries(): Promise<QREntryResponse[]> {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/SalonGirisCikis/son-giris`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
+      const response = await apiClient.get<QREntryResponse[]>(
+        "/SalonGirisCikis/son-giris"
       );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
+      return response;
     } catch (error) {
       console.error("Get last entries error:", error);
       throw error;
@@ -35,26 +28,28 @@ export const qrService = {
   // Tüm giriş-çıkış kayıtlarını getir (eğer backend'de varsa)
   async getAllEntries(): Promise<QREntryResponse[]> {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/SalonGirisCikis/tum-kayitlar`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
+      const response = await apiClient.get<QREntryResponse[]>(
+        "/SalonGirisCikis/tum-kayitlar"
       );
-
-      if (!response.ok) {
-        // Eğer endpoint yoksa son girişleri döndür
-        return await this.getLastEntries();
-      }
-
-      return await response.json();
+      return response;
     } catch (error) {
       console.error("Get all entries error:", error);
       // Fallback: son girişleri döndür
       return await this.getLastEntries();
+    }
+  },
+
+  // QR kod ile giriş/çıkış yap
+  async checkInOut(qrToken: string): Promise<CheckInOutResponse> {
+    try {
+      const response = await apiClient.post<CheckInOutResponse>(
+        "/SalonGirisCikis/giris-cikis",
+        { QrToken: qrToken }
+      );
+      return response;
+    } catch (error) {
+      console.error("Check in/out error:", error);
+      throw error;
     }
   },
 };

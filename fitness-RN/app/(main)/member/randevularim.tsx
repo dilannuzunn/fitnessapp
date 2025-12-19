@@ -1,34 +1,24 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { useGroupClassStore } from "@/store/groupClassStore";
-import { useMemberGroupClassStore } from "@/store/memberGroupClassStore";
-import { usePrivateLessonStore } from "@/store/privateLessonStore";
-import { useUserProfileStore } from "@/store/userProfileStore";
+import { useAppointmentsStore } from "@/store/member/appointmentsStore";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function RandevularimScreen() {
   const [activeTab, setActiveTab] = useState<"grup" | "ozel">("grup");
-  const { profile } = useUserProfileStore();
-  const { groupClasses } = useGroupClassStore();
-  const { getMemberEnrollments } = useMemberGroupClassStore();
-  const { getMemberLessons } = usePrivateLessonStore();
+  const { groupClasses, privateLessons, loading, error, loadAllAppointments } =
+    useAppointmentsStore();
 
-  // Üyenin ID'sini al (gerçek uygulamada login context'inden gelecek)
-  const currentMemberId = 1; // Masi Ramezanzade'nin ID'si
-
-  // Context'lerden gerçek veriyi al
-  const memberGroupClasses = getMemberEnrollments
-    ? getMemberEnrollments(currentMemberId)
-    : [];
-  const memberPrivateLessons = getMemberLessons
-    ? getMemberLessons(currentMemberId)
-    : [];
-
-  // Süresi geçmiş dersleri filtrele - Context'lerde otomatik olarak yapılıyor
-  // useEffect kaldırıldı çünkü context'ler güncel veriyi sağlıyor
+  useEffect(() => {
+    loadAllAppointments();
+  }, []);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -63,14 +53,14 @@ export default function RandevularimScreen() {
   };
 
   const filteredGroupClasses = useMemo(() => {
-    return memberGroupClasses.filter((cls) => cls.status === "Aktif");
-  }, [memberGroupClasses]);
+    return groupClasses.filter((cls) => cls.status === "Aktif");
+  }, [groupClasses]);
 
   const filteredPrivateLessons = useMemo(() => {
-    return memberPrivateLessons.filter(
+    return privateLessons.filter(
       (lesson) => lesson.status === "Planlandı" || lesson.status === "Onaylandı"
     );
-  }, [memberPrivateLessons]);
+  }, [privateLessons]);
 
   // Her segment için sayı hesaplama
   const getSegmentCount = (tab: "grup" | "ozel") => {
@@ -81,7 +71,7 @@ export default function RandevularimScreen() {
     }
   };
 
-  const renderGroupClass = (groupClass: (typeof memberGroupClasses)[0]) => (
+  const renderGroupClass = (groupClass: (typeof groupClasses)[0]) => (
     <View key={groupClass.id} className="bg-[#3A4857] rounded-2xl p-6 mb-4">
       {/* Header */}
       <View className="flex-row items-start justify-between mb-4">
@@ -92,7 +82,7 @@ export default function RandevularimScreen() {
           <View className="flex-row items-center mb-2">
             <Ionicons name="person-outline" size={16} color="#21BBD5" />
             <Text className="text-gray-300 text-sm ml-2">
-              Eğitmen: {groupClass.instructor}
+              Eğitmen: {groupClass.trainer}
             </Text>
           </View>
         </View>
@@ -130,7 +120,7 @@ export default function RandevularimScreen() {
     </View>
   );
 
-  const renderPrivateLesson = (lesson: (typeof memberPrivateLessons)[0]) => (
+  const renderPrivateLesson = (lesson: (typeof privateLessons)[0]) => (
     <View key={lesson.id} className="bg-[#3A4857] rounded-2xl p-6 mb-4">
       {/* Header */}
       <View className="flex-row items-start justify-between mb-4">
@@ -257,7 +247,22 @@ export default function RandevularimScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120 }}
       >
-        {activeTab === "grup" ? (
+        {loading ? (
+          <View className="flex-1 items-center justify-center mt-20">
+            <ActivityIndicator size="large" color="#21BBD5" />
+            <Text className="text-gray-400 mt-4">Randevular yükleniyor...</Text>
+          </View>
+        ) : error ? (
+          <View className="flex-1 items-center justify-center mt-20">
+            <Ionicons name="alert-circle-outline" size={64} color="#EF4444" />
+            <Text className="text-red-400 text-lg mt-6 mb-3 text-center">
+              Bir hata oluştu
+            </Text>
+            <Text className="text-gray-500 text-sm text-center px-8">
+              {error}
+            </Text>
+          </View>
+        ) : activeTab === "grup" ? (
           <View>
             {filteredGroupClasses.length > 0 ? (
               <View>

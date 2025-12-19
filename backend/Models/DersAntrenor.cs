@@ -1,6 +1,6 @@
 using FitnessApp.Models;
 
-namespace fitnessApp.Models
+namespace FitnessApp.Models
 {
     [Table("dersantrenor")]
     public class DersAntrenor
@@ -9,11 +9,11 @@ namespace fitnessApp.Models
         [Column("ders_id")]
         public int DersId { get; set; }
         [ForeignKey(nameof(DersId))]
-        public GrupDers GrupDers { get; set; } = null!;
+        public GrupDers? GrupDers { get; set; } = null!;
         [Column("antrenor_id")]
         public int AntrenorId { get; set; }
         [ForeignKey(nameof(AntrenorId))]
-        public Kullanici Antrenor { get; set; } = null!;
+        public Kullanici? Antrenor { get; set; } = null!;
 
 
     }

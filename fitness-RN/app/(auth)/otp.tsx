@@ -79,7 +79,7 @@ export default function OTPScreen() {
       // Backend'e OTP doğrulama isteği gönder
       try {
         const response = await fetch(
-          "http://localhost:5196/api/DogrulamaKodlari/kod-dogrula",
+          "http://10.0.2.2:5196/api/DogrulamaKodlari/kod-dogrula",
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },

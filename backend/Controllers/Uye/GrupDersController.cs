@@ -31,29 +31,57 @@ namespace FitnessApp.Controllers.Uye
 
             var dersler = await _context.GrupDersleri
                 .Include(g => g.DersGunleri)
+                .Include(g => g.DersAntrenor)
+                    .ThenInclude(da => da.Antrenor)
+                        .ThenInclude(a => a.antrenorbilgi)
                 .ToListAsync();
+
+            // Salon isimlerini önceden yükleyelim (N+1 sorgusunu önlemek için)
+            var salonlar = await _context.Salonlar.ToListAsync();
+            var salonDict = salonlar.ToDictionary(s => s.salon_id, s => s.ad);
 
             var kullaniciKatilimlari = await _context.DersKatilim
                 .Where(x => x.KullaniciId == user.kullanici_id)
                 .Select(x => x.DersId)
                 .ToListAsync();
 
-            var response = dersler.Select(d => new GrupDersResponseDto
+            var response = dersler.Select(d =>
             {
-                GrupDersId = d.GrupDersId,
-                Tarih = d.Tarih,
-                Saat = d.Saat,
-                MaxKatilimci = d.MaxKatilimci,
-                Aciklama = d.Aciklama,
-                KatildiMi = kullaniciKatilimlari.Contains(d.GrupDersId),
+                // Antrenör bilgisi (varsa) — ilk atanan antrenör
+                var antrenorRel = d.DersAntrenor?.FirstOrDefault();
+                var antrenor = antrenorRel?.Antrenor;
+                string? antrenorAdi = null;
+                string? salonAdi = null;
 
-                DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
+                if (antrenor != null)
                 {
-                    Id = g.Id,
-                    Gun = g.Gun,
-                    BaslangicSaati = g.BaslangicSaati,
-                    BitisSaati = g.BitisSaati
-                }).ToList()
+                    antrenorAdi = string.IsNullOrWhiteSpace(antrenor.soyad)
+                        ? antrenor.ad
+                        : antrenor.ad + " " + antrenor.soyad;
+
+                    var salonId = antrenor.antrenorbilgi?.salon_id;
+                    if (salonId != null && salonDict.TryGetValue(salonId.Value, out var sadi))
+                    {
+                        salonAdi = sadi;
+                    }
+                }
+
+                return new GrupDersResponseDto
+                {
+                    GrupDersId = d.GrupDersId,
+                    Tarih = d.Tarih,
+                    MaxKatilimci = d.MaxKatilimci,
+                    Aciklama = d.Aciklama,
+                    KatildiMi = kullaniciKatilimlari.Contains(d.GrupDersId),
+                    DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
+                    {
+                        Gun = g.Gun,
+                        BaslangicSaati = g.BaslangicSaati,
+                        BitisSaati = g.BitisSaati
+                    }).ToList(),
+                    AntrenorAdi = antrenorAdi,
+                    SalonAdi = salonAdi
+                };
             });
 
 
@@ -71,6 +99,7 @@ namespace FitnessApp.Controllers.Uye
                 return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
 
             var ders = await _context.GrupDersleri
+                .Include(d => d.DersGunleri)
                 .FirstOrDefaultAsync(d => d.GrupDersId == dersId);
 
             if (ders == null)
@@ -87,6 +116,32 @@ namespace FitnessApp.Controllers.Uye
 
             if (zatenKatilmis)
                 return BadRequest(new { success = false, message = "Bu derse zaten katıldınız." });
+
+            // Randevu (özel ders) çakışma kontrolü
+            // Eğer grup dersinin DersGunleri varsa, her bir gün için kullanıcının özel randevularıyla zaman çatışması var mı diye kontrol et
+            if (ders.DersGunleri != null && ders.DersGunleri.Any())
+            {
+                foreach (var g in ders.DersGunleri)
+                {
+                    // Ders tarihinin gününe göre tam DateTime aralığını oluştur
+                    var lessonStart = ders.Tarih.Date.Add(g.BaslangicSaati);
+                    var lessonEnd = ders.Tarih.Date.Add(g.BitisSaati);
+
+                    var conflict = await _context.randevular
+                        .Include(r => r.Randevuuye)
+                        .Where(r => r.Randevuuye != null && r.Randevuuye.UyeId == user.kullanici_id
+                                    && r.Tur == randevu_tur_enum.ozel
+                                    && r.Durum != randevu_durum_enum.iptal
+                                    && r.BaslangicZamani < lessonEnd
+                                    && r.BitisZamani > lessonStart)
+                        .AnyAsync();
+
+                    if (conflict)
+                    {
+                        return BadRequest(new { success = false, message = "Bu zaman aralığında kayıtlı bir özel randevunuz (özel dersiniz) bulunduğu için bu grup dersine katılamazsınız." });
+                    }
+                }
+            }
 
             var yeniKatilim = new Derskatilim
             {
@@ -129,15 +184,14 @@ namespace FitnessApp.Controllers.Uye
 
             var response = dersler.Select(d => new GrupDersResponseUyeDto
             {
-                DersIsmi = d.DersIsmi,
+                GrupDersId = d.GrupDersId,
+                DersIsmi = d.DersIsmi ?? string.Empty,
                 Tarih = d.Tarih,
-                Saat = d.Saat,
                 Aciklama = d.Aciklama,
                 MaxKatilimci = d.MaxKatilimci,
                 KatilimTarihi = katilimlar.First(k => k.DersId == d.GrupDersId).KatilimTarihi,
                 DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
                 {
-                    Id = g.Id,
                     Gun = g.Gun,
                     BaslangicSaati = g.BaslangicSaati,
                     BitisSaati = g.BitisSaati

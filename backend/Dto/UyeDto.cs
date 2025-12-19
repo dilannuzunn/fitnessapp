@@ -25,7 +25,7 @@ namespace FitnessApp.Dto
         public int KalanGun { get; set; }
         public rol_tipi Rol { get; set; }
         public DateTime? DogumTarihi { get; set; }
-        public string Cinsiyet { get; set; }
+        public cinsiyet_enum Cinsiyet { get; set; }
 
         public string? Notlar { get; set; }
         public Guid Token { get; set; }

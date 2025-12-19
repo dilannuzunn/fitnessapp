@@ -42,6 +42,10 @@ namespace FitnessApp.Models
         [Column("aciklama")]
         public string? aciklama { get; set; }
 
+        [Column("calisma_saati_baslangic")]
+        public TimeSpan CalismaSaatiBas { get; set; }
+        [Column("calisma_saati_bitis")]
+        public TimeSpan CalismaSaatiBit { get; set; }
 
         [Column("web_sitesi")]
         public string? web_sitesi { get; set; }

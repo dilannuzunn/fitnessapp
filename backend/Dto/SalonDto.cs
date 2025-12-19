@@ -12,7 +12,14 @@ namespace FitnessApp.Dto
         public string Adres { get; set; } = null!;
         public string Telefon { get; set; } = null!;
         public int Kapasite { get; set; }
-        public List<String> OzellikAdlari{ get; set; } 
+        public string? Aciklama { get; set; }
+        public TimeSpan CalismaBaslangicSaati { get; set; }
+        public TimeSpan CalismaBitisSaati { get; set; }
+
+        public string? Web_sitesi { get; set; }
+        public string? E_posta { get; set; }
+
+        public List<String>? OzellikAdlari{ get; set; } 
     }
 }
 

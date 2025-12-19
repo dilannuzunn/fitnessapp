@@ -23,7 +23,7 @@ namespace FitnessApp.Dto
         public decimal? SaatlikUcret { get; set; }
         public string? Fotograf { get; set; }
         public izin_durumu_enum İzinDurumu { get; set; }
-        public int SalonId { get; set; }
+        public int SalonId { get; set; } =1;
         public int DeneyimYili { get; set; }
         public string? SertifikaYolu { get; set; }
         public int AylikUyeKapasitesi { get; set; }
@@ -31,6 +31,7 @@ namespace FitnessApp.Dto
     }
     public class AntrenorKisaDto
     {
+
         public int AntrenorId { get; set; }
         public string Ad { get; set; } = null!;
         public string Soyad { get; set; } = null!;

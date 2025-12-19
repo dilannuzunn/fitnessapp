@@ -14,9 +14,6 @@ namespace FitnessApp.Models
         [Column("tarih")]
         public DateTime Tarih { get; set; }
 
-        [Column("saat")]
-        public TimeSpan Saat { get; set; }
-
         [Column("max_katilimci")]
         public int MaxKatilimci { get; set; }
 
@@ -28,7 +25,7 @@ namespace FitnessApp.Models
 
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
-        public ICollection<DersGunleri> DersGunleri { get; set; } = new List<DersGunleri>();
-        public ICollection<DersAntrenor>?DersAntrenor { get; set; }
+    public ICollection<DersGunleri> DersGunleri { get; set; } = new List<DersGunleri>();
+    public ICollection<DersAntrenor> DersAntrenor { get; set; } = new List<DersAntrenor>();
     }
 }

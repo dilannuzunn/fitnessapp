@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;
@@ -83,7 +81,7 @@ namespace FitnessApp.Controllers
                     Cinsiyet = user.cinsiyet.ToString(),
                     DogumTarihi = user.dogum_tarihi,
                     Yas = yas,
-
+                    DogumTarihi = user.dogum_tarihi,
                     Boy = sonOlcum?.Boy,
                     Kilo = sonOlcum?.Kilo,
 
@@ -171,7 +169,7 @@ namespace FitnessApp.Controllers
             return Ok(new { message = "Üye profili güncellendi." });
         }
 
-        
+
         [HttpPut("antrenor-guncelle")]
         public async Task<IActionResult> GuncelleAntrenor([FromForm] AntrenorProfilUpdateDto dto)
         {
@@ -235,6 +233,40 @@ namespace FitnessApp.Controllers
             await _context.SaveChangesAsync();
             return Ok(new { message = "Antrenör profili güncellendi.", fotoUrl = ant.fotograf });
         }
+        [HttpPost("ilk-olcum")]
+        public async Task<IActionResult> IlkOlcumEkle([FromBody] OlcumCreateDto dto)
+        {
+            // 🔐 Middleware’in koyduğu kullanıcı
+            var user = HttpContext.Items["User"] as Kullanici;
+
+            if (user == null)
+                return Unauthorized("Geçersiz veya eksik token.");
+
+            // Kullanıcının daha önce ölçümü var mı?
+            bool olcumVarMi = await _context.Olcumler
+                .AnyAsync(o => o.KullaniciId == user.kullanici_id);
+
+            if (olcumVarMi)
+                return BadRequest("Bu kullanıcı için ilk ölçüm zaten girilmiş.");
+
+            var olcum = new Olcumler
+            {
+                KullaniciId = user.kullanici_id,
+                Boy = dto.Boy,
+                Kilo = dto.Kilo,
+                Tarih = DateTime.Now
+            };
+
+            _context.Olcumler.Add(olcum);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                success = true,
+                message = "İlk kilo ve boy ölçümü başarıyla kaydedildi."
+            });
+        }
+    
 
         
     }

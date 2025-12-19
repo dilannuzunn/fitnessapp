@@ -6,19 +6,20 @@ namespace FitnessApp.Dto
     {
         public int GrupDersId { get; set; }
         public DateTime Tarih { get; set; }
-        public TimeSpan Saat { get; set; }
         public int MaxKatilimci { get; set; }
         public string? Aciklama { get; set; }
         public List<DersGunleriDto>? DersGunleri { get; set; }
-
         public bool KatildiMi { get; set; }
+        public string? AntrenorAdi { get; set; }
+        public string? SalonAdi { get; set; }
+
     }
     public class GrupDersResponseAdminDto
     {
         public int GrupDersId { get; set; }
+        public int KatilimciSayisi { get; set; }
         public string? DersIsmi { get; set; }
         public DateTime Tarih { get; set; }
-        public TimeSpan Saat { get; set; }
         public int MaxKatilimci { get; set; }
         public string? Aciklama { get; set; }
         public List<DersGunleriDto>? DersGunleri { get; set; }
@@ -27,11 +28,10 @@ namespace FitnessApp.Dto
     {
         public string? DersIsmi { get; set; }
         public DateTime Tarih { get; set; }
-        public TimeSpan Saat { get; set; }
         public int MaxKatilimci { get; set; }
         public string? Aciklama { get; set; }
 
-        public List<DersGunleriDto>? DersGunleri { get; set; }
+        public List<DersGunleriDto>? DersGunleri { get; set; } = new();
     }
 
 

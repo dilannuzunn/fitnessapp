@@ -81,7 +81,9 @@ export const useGroupClassStore = create<GroupClassStore>((set, get) => ({
     const { groupClasses } = get();
     set({
       groupClasses: groupClasses.map((gc) =>
-        gc.DersId === classId ? { ...gc, Kapasite: gc.Kapasite + 1 } : gc
+        gc.GrupDersId === classId
+          ? { ...gc, MaxKatilimci: gc.MaxKatilimci + 1 }
+          : gc
       ),
     });
   },
@@ -90,8 +92,8 @@ export const useGroupClassStore = create<GroupClassStore>((set, get) => ({
     const { groupClasses } = get();
     set({
       groupClasses: groupClasses.map((gc) =>
-        gc.DersId === classId && gc.Kapasite > 0
-          ? { ...gc, Kapasite: gc.Kapasite - 1 }
+        gc.GrupDersId === classId && gc.MaxKatilimci > 0
+          ? { ...gc, MaxKatilimci: gc.MaxKatilimci - 1 }
           : gc
       ),
     });

@@ -1,16 +1,26 @@
-import React, { useState } from "react";
-import { View, TouchableOpacity, ScrollView, Image } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Image,
+  ActivityIndicator,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
 import MemberMenu from "../member/components/MemberMenu";
-import { useUserProfileStore } from "@/store/userProfileStore";
+import { useMemberProfileStore } from "@/store/member/memberProfileStore";
 import { router } from "expo-router";
 
 export default function MemberScreen() {
-  const profile = useUserProfileStore((state) => state.profile);
+  const { profile, loading, loadProfile } = useMemberProfileStore();
   const [menuVisible, setMenuVisible] = useState(false);
+
+  useEffect(() => {
+    loadProfile();
+  }, []);
 
   console.log("=== Member Screen Profile ===");
   console.log("Name:", profile.name);
@@ -18,6 +28,8 @@ export default function MemberScreen() {
   console.log("Status:", profile.status);
   console.log("Remaining Days:", profile.remainingDays);
   console.log("Total Visits:", profile.totalVisits);
+  console.log("Height:", profile.height);
+  console.log("Weight:", profile.weight);
 
   const menuItems = [
     {
@@ -67,82 +79,91 @@ export default function MemberScreen() {
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
         title="DIDPOOLFIT"
-        showBackButton={true}
+        showBackButton={false}
         showMenuButton={true}
         onPressMenu={() => setMenuVisible(true)}
       />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Kullanıcı Profil Kartı */}
-        <View className="mx-6 mt-6 mb-8">
-          <View className="bg-[#3A3D4A] rounded-2xl p-6 flex-row items-center">
-            {/* Avatar */}
-            <View className="w-16 h-16 rounded-full mr-4 overflow-hidden">
-              <Image
-                source={
-                  profile.gender &&
-                  (profile.gender.toLowerCase() === "kadın" ||
-                    profile.gender.toLowerCase() === "woman")
-                    ? require("@/assets/images/woman.png")
-                    : require("@/assets/images/man.png")
-                }
-                className="w-16 h-16 rounded-full"
-                resizeMode="cover"
-              />
-            </View>
-
-            {/* Kullanıcı Bilgileri */}
-            <View className="flex-1">
-              <Text className="text-white text-lg font-semibold mb-1">
-                {profile.name}
-              </Text>
-              <Text className="text-gray-400 text-sm">Üyelik Paket Adı</Text>
-            </View>
-          </View>
-
-          {/* İstatistikler */}
-          <View className="flex-row mt-6 space-x-4">
-            <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">
-                {profile.height && !isNaN(Number(profile.height))
-                  ? `${profile.height}cm`
-                  : "180cm"}
-              </Text>
-              <Text className="text-gray-400 text-sm">Boy</Text>
-            </View>
-            <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">
-                {profile.weight && !isNaN(Number(profile.weight))
-                  ? `${profile.weight}kg`
-                  : "65kg"}
-              </Text>
-              <Text className="text-gray-400 text-sm">Kilo</Text>
-            </View>
-            <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">
-                {profile.age && !isNaN(Number(profile.age))
-                  ? `${profile.age}yo`
-                  : "22yo"}
-              </Text>
-              <Text className="text-gray-400 text-sm">Yaş</Text>
-            </View>
-          </View>
+      {loading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#21BBD5" />
+          <Text className="text-gray-400 mt-4">Profil yükleniyor...</Text>
         </View>
+      ) : (
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          {/* Kullanıcı Profil Kartı */}
+          <View className="mx-6 mt-6 mb-8">
+            <View className="bg-[#3A3D4A] rounded-2xl p-6 flex-row items-center">
+              {/* Avatar */}
+              <View className="w-16 h-16 rounded-full mr-4 overflow-hidden">
+                <Image
+                  source={
+                    profile.gender &&
+                    (profile.gender.toLowerCase() === "kadın" ||
+                      profile.gender.toLowerCase() === "woman")
+                      ? require("@/assets/images/woman.png")
+                      : require("@/assets/images/man.png")
+                  }
+                  className="w-16 h-16 rounded-full"
+                  resizeMode="cover"
+                />
+              </View>
 
-        {/* Menü Grid */}
-        <View className="mx-6 mb-6">
-          <View className="flex-row flex-wrap justify-between">
-            {menuItems.map((item, index) => (
-              <MenuCard
-                key={index}
-                title={item.title}
-                icon={item.icon}
-                onPress={() => handleMenuPress(item)}
-              />
-            ))}
+              {/* Kullanıcı Bilgileri */}
+              <View className="flex-1">
+                <Text className="text-white text-lg font-semibold mb-1">
+                  {profile.name || "Üye"}
+                </Text>
+                <Text className="text-gray-400 text-sm">
+                  {profile.package || "Paket Yok"}
+                </Text>
+              </View>
+            </View>
+
+            {/* İstatistikler */}
+            <View className="flex-row mt-6 space-x-4">
+              <View className="flex-1 items-center">
+                <Text className="text-white text-2xl font-bold">
+                  {profile.height && !isNaN(Number(profile.height))
+                    ? `${profile.height}cm`
+                    : "-"}
+                </Text>
+                <Text className="text-gray-400 text-sm">Boy</Text>
+              </View>
+              <View className="flex-1 items-center">
+                <Text className="text-white text-2xl font-bold">
+                  {profile.weight && !isNaN(Number(profile.weight))
+                    ? `${profile.weight}kg`
+                    : "-"}
+                </Text>
+                <Text className="text-gray-400 text-sm">Kilo</Text>
+              </View>
+              <View className="flex-1 items-center">
+                <Text className="text-white text-2xl font-bold">
+                  {profile.age && !isNaN(Number(profile.age))
+                    ? `${profile.age}yo`
+                    : "-"}
+                </Text>
+                <Text className="text-gray-400 text-sm">Yaş</Text>
+              </View>
+            </View>
           </View>
-        </View>
-      </ScrollView>
+
+          {/* Menü Grid */}
+          <View className="mx-6 mb-6">
+            <View className="flex-row flex-wrap justify-between">
+              {menuItems.map((item, index) => (
+                <MenuCard
+                  key={index}
+                  title={item.title}
+                  icon={item.icon}
+                  onPress={() => handleMenuPress(item)}
+                />
+              ))}
+            </View>
+          </View>
+        </ScrollView>
+      )}
 
       <RoleBasedBottomNav role="member" activeTab="home" />
 

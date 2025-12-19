@@ -1,35 +1,50 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
-import { useGroupClassStore } from "@/store/groupClassStore";
+import { useMemberGroupClassStore } from "@/store/member/memberGroupClassStore";
 import { Ionicons } from "@expo/vector-icons";
+import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 
 export default function MemberGroupClassesScreen() {
-  const { groupClasses, enrollMemberInClass, removeMemberFromClass } =
-    useGroupClassStore();
-  const [enrolledClasses, setEnrolledClasses] = useState<number[]>([]);
+  const {
+    groupClasses,
+    loading,
+    error,
+    loadGroupClasses,
+    enrollInClass,
+    leaveClass,
+  } = useMemberGroupClassStore();
 
-  const handleEnroll = (classId: number) => {
-    const groupClass = groupClasses.find((c) => c.DersId === classId);
-    if (!groupClass) return;
+  useEffect(() => {
+    loadGroupClasses();
+  }, []);
 
-    // Backend'de currentCapacity yok, bu yüzden kontrol kaldırıldı
-    // if (groupClass.currentCapacity >= groupClass.Kapasite) {
-    //   Alert.alert("Uyarı", "Bu ders kapasitesi dolmuş.");
-    //   return;
-    // }
+  const handleEnroll = async (classId: number, isEnrolled: boolean) => {
+    let success: boolean;
 
-    if (enrolledClasses.includes(classId)) {
+    if (isEnrolled) {
       // Already enrolled, remove
-      removeMemberFromClass(classId);
-      setEnrolledClasses(enrolledClasses.filter((id) => id !== classId));
-      Alert.alert("Başarılı", "Dersten çıkış yapılmıştır.");
+      success = await leaveClass(classId);
+      if (success) {
+        Alert.alert("Başarılı", "Dersten çıkış yapılmıştır.");
+      } else {
+        Alert.alert("Hata", "Dersten çıkış yapılamadı.");
+      }
     } else {
       // Enroll
-      enrollMemberInClass(classId);
-      setEnrolledClasses([...enrolledClasses, classId]);
-      Alert.alert("Başarılı", "Derse kaydınız başarılı olmuştur.");
+      success = await enrollInClass(classId);
+      if (success) {
+        Alert.alert("Başarılı", "Derse kaydınız başarılı olmuştur.");
+      } else {
+        Alert.alert("Hata", "Derse katılım sağlanamadı.");
+      }
     }
   };
 
@@ -44,28 +59,47 @@ export default function MemberGroupClassesScreen() {
       <ScrollView
         className="flex-1 px-6 pt-6"
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 120 }}
       >
-        {groupClasses.length > 0 ? (
+        {loading ? (
+          <View className="flex-1 items-center justify-center mt-20">
+            <ActivityIndicator size="large" color="#21BBD5" />
+            <Text className="text-gray-400 mt-4">Dersler yükleniyor...</Text>
+          </View>
+        ) : error ? (
+          <View className="flex-1 items-center justify-center mt-20">
+            <Ionicons name="alert-circle-outline" size={64} color="#EF4444" />
+            <Text className="text-red-400 text-lg mt-6 mb-3 text-center">
+              Bir hata oluştu
+            </Text>
+            <Text className="text-gray-500 text-sm text-center px-8">
+              {error}
+            </Text>
+          </View>
+        ) : groupClasses.length > 0 ? (
           groupClasses.map((groupClass) => {
-            const isEnrolled = enrolledClasses.includes(groupClass.DersId);
             const firstTimeSlot =
-              groupClass.Gunler && groupClass.Gunler.length > 0
-                ? groupClass.Gunler[0]
+              groupClass.schedule && groupClass.schedule.length > 0
+                ? groupClass.schedule[0]
                 : null;
 
             return (
               <View
-                key={groupClass.DersId}
+                key={groupClass.id}
                 className="bg-[#3A4857] rounded-2xl p-5 mb-4"
               >
                 {/* Header with Class Name and Status */}
                 <View className="flex-row items-center justify-between mb-4">
                   <Text className="text-white font-bold text-lg flex-1">
-                    {groupClass.DersAdi}
+                    {groupClass.className}
                   </Text>
-                  <View className="bg-green-500 px-3 py-1 rounded-full">
+                  <View
+                    className={`px-3 py-1 rounded-full ${
+                      groupClass.isEnrolled ? "bg-green-500" : "bg-gray-500"
+                    }`}
+                  >
                     <Text className="text-white text-xs font-semibold">
-                      Aktif
+                      {groupClass.isEnrolled ? "Kayıtlı" : "Aktif"}
                     </Text>
                   </View>
                 </View>
@@ -75,11 +109,8 @@ export default function MemberGroupClassesScreen() {
                   <Ionicons name="time" size={16} color="#21BBD5" />
                   <Text className="text-gray-400 text-sm ml-2">
                     {firstTimeSlot
-                      ? `${firstTimeSlot.BaslangicSaati.substring(
-                          0,
-                          5
-                        )} - ${firstTimeSlot.BitisSaati.substring(0, 5)}`
-                      : "Saat bilgisi yok"}
+                      ? `${firstTimeSlot.startTime} - ${firstTimeSlot.endTime}`
+                      : groupClass.time}
                   </Text>
                 </View>
 
@@ -87,35 +118,50 @@ export default function MemberGroupClassesScreen() {
                 <View className="flex-row items-center mb-3">
                   <Ionicons name="calendar" size={16} color="#21BBD5" />
                   <Text className="text-gray-400 text-sm ml-2">
-                    {groupClass.Gunler
-                      ? groupClass.Gunler.map((g) => g.Gun).join(", ")
-                      : "Gün bilgisi yok"}
+                    {groupClass.schedule && groupClass.schedule.length > 0
+                      ? groupClass.schedule.map((g) => g.day).join(", ")
+                      : groupClass.date}
                   </Text>
                 </View>
 
                 {/* Capacity */}
                 <View className="mb-3">
                   <Text className="text-gray-400 text-sm">
-                    Kapasite: {groupClass.Kapasite} Kişi
+                    Kapasite: {groupClass.maxCapacity} Kişi
                   </Text>
                 </View>
 
                 {/* Instructor */}
-                <View className="flex-row items-center mb-4">
-                  <Ionicons name="person" size={16} color="#21BBD5" />
-                  <Text className="text-gray-300 text-sm ml-2">Eğitmen:</Text>
-                  <Text className="text-white text-sm font-medium ml-1">
-                    {groupClass.Antrenor}
-                  </Text>
-                </View>
+                {groupClass.instructor && (
+                  <View className="flex-row items-center mb-4">
+                    <Ionicons name="person" size={16} color="#21BBD5" />
+                    <Text className="text-gray-300 text-sm ml-2">Eğitmen:</Text>
+                    <Text className="text-white text-sm font-medium ml-1">
+                      {groupClass.instructor}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Description */}
+                {groupClass.description && (
+                  <View className="mb-4">
+                    <Text className="text-gray-400 text-sm">
+                      {groupClass.description}
+                    </Text>
+                  </View>
+                )}
 
                 {/* Enroll Button */}
                 <TouchableOpacity
-                  onPress={() => handleEnroll(groupClass.DersId)}
-                  className="bg-[#21BBD5] py-3 rounded-lg"
+                  onPress={() =>
+                    handleEnroll(groupClass.id, groupClass.isEnrolled)
+                  }
+                  className={`py-3 rounded-lg ${
+                    groupClass.isEnrolled ? "bg-red-500" : "bg-[#21BBD5]"
+                  }`}
                 >
                   <Text className="text-center font-semibold text-white">
-                    {isEnrolled ? "Dersten Çık" : "Derse Katıl"}
+                    {groupClass.isEnrolled ? "Dersten Çık" : "Derse Katıl"}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -123,13 +169,14 @@ export default function MemberGroupClassesScreen() {
           })
         ) : (
           <View className="flex-1 items-center justify-center mt-20">
-            <Ionicons name="people-outline" size={64} color="#6B7280" />
-            <Text className="text-gray-400 text-lg mt-4 text-center">
-              Henüz grup dersi bulunmuyor
+            <Ionicons name="list-outline" size={64} color="#6B7280" />
+            <Text className="text-gray-400 text-lg mt-6">
+              Henüz grup dersi bulunmamaktadır.
             </Text>
           </View>
         )}
       </ScrollView>
+      <RoleBasedBottomNav role="member" />
     </View>
   );
 }

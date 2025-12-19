@@ -96,7 +96,12 @@ class ApiClient {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        console.error(`PUT ${endpoint} failed:`);
+        console.error(`Status: ${response.status}`);
+        console.error(`Response: ${errorText}`);
+        console.error(`Request Body:`, JSON.stringify(data, null, 2));
+        throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
       }
 
       // Response boş olabilir

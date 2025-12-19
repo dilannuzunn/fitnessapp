@@ -1,13 +1,41 @@
-import React from "react";
-import { View, ScrollView } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  ScrollView,
+  ActivityIndicator,
+  TouchableOpacity,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { usePackageStore } from "@/store/packageStore";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  memberPackageService,
+  type MemberPackageResponse,
+} from "@/services/member/memberPackageService";
 
 export default function SalonPaketleriScreen() {
-  const { packages } = usePackageStore();
+  const [packages, setPackages] = useState<MemberPackageResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadPackages();
+  }, []);
+
+  const loadPackages = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await memberPackageService.getAllPackages();
+      setPackages(data);
+    } catch (err: any) {
+      console.error("Error loading packages:", err);
+      setError("Paketler yüklenirken hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
@@ -21,11 +49,32 @@ export default function SalonPaketleriScreen() {
         className="flex-1 px-6 pt-6"
         showsVerticalScrollIndicator={false}
       >
-        {packages.length > 0 ? (
+        {loading && (
+          <View className="items-center py-12">
+            <ActivityIndicator size="large" color="#21BBD5" />
+            <Text className="text-gray-400 mt-4">Yükleniyor...</Text>
+          </View>
+        )}
+
+        {error && (
+          <View className="bg-red-900 rounded-lg p-4 mb-4">
+            <Text className="text-red-200 text-center text-sm">{error}</Text>
+            <TouchableOpacity
+              className="bg-red-700 px-3 py-2 rounded-lg mt-2"
+              onPress={loadPackages}
+            >
+              <Text className="text-white text-center text-sm font-medium">
+                Yeniden Yükle
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {!loading && packages.length > 0 ? (
           <View className="pb-6">
-            {packages.map((pkg) => (
+            {packages.map((pkg, index) => (
               <View
-                key={pkg.paket_id}
+                key={index}
                 className="rounded-2xl p-6 mb-4 border-2 bg-[#3A4857] border-[#3A4857]"
               >
                 {/* Header with name */}
@@ -38,6 +87,13 @@ export default function SalonPaketleriScreen() {
                       {pkg.sure_gun} gün
                     </Text>
                   </View>
+                  {pkg.populer && (
+                    <View className="bg-cyan-500 px-3 py-1 rounded-full">
+                      <Text className="text-white text-xs font-bold">
+                        Popüler
+                      </Text>
+                    </View>
+                  )}
                 </View>
 
                 {/* Price */}
@@ -73,7 +129,9 @@ export default function SalonPaketleriScreen() {
                       </View>
                     ))
                   ) : (
-                    <Text className="text-gray-400 text-sm">Özellik bilgisi yok</Text>
+                    <Text className="text-gray-400 text-sm">
+                      Özellik bilgisi yok
+                    </Text>
                   )}
                 </View>
               </View>
@@ -96,12 +154,14 @@ export default function SalonPaketleriScreen() {
             </View>
           </View>
         ) : (
-          <View className="flex items-center justify-center py-12">
-            <Ionicons name="cube-outline" size={80} color="#6B7280" />
-            <Text className="text-white text-lg font-semibold mt-6 mb-2 text-center">
-              Paket Bulunamadı
-            </Text>
-          </View>
+          !loading && (
+            <View className="flex items-center justify-center py-12">
+              <Ionicons name="cube-outline" size={80} color="#6B7280" />
+              <Text className="text-white text-lg font-semibold mt-6 mb-2 text-center">
+                Paket Bulunamadı
+              </Text>
+            </View>
+          )
         )}
       </ScrollView>
 

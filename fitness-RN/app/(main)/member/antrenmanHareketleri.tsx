@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   ScrollView,
@@ -16,16 +16,38 @@ import { useMovementStore } from "@/store/movementStore";
 import { type MovementResponse as Movement } from "@/services/shared/hareketService";
 import { useUserProgramsStore } from "@/store/userProgramsStore";
 import { useProgramStore } from "@/store/programStore";
+import hazirProgramService, { type HazirProgram } from "@/services/member/hazirProgramService";
 
 export default function AntrenmanHareketleriScreen() {
   const { movements, loadMovements } = useMovementStore();
   const { addProgram } = useUserProgramsStore();
   const { templatePrograms } = useProgramStore();
 
+  const [hazirProgramlar, setHazirProgramlar] = useState<HazirProgram[]>([]);
+  const [loading, setLoading] = useState(false);
+
   // Extract unique categories from movements
   const categories = Array.from(
     new Set(movements.map((m) => m.Kategori))
   ).filter(Boolean);
+
+  // Backend'den hazır programları yükle
+  useEffect(() => {
+    loadHazirProgramlar();
+  }, []);
+
+  const loadHazirProgramlar = async () => {
+    try {
+      setLoading(true);
+      const programlar = await hazirProgramService.getHazirProgramlar();
+      setHazirProgramlar(programlar);
+    } catch (error) {
+      console.error("Hazır programlar yüklenemedi:", error);
+      Alert.alert("Hata", "Hazır programlar yüklenirken bir hata oluştu.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const [showMovementSelection, setShowMovementSelection] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -52,25 +74,26 @@ export default function AntrenmanHareketleriScreen() {
     setSelectedMovements([]);
   };
 
-  const handleSaveReadyProgram = (program: any) => {
-    // Hazır programı kullanıcı programlarına ekle
-    const userProgram = {
-      id: Date.now().toString(),
-      name: program.name,
-      description: program.description || "",
-      exercises: program.exercises.map((ex: any) => ({
-        name: ex.name,
-        sets: ex.sets || 3,
-        reps: ex.reps?.toString() || "12",
-        description: ex.category || "",
-      })),
-    };
-
-    addProgram(userProgram);
-    Alert.alert(
-      "Başarılı",
-      `${program.name} programı spor programlarınıza eklendi!`
-    );
+  const handleSaveReadyProgram = async (program: HazirProgram) => {
+    try {
+      setLoading(true);
+      const response = await hazirProgramService.programaEkle(program.ProgramId);
+      
+      if (response.success) {
+        Alert.alert(
+          "Başarılı",
+          `${program.ProgramAdi} programı spor programlarınıza eklendi!`
+        );
+      }
+    } catch (error: any) {
+      console.error("Program eklenirken hata:", error);
+      Alert.alert(
+        "Hata",
+        error?.message || "Program eklenirken bir hata oluştu."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCancelSelection = () => {
@@ -165,7 +188,11 @@ export default function AntrenmanHareketleriScreen() {
             </View>
 
             {/* Hazır Programlar Listesi */}
-            {templatePrograms.length === 0 ? (
+            {loading ? (
+              <View className="flex-1 items-center justify-center mt-20">
+                <Text className="text-gray-400 text-lg">Yükleniyor...</Text>
+              </View>
+            ) : hazirProgramlar.length === 0 ? (
               <View className="flex-1 items-center justify-center mt-20">
                 <Ionicons name="fitness-outline" size={64} color="#6B7280" />
                 <Text className="text-gray-400 text-lg mt-4 text-center">
@@ -177,21 +204,16 @@ export default function AntrenmanHareketleriScreen() {
               </View>
             ) : (
               <View className="gap-4 mb-6">
-                {templatePrograms.map((program) => (
+                {hazirProgramlar.map((program) => (
                   <View
-                    key={program.id}
+                    key={program.ProgramId}
                     className="bg-[#3A4857] rounded-xl p-5"
                   >
                     <View className="flex-row justify-between items-start mb-3">
                       <View className="flex-1">
                         <Text className="text-white text-lg font-bold mb-1">
-                          {program.name}
+                          {program.ProgramAdi}
                         </Text>
-                        {program.description && (
-                          <Text className="text-gray-400 text-sm mb-2">
-                            {program.description}
-                          </Text>
-                        )}
                         <View className="flex-row items-center gap-3">
                           <View className="flex-row items-center">
                             <Ionicons
@@ -200,29 +222,15 @@ export default function AntrenmanHareketleriScreen() {
                               color="#21BBD5"
                             />
                             <Text className="text-[#21BBD5] text-sm ml-1">
-                              {program.exercises.length} hareket
+                              {program.Hareketler.length} hareket
                             </Text>
                           </View>
-                          {program.difficulty && (
-                            <View className="flex-row items-center">
-                              <Ionicons
-                                name="speedometer"
-                                size={16}
-                                color="#21BBD5"
-                              />
-                              <Text className="text-[#21BBD5] text-sm ml-1">
-                                {program.difficulty}
-                              </Text>
-                            </View>
-                          )}
-                          {program.duration && (
-                            <View className="flex-row items-center">
-                              <Ionicons name="time" size={16} color="#21BBD5" />
-                              <Text className="text-[#21BBD5] text-sm ml-1">
-                                {program.duration}
-                              </Text>
-                            </View>
-                          )}
+                          <View className="flex-row items-center">
+                            <Ionicons name="time" size={16} color="#21BBD5" />
+                            <Text className="text-[#21BBD5] text-sm ml-1">
+                              {new Date(program.OlusturulmaTarihi).toLocaleDateString('tr-TR')}
+                            </Text>
+                          </View>
                         </View>
                       </View>
                     </View>
@@ -233,19 +241,19 @@ export default function AntrenmanHareketleriScreen() {
                         Hareketler:
                       </Text>
                       <View className="flex-row flex-wrap gap-2">
-                        {program.exercises
+                        {program.Hareketler
                           .slice(0, 3)
-                          .map((exercise, index) => (
+                          .map((hareket, index) => (
                             <Text
                               key={index}
                               className="text-gray-400 text-xs bg-[#2A2C38] px-2 py-1 rounded"
                             >
-                              {exercise.name}
+                              {hareket.hareket_adi}
                             </Text>
                           ))}
-                        {program.exercises.length > 3 && (
+                        {program.Hareketler.length > 3 && (
                           <Text className="text-[#21BBD5] text-xs bg-[#21BBD5]/20 px-2 py-1 rounded">
-                            +{program.exercises.length - 3} daha
+                            +{program.Hareketler.length - 3} daha
                           </Text>
                         )}
                       </View>
@@ -254,7 +262,10 @@ export default function AntrenmanHareketleriScreen() {
                     {/* Programı Ekle Butonu */}
                     <TouchableOpacity
                       onPress={() => handleSaveReadyProgram(program)}
-                      className="bg-[#21BBD5] py-3 rounded-lg flex-row items-center justify-center"
+                      disabled={loading}
+                      className={`py-3 rounded-lg flex-row items-center justify-center ${
+                        loading ? 'bg-gray-500' : 'bg-[#21BBD5]'
+                      }`}
                     >
                       <Ionicons
                         name="add-circle-outline"
@@ -262,7 +273,7 @@ export default function AntrenmanHareketleriScreen() {
                         color="white"
                       />
                       <Text className="text-white font-semibold ml-2">
-                        Programı Ekle
+                        {loading ? 'Ekleniyor...' : 'Programı Ekle'}
                       </Text>
                     </TouchableOpacity>
                   </View>

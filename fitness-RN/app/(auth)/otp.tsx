@@ -127,8 +127,9 @@ export default function OTPScreen() {
           // AsyncStorage işlemlerinin tamamlanmasını bekle
           await new Promise((resolve) => setTimeout(resolve, 300));
 
+          console.log(`✅ ${user.rol} girişi tamamlandı, yönlendiriliyor...`);
           router.replace("/");
-        } else if (user.rol === "member") {
+        } else if (user.rol === "member" || user.rol === "uye") {
           // Üye için profil kontrolü yap
           const existingMember = getMemberByEmail(user.email);
 
@@ -142,6 +143,7 @@ export default function OTPScreen() {
             // AsyncStorage işlemlerinin tamamlanmasını bekle
             await new Promise((resolve) => setTimeout(resolve, 300));
 
+            console.log(`✅ Üye girişi tamamlandı, profil complete: ${isComplete}`);
             if (isComplete) {
               router.replace("/");
             } else {
@@ -157,8 +159,12 @@ export default function OTPScreen() {
             // AsyncStorage işlemlerinin tamamlanmasını bekle
             await new Promise((resolve) => setTimeout(resolve, 300));
 
+            console.log("✅ Yeni üye, profil tamamlama ekranına yönlendiriliyor...");
             router.replace("/(auth)/completeProfile");
           }
+        } else {
+          console.error("❌ Bilinmeyen rol:", user.rol);
+          Alert.alert("Hata", "Bilinmeyen kullanıcı rolü");
         }
       } catch (error: any) {
         Alert.alert(

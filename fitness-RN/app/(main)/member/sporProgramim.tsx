@@ -1,18 +1,74 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useUserProgramsStore } from "@/store/userProgramsStore";
+import hazirProgramService, {
+  type EklenenProgram,
+} from "@/services/member/hazirProgramService";
 
 export default function SporProgramimScreen() {
   const { addedPrograms, removeProgram } = useUserProgramsStore();
+  const [backendPrograms, setBackendPrograms] = useState<EklenenProgram[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    loadEklenenProgramlar();
+  }, []);
+
+  const loadEklenenProgramlar = async () => {
+    try {
+      setLoading(true);
+      const programlar = await hazirProgramService.getEklenenProgramlar();
+      setBackendPrograms(programlar);
+      console.log("Backend'den gelen programlar:", programlar);
+    } catch (error) {
+      console.error("Programlar yüklenemedi:", error);
+      Alert.alert("Hata", "Programlar yüklenirken bir hata oluştu.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   console.log("Spor Programım sayfasında addedPrograms:", addedPrograms);
 
-  const handleRemoveProgram = (programId: string) => {
-    removeProgram(programId);
+  const handleRemoveProgram = async (
+    programId: number,
+    programName: string
+  ) => {
+    Alert.alert(
+      "Program Sil",
+      `${programName} programını silmek istediğinize emin misiniz?`,
+      [
+        { text: "İptal", style: "cancel" },
+        {
+          text: "Sil",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setLoading(true);
+              const response = await hazirProgramService.programdanSil(
+                programId
+              );
+              if (response.success) {
+                Alert.alert("Başarılı", "Program başarıyla silindi.");
+                loadEklenenProgramlar(); // Listeyi yenile
+              }
+            } catch (error: any) {
+              console.error("Program silinirken hata:", error);
+              Alert.alert(
+                "Hata",
+                error?.message || "Program silinirken bir hata oluştu."
+              );
+            } finally {
+              setLoading(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleCreateProgram = () => {
@@ -35,7 +91,25 @@ export default function SporProgramimScreen() {
     );
   };
 
-  if (addedPrograms.length === 0) {
+  const allPrograms = [...backendPrograms, ...addedPrograms];
+
+  if (loading) {
+    return (
+      <View className="flex-1 bg-[#2A2C38]">
+        <PageHeader
+          title="Spor Programım"
+          showBackButton={true}
+          showMenuButton={false}
+        />
+        <View className="flex-1 justify-center items-center">
+          <Text className="text-gray-400 text-lg">Yükleniyor...</Text>
+        </View>
+        <RoleBasedBottomNav role="member" activeTab="program" />
+      </View>
+    );
+  }
+
+  if (allPrograms.length === 0) {
     return (
       <View className="flex-1 bg-[#2A2C38]">
         <PageHeader
@@ -77,9 +151,76 @@ export default function SporProgramimScreen() {
       />
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Programlarım */}
-        <View className="px-6 mb-6">
-          <View>
+        {/* Backend'den Gelen Programlar */}
+        {backendPrograms.length > 0 && (
+          <View className="px-6 mb-6">
+            <Text className="text-white text-xl font-bold mb-4 mt-4">
+              Hazır Programlarım
+            </Text>
+            {backendPrograms.map((program) => (
+              <View
+                key={program.ProgramId}
+                className="bg-[#3A4857] rounded-2xl p-5 mb-4"
+              >
+                {/* Program Header */}
+                <View className="flex-row justify-between items-start mb-3">
+                  <View className="flex-1">
+                    <Text className="text-white text-lg font-semibold mb-1">
+                      {program.ProgramAdi}
+                    </Text>
+                    <Text className="text-gray-400 text-sm mb-2">
+                      {program.Hareketler.length} hareket
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() =>
+                      handleRemoveProgram(program.ProgramId, program.ProgramAdi)
+                    }
+                    disabled={loading}
+                    className="ml-3"
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={20}
+                      color={loading ? "#9CA3AF" : "#EF4444"}
+                    />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Program Content - Always Expanded */}
+                <View className="border-t border-gray-600 pt-4 mt-4">
+                  <Text className="text-white text-base font-semibold mb-4">
+                    Hareket Listesi ({program.Hareketler.length} hareket)
+                  </Text>
+
+                  <View className="gap-3">
+                    {program.Hareketler.map((hareket, index) => (
+                      <View key={index} className="bg-[#2A2C38] rounded-xl p-4">
+                        <View className="flex-row justify-between items-start mb-2">
+                          <Text className="text-white text-base font-semibold flex-1">
+                            {index + 1}. {hareket.HareketAdi}
+                          </Text>
+                          <View className="bg-[#21BBD5] px-3 py-1 rounded-full">
+                            <Text className="text-white text-xs font-medium">
+                              {hareket.Bolge}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Local'den Gelen Özel Programlar */}
+        {addedPrograms.length > 0 && (
+          <View className="px-6 mb-6">
+            <Text className="text-white text-xl font-bold mb-4">
+              Özel Programlarım
+            </Text>
             {addedPrograms.map((program) => (
               <View
                 key={program.id}
@@ -96,7 +237,20 @@ export default function SporProgramimScreen() {
                     </Text>
                   </View>
                   <TouchableOpacity
-                    onPress={() => handleRemoveProgram(program.id)}
+                    onPress={() => {
+                      Alert.alert(
+                        "Program Sil",
+                        `${program.name} programını silmek istediğinize emin misiniz?`,
+                        [
+                          { text: "İptal", style: "cancel" },
+                          {
+                            text: "Sil",
+                            style: "destructive",
+                            onPress: () => removeProgram(program.id),
+                          },
+                        ]
+                      );
+                    }}
                     className="ml-3"
                   >
                     <Ionicons name="trash-outline" size={20} color="#EF4444" />
@@ -132,7 +286,7 @@ export default function SporProgramimScreen() {
               </View>
             ))}
           </View>
-        </View>
+        )}
 
         {/* Alt Bilgi */}
         <View className="px-6 pb-6">

@@ -1,5 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using fitneessapp.Models;
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;

@@ -3,10 +3,11 @@ import React, { useState } from "react";
 import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
+import { useAuthStore } from "@/store/authStore";
+import { router } from "expo-router";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useProgramStore } from "@/store/programStore";
-import { router } from "expo-router";
 
 interface Exercise {
   id: string;
@@ -33,6 +34,7 @@ const exerciseCategories = [
 export default function HazirProgramlarScreen() {
   const { templatePrograms, deleteTemplate, programs, saveAsTemplate } =
     useProgramStore();
+  const { clearAuth } = useAuthStore();
   const [expandedPrograms, setExpandedPrograms] = useState<string[]>([]);
 
   console.log("🏠 Hazır programlar sayfası yüklendi");
@@ -110,6 +112,17 @@ export default function HazirProgramlarScreen() {
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="Hazır Programlar" showBackButton={true} />
+
+      {/* Çıkış Butonu (Trainer) */}
+      <TouchableOpacity
+        onPress={async () => {
+          await clearAuth();
+          router.replace("/(auth)/otp");
+        }}
+        className="absolute top-16 right-6 z-50 px-4 py-4"
+      >
+        <Text className="text-[#21BBD5] font-semibold text-base">Çıkış</Text>
+      </TouchableOpacity>
 
       {/* Header Stats */}
       <View className="px-5 pt-5 pb-2.5">

@@ -55,7 +55,6 @@ namespace FitnessApp.Controllers.Antrenor
                     {
                         h.Hareket!.hareket_id,
                         h.Hareket.hareket_adi,
-                        h.Hareket.kategori,
                         h.Hareket.zorluk_seviyesi,
                         h.Hareket.hareket_media
                     })

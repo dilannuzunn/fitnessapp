@@ -38,24 +38,25 @@ namespace FitnessApp.Controllers
             return Ok(list);
         }
         [HttpGet("tum-kayitlar")]
-public IActionResult GetAllEntries()
-{
-    var list = _context.SalonGirisCikislar
-        .Include(x => x.Kullanici)
-        .OrderByDescending(x => x.GirisZamani)
-        .Select(x => new
+        public async Task<IActionResult> GetAllEntries()
         {
-            x.KullaniciId,
-            KullaniciAdi = x.Kullanici.ad,
-            KullaniciSoyadi = x.Kullanici.soyad,
-            x.GirisZamani,
-            x.CikisZamani,
-            Durum = x.Durum.ToString()
-        })
-        .ToListAsync();
+            var list = await _context.SalonGirisCikislar
+                .Include(x => x.Kullanici)
+                .OrderByDescending(x => x.GirisZamani)
+                .Select(x => new
+                {
+                    x.KullaniciId,
+                    KullaniciAdi = x.Kullanici.ad,
+                    KullaniciSoyadi = x.Kullanici.soyad,
+                    x.GirisZamani,
+                    x.CikisZamani,
+                    Durum = x.Durum.ToString()
+                })
+                .ToListAsync();
 
-    return Ok(list);
-}
+            return Ok(list);
+        }
+
 
 
         [HttpPost("giris-cikis")]

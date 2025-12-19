@@ -29,7 +29,6 @@ namespace FitnessApp.Controllers.Uye
                     {
                         h.Hareket!.hareket_id,
                         h.Hareket.hareket_adi,
-                        h.Hareket.kategori,
                         h.Hareket.zorluk_seviyesi,
                         h.Hareket.hareket_media
                     })
@@ -112,7 +111,6 @@ namespace FitnessApp.Controllers.Uye
                     Hareketler = x.Program.Hareketler.Select(h => new
                     {
                         HareketAdi = h.Hareket.hareket_adi,
-                        Bolge = h.Hareket.kategori
                     }).ToList()
                 })
                 .ToListAsync();

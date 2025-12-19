@@ -42,6 +42,9 @@ namespace FitnessApp.Models
         [Column("aciklama")]
         public string? aciklama { get; set; }
 
+        [Column("calisma_saatleri")]
+        public string? calisma_saatleri { get; set; }
+
 
         [Column("web_sitesi")]
         public string? web_sitesi { get; set; }

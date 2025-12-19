@@ -1,4 +1,5 @@
-using fitneessapp.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;
@@ -19,36 +20,22 @@ public class AntrenorController : ControllerBase
         _firebaseUploader = new FirebaseUploader();
     }
 
-    // GET: Tüm antrenörler
     [HttpGet]
     public async Task<ActionResult<List<AntrenorDto>>> GetAllAntrenorler()
     {
         var list = await _context.kullanici
             .Include(k => k.antrenorbilgi)
             .Where(k => k.rol == rol_tipi.antrenor)
-            .Select(k => new AntrenorDto
+            .Select(k => new AntrenorKisaDto
             {
-                Id = k.kullanici_id,
+                AntrenorId = k.kullanici_id,
                 Ad = k.ad,
                 Soyad = k.soyad,
-                Email = k.email,
-                Telefon = k.telefon,
-                Rol = k.rol,
-                Cinsiyet = k.cinsiyet,
-                DogumTarihi = k.dogum_tarihi,
-                AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
-                {
-                    Fotograf = k.antrenorbilgi.fotograf,
-                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
-                    İzinDurumu = k.antrenorbilgi.izin_durumu,
-                    SalonId = k.antrenorbilgi.salon_id,
-                    DeneyimYili = k.antrenorbilgi.deneyim_yili,
-                    SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
-                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
-                    Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
-                        .Select(au => au.Uzmanlik.Adi)
-                        .ToList()
-                }
+                Fotograf = k.antrenorbilgi.fotograf,
+                AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+                Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
+                    .Select(au => au.Uzmanlik.Adi)
+                    .ToList()
             })
             .ToListAsync();
 
@@ -62,6 +49,7 @@ public class AntrenorController : ControllerBase
             .Where(k => k.rol == rol_tipi.antrenor && k.antrenorbilgi != null && k.antrenorbilgi.izin_durumu == izin_durumu_enum.izinli)
             .Select(k => new AntrenorKisaDto
             {
+                AntrenorId = k.kullanici_id,
                 Ad = k.ad,
                 Soyad = k.soyad,
                 Fotograf = k.antrenorbilgi.fotograf,
@@ -91,6 +79,7 @@ public class AntrenorController : ControllerBase
                 Soyad = k.soyad,
                 Email = k.email,
                 Telefon = k.telefon,
+                Cinsiyet = k.cinsiyet,
                 Rol = k.rol,
                 DogumTarihi = k.dogum_tarihi,
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto

@@ -31,6 +31,7 @@ namespace FitnessApp.Dto
     }
     public class AntrenorKisaDto
     {
+
         public int AntrenorId { get; set; }
         public string Ad { get; set; } = null!;
         public string Soyad { get; set; } = null!;

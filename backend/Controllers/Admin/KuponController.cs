@@ -31,25 +31,44 @@ namespace FitnessApp.Controllers
             {
                 kupon.LimitId,
                 kupon.LimitGün,
-                kupon.EkSüre
+                kupon.EkSüre,
+                kupon.KBaslik,
+                kupon.KAciklama,
+                kupon.KAktifMi
             });
         }
         [AdminAuthorize]
-        [HttpPost("tanımla/{userId}")]
+[HttpPost("tanımla/{userId}")]
 public async Task<IActionResult> DefineCoupon(int userId)
 {
+    
     var uye = await _context.kullanici.FindAsync(userId);
     if (uye == null)
         return NotFound(new { message = "Üye bulunamadı." });
 
-    // 100 giriş kontrolü (enum yoksa int kullan)
-    var girisSayisi = await _context.SalonGirisCikislar
-    .Where(x => x.KullaniciId == userId && x.Durum == giris_durum_enum.giris)
-    .CountAsync();
+    
+    var kuponLimit = await _context.KuponLimit
+        .Where(x => x.KAktifMi)
+        .FirstOrDefaultAsync();
 
+    if (kuponLimit == null)
+        return BadRequest(new { message = "Aktif kupon limiti tanımlı değil." });
 
-    if (girisSayisi < 100)
-        return BadRequest(new { message = "Üye henüz 100 girişe ulaşmadı." });
+   
+    var gelmeSayisi = await _context.SalonGirisCikislar
+        .Where(x => x.KullaniciId == userId &&
+                    x.Durum == giris_durum_enum.cikis)
+        .CountAsync();
+
+    
+    if (gelmeSayisi < kuponLimit.LimitGün)
+    {
+        return BadRequest(new
+        {
+            message = $"Üyenin mevcut gelme sayısı: {gelmeSayisi}. " +
+                      $"Kupon için gereken gelme sayısı: {kuponLimit.LimitGün}."
+        });
+    }
 
     
     var aktifKuponVarMi = await _context.Kuponlar
@@ -58,15 +77,17 @@ public async Task<IActionResult> DefineCoupon(int userId)
     if (aktifKuponVarMi)
         return BadRequest(new { message = "Üyenin zaten aktif bir kuponu var." });
 
-    var couponCode = $"FIT-{Guid.NewGuid():N}".Substring(0, 12).ToUpper();
-
+    
+    var couponCode = $"FIT-{Guid.NewGuid():N}"
+        .Substring(0, 12)
+        .ToUpper();
 
     var kupon = new Kupon
     {
         KullaniciId = userId,
         KuponKodu = couponCode,
         BaslangicTarihi = DateTime.Now,
-        BitisTarihi = DateTime.Now.AddMonths(1),
+        BitisTarihi = DateTime.Now.AddDays(kuponLimit.EkSüre),
         Aktif = true,
         OlusturmaTarihi = DateTime.Now
     };
@@ -77,30 +98,34 @@ public async Task<IActionResult> DefineCoupon(int userId)
     return Ok(new
     {
         message = "Kupon başarıyla tanımlandı.",
-        couponCode
+        couponCode,
+        gerekenGelme = kuponLimit.LimitGün,
+        mevcutGelme = gelmeSayisi
     });
 }
-[AdminAuthorize]
-[HttpGet("kazananlar")]
-public async Task<IActionResult> GetKuponKazananlar()
-{
-    var kazananlar = await _context.Kuponlar
-        .Include(k => k.Kullanici)
-        .OrderByDescending(k => k.OlusturmaTarihi)
-        .Select(k => new
-        {
-            kuponId = k.KuponId,
-            kullaniciId = k.KullaniciId,
-            adSoyad = k.Kullanici.ad + " " + k.Kullanici.soyad,
-            kuponKodu = k.KuponKodu,
-            baslangicTarihi = k.BaslangicTarihi,
-            bitisTarihi = k.BitisTarihi,
-            aktif = k.Aktif
-        })
-        .ToListAsync();
 
-    return Ok(kazananlar);
-}
+        [AdminAuthorize]
+        [HttpGet("kazananlar")]
+        public async Task<IActionResult> GetKuponKazananlar()
+        {
+            var kazananlar = await _context.Kuponlar
+                .Include(k => k.Kullanici)
+                .OrderByDescending(k => k.OlusturmaTarihi)
+                .Select(k => new
+                {
+                    kuponId = k.KuponId,
+                    kullaniciId = k.KullaniciId,
+                    adSoyad = k.Kullanici.ad + " " + k.Kullanici.soyad,
+                    kuponKodu = k.KuponKodu,
+                    baslangicTarihi = k.BaslangicTarihi,
+                    bitisTarihi = k.BitisTarihi,
+                    aktif = k.Aktif
+                })
+                .ToListAsync();
+
+            return Ok(kazananlar);
+        }
+
 
         [AdminAuthorize]
         [HttpPut]
@@ -112,6 +137,9 @@ public async Task<IActionResult> GetKuponKazananlar()
             {
                 kupon = new KuponLimit
                 {
+                    KBaslik = dto.KBaslik,
+                    KAciklama = dto.KAciklama,
+                    KAktifMi = dto.KAktifMi,
                     LimitGün = dto.GelmeSayisi,
                     EkSüre = dto.EkSure
                 };
@@ -121,6 +149,9 @@ public async Task<IActionResult> GetKuponKazananlar()
             {
                 kupon.LimitGün = dto.GelmeSayisi;
                 kupon.EkSüre = dto.EkSure;
+                kupon.KBaslik = dto.KBaslik;
+                kupon.KAciklama = dto.KAciklama;
+                kupon.KAktifMi = dto.KAktifMi;
             }
 
             await _context.SaveChangesAsync();

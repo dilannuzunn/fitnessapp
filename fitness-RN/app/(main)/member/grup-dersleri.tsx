@@ -133,11 +133,22 @@ export default function MemberGroupClassesScreen() {
 
                 {/* Instructor */}
                 {groupClass.instructor && (
-                  <View className="flex-row items-center mb-4">
+                  <View className="flex-row items-center mb-3">
                     <Ionicons name="person" size={16} color="#21BBD5" />
                     <Text className="text-gray-300 text-sm ml-2">Eğitmen:</Text>
                     <Text className="text-white text-sm font-medium ml-1">
                       {groupClass.instructor}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Room/Salon */}
+                {groupClass.room && (
+                  <View className="flex-row items-center mb-4">
+                    <Ionicons name="home" size={16} color="#21BBD5" />
+                    <Text className="text-gray-300 text-sm ml-2">Salon:</Text>
+                    <Text className="text-white text-sm font-medium ml-1">
+                      {groupClass.room}
                     </Text>
                   </View>
                 )}

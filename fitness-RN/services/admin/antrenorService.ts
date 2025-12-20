@@ -47,12 +47,12 @@ export interface TrainerRequest {
   Soyad: string;
   Email: string;
   Telefon?: string;
-  Cinsiyet: number;
-  DogumTarihi?: string;
+  Cinsiyet: number; // 0 = erkek, 1 = kadin
+  DogumTarihi?: string; // ISO format: YYYY-MM-DD
   AntrenorBilgi?: {
     SaatlikUcret?: number;
     Fotograf?: string;
-    İzinDurumu: number;
+    İzinDurumu: number; // 0 = izinli, 1 = calisiyor
     SalonId: number;
     DeneyimYili: number;
     SertifikaYolu?: string;
@@ -91,21 +91,33 @@ export const mapTrainerFrontendToBackend = (
   trainerData: any
 ): TrainerRequest => {
   const nameParts = trainerData.name.split(" ");
+
+  // Doğum tarihini ISO formatına çevir (DD.MM.YYYY -> YYYY-MM-DD)
+  let formattedBirthDate: string | undefined = undefined;
+  if (trainerData.birthDate) {
+    const parts = trainerData.birthDate.split(".");
+    if (parts.length === 3) {
+      formattedBirthDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+    } else {
+      formattedBirthDate = trainerData.birthDate;
+    }
+  }
+
   return {
     Ad: nameParts[0],
     Soyad: nameParts.slice(1).join(" "),
     Email: trainerData.email,
     Telefon: trainerData.phone,
     Cinsiyet: trainerData.gender === "Erkek" ? 0 : 1,
-    DogumTarihi: trainerData.birthDate,
+    DogumTarihi: formattedBirthDate,
     AntrenorBilgi: {
       SaatlikUcret: parseFloat(trainerData.hourlyRate) || 0,
       Fotograf: trainerData.photo || null,
-      İzinDurumu: trainerData.onLeave ? 1 : 0,
+      İzinDurumu: trainerData.onLeave ? 0 : 1, // 0 = izinli, 1 = calisiyor
       SalonId: 1, // Default salon ID
       DeneyimYili: parseInt(trainerData.experience) || 0,
       SertifikaYolu: trainerData.certification || null,
-      AylikUyeKapasitesi: parseInt(trainerData.capacity) || 0,
+      AylikUyeKapasitesi: trainerData.capacity || 0,
       Uzmanliklar: trainerData.specialties || [],
     },
   };
@@ -151,6 +163,8 @@ export const trainerService = {
 
   // Antrenör tarafından yönetilen özel dersleri getir
   async getTrainerAppointments(trainerId: number): Promise<any[]> {
-    return await apiClient.get<any[]>(`/admin/Randevular/antrenor/${trainerId}`);
+    return await apiClient.get<any[]>(
+      `/admin/Randevular/antrenor/${trainerId}`
+    );
   },
 };

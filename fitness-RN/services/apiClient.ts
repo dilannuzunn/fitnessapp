@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const API_BASE_URL = "http://10.0.2.2:5196/api";
+const API_BASE_URL = "http://localhost:5196/api";
 
 interface RequestOptions {
   headers?: Record<string, string>;
@@ -101,7 +101,9 @@ class ApiClient {
         console.error(`Status: ${response.status}`);
         console.error(`Response: ${errorText}`);
         console.error(`Request Body:`, JSON.stringify(data, null, 2));
-        throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
+        throw new Error(
+          `HTTP error! status: ${response.status} - ${errorText}`
+        );
       }
 
       // Response boş olabilir

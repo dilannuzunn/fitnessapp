@@ -77,6 +77,19 @@ namespace FitnessApp.Controllers
             if (paket == null)
                 return NotFound(new { message = "Güncellenecek paket bulunamadı." });
 
+            // Eğer bu paket popüler yapılıyorsa, diğer tüm paketlerin popüler durumunu kaldır
+            if (dto.populer)
+            {
+                var digerPaketler = await _context.Paketler
+                    .Where(p => p.paket_id != id && p.PopulerMi)
+                    .ToListAsync();
+                
+                foreach (var diger in digerPaketler)
+                {
+                    diger.PopulerMi = false;
+                }
+            }
+
             paket.salon_id = dto.salon_id;
             paket.paket_adi = dto.paket_adi;
             paket.paket_detayi = dto.paket_detayi;
@@ -164,6 +177,19 @@ namespace FitnessApp.Controllers
         [HttpPost("paket-ekle")]
         public async Task<IActionResult> CreatePaket([FromBody] PaketDto dto)
         {
+            // Eğer bu paket popüler yapılıyorsa, diğer tüm paketlerin popüler durumunu kaldır
+            if (dto.populer)
+            {
+                var digerPaketler = await _context.Paketler
+                    .Where(p => p.PopulerMi)
+                    .ToListAsync();
+                
+                foreach (var diger in digerPaketler)
+                {
+                    diger.PopulerMi = false;
+                }
+            }
+
             var paket = new Paket
             {
                 salon_id = dto.salon_id,

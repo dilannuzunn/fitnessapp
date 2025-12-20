@@ -1,8 +1,6 @@
 // services/member/abonelikDetaylariService.ts
 
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const API_BASE_URL = "http://10.0.2.2:5196/api";
+import { apiClient } from "@/services/apiClient";
 
 // Backend'ten gelen veri (DTO)
 export interface UyeAbonelikDetayRaw {
@@ -59,31 +57,9 @@ export const abonelikDetaylariService = {
   // Abonelik detaylarını getir
   async getAbonelikDetay(): Promise<UyeAbonelikDetay> {
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      
-      if (!token) {
-        throw new Error("Token bulunamadı. Lütfen yeniden giriş yapınız.");
-      }
-
-      const response = await fetch(
-        `${API_BASE_URL}/uye/AbonelikDetaylari/abonelik-detay`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`,
-          },
-        }
+      const data = await apiClient.get<UyeAbonelikDetayRaw>(
+        "/uye/AbonelikDetaylari/abonelik-detay"
       );
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error("Oturum süresi doldu. Lütfen yeniden giriş yapınız.");
-        }
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data: UyeAbonelikDetayRaw = await response.json();
       return mapBackendToFrontend(data);
     } catch (error) {
       console.error("Get abonelik detay error:", error);
@@ -94,28 +70,10 @@ export const abonelikDetaylariService = {
   // Tüm paketleri getir
   async getTumPaketler(): Promise<any[]> {
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      
-      if (!token) {
-        throw new Error("Token bulunamadı. Lütfen yeniden giriş yapınız.");
-      }
-
-      const response = await fetch(
-        `${API_BASE_URL}/uye/AbonelikDetaylari/paketler`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`,
-          },
-        }
+      const data = await apiClient.get<any[]>(
+        "/uye/AbonelikDetaylari/paketler"
       );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
+      return data;
     } catch (error) {
       console.error("Get paketler error:", error);
       throw error;

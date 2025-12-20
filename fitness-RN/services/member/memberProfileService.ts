@@ -15,6 +15,7 @@ interface KullaniciProfilResponse {
   PaketAdi?: string;
   BitişTarihi?: string;
   KalanGun: number;
+  ProfilFotografi?: string;
 }
 
 // Frontend profil formatı
@@ -33,6 +34,9 @@ export interface MemberProfile {
   weight?: string;
   age?: number;
   status: string;
+  femaleCount?: number;
+  maleCount?: number;
+  profilePhoto?: string;
 }
 
 export const memberProfileService = {
@@ -61,6 +65,7 @@ export const memberProfileService = {
         weight: profilData.Kilo ? profilData.Kilo.toString() : undefined,
         gender: profilData.Cinsiyet,
         birthDate: profilData.DogumTarihi,
+        profilePhoto: profilData.ProfilFotografi,
       };
 
       console.log("=== Backend Response ===");
@@ -76,6 +81,27 @@ export const memberProfileService = {
     } catch (error) {
       console.error("Get member profile error:", error);
       throw error;
+    }
+  },
+
+  // Kullanıcının profili tamamlanmış mı kontrol et
+  async isProfileComplete(): Promise<boolean> {
+    try {
+      const profile = await this.getMyProfile();
+      
+      // Profil tamamlanmışlığı kontrolü: Boy ve Kilo girilmiş mi?
+      const hasBasicMeasurements = !!(profile.height && profile.weight);
+      
+      console.log("=== Profil Tamamlanma Kontrolü ===");
+      console.log("Boy:", profile.height);
+      console.log("Kilo:", profile.weight);
+      console.log("Profil tamamlanmış mı:", hasBasicMeasurements);
+      
+      return hasBasicMeasurements;
+    } catch (error) {
+      console.error("Profile complete check error:", error);
+      // Hata durumunda false döndür (profil tamamlanmamış kabul et)
+      return false;
     }
   },
 
@@ -119,6 +145,11 @@ export const memberProfileService = {
         }
       }
 
+      // Profil fotoğrafı varsa ekle (base64 string olarak)
+      if (profileData.profilePhoto) {
+        requestBody.ProfilFotografi = profileData.profilePhoto;
+      }
+
       console.log("=== Update Request ===");
       console.log("Request Body:", JSON.stringify(requestBody, null, 2));
 
@@ -126,6 +157,25 @@ export const memberProfileService = {
       await apiClient.put("/kullanici/Kullanici/uye-guncelle", requestBody);
     } catch (error) {
       console.error("Update member profile error:", error);
+      throw error;
+    }
+  },
+
+  // İlk ölçüm ekle (profil tamamlama için)
+  async addFirstMeasurement(boy: number, kilo: number): Promise<void> {
+    try {
+      const requestBody = {
+        Boy: boy,
+        Kilo: kilo,
+      };
+
+      console.log("=== İlk Ölçüm Request ===");
+      console.log("Request Body:", JSON.stringify(requestBody, null, 2));
+
+      // /api/kullanici/Kullanici/ilk-olcum endpoint'ini kullan
+      await apiClient.post("/kullanici/Kullanici/ilk-olcum", requestBody);
+    } catch (error) {
+      console.error("Add first measurement error:", error);
       throw error;
     }
   },

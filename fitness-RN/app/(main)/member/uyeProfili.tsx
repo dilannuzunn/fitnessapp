@@ -22,6 +22,8 @@ import {
   getGenderAvatar,
   getGenderDisplayText,
 } from "@/utils/genderHelper";
+import * as ImagePicker from "expo-image-picker";
+import * as FileSystem from "expo-file-system/legacy";
 
 export default function UyeProfiliScreen() {
   const { profile, loading, loadProfile, updateProfile } =
@@ -41,6 +43,7 @@ export default function UyeProfiliScreen() {
     gender: "",
     weight: "",
     height: "",
+    profilePhoto: null as string | null,
   });
 
   const handleEditPress = () => {
@@ -80,8 +83,70 @@ export default function UyeProfiliScreen() {
       gender: genderDisplay,
       weight: profile.weight?.toString() || "",
       height: profile.height?.toString() || "",
+      profilePhoto: profile.profilePhoto || null,
     });
     setIsEditModalVisible(true);
+  };
+
+  const handlePickImage = async () => {
+    // İzin kontrolü
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (status !== "granted") {
+      Alert.alert(
+        "İzin Gerekli",
+        "Fotoğraf seçmek için galeri erişim izni gerekiyor."
+      );
+      return;
+    }
+
+    // Galeri veya Kamera seçim modalı
+    Alert.alert("Profil Fotoğrafı", "Fotoğraf nereden yüklensin?", [
+      {
+        text: "Galeri",
+        onPress: async () => {
+          const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+          });
+
+          if (!result.canceled && result.assets[0]) {
+            setEditForm({ ...editForm, profilePhoto: result.assets[0].uri });
+          }
+        },
+      },
+      {
+        text: "Kamera",
+        onPress: async () => {
+          const cameraStatus =
+            await ImagePicker.requestCameraPermissionsAsync();
+
+          if (cameraStatus.status !== "granted") {
+            Alert.alert(
+              "İzin Gerekli",
+              "Fotoğraf çekmek için kamera erişim izni gerekiyor."
+            );
+            return;
+          }
+
+          const result = await ImagePicker.launchCameraAsync({
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+          });
+
+          if (!result.canceled && result.assets[0]) {
+            setEditForm({ ...editForm, profilePhoto: result.assets[0].uri });
+          }
+        },
+      },
+      {
+        text: "İptal",
+        style: "cancel",
+      },
+    ]);
   };
 
   const handleSaveProfile = async () => {
@@ -100,6 +165,24 @@ export default function UyeProfiliScreen() {
 
     // Cinsiyet enum formatına çevir (UI -> Backend format)
     const genderEnum = formatGenderForBackend(editForm.gender);
+    // Profil fotoğrafını base64'e çevir (eğer yeni fotoğraf seçildiyse)
+    let profilePhotoBase64 = undefined;
+    if (editForm.profilePhoto && editForm.profilePhoto.startsWith("file://")) {
+      try {
+        const base64 = await FileSystem.readAsStringAsync(
+          editForm.profilePhoto,
+          {
+            encoding: "base64",
+          }
+        );
+        // Data URI formatında gönder
+        profilePhotoBase64 = `data:image/jpeg;base64,${base64}`;
+      } catch (error) {
+        console.error("Fotoğraf dönüştürme hatası:", error);
+        Alert.alert("Hata", "Fotoğraf yüklenirken bir hata oluştu");
+        return;
+      }
+    }
 
     const success = await updateProfile({
       name: fullName,
@@ -109,11 +192,24 @@ export default function UyeProfiliScreen() {
       gender: genderEnum,
       weight: editForm.weight || undefined,
       height: editForm.height || undefined,
+      profilePhoto: profilePhotoBase64 || editForm.profilePhoto || undefined,
     });
 
     if (success) {
       Alert.alert("Başarılı", "Profil bilgileriniz güncellendi");
       setIsEditModalVisible(false);
+      // Form state'ini temizle
+      setEditForm({
+        firstName: "",
+        lastName: "",
+        email: "",
+        phone: "",
+        birthDate: "",
+        gender: "",
+        weight: "",
+        height: "",
+        profilePhoto: null,
+      });
       // Güncellenmiş profil bilgilerini backend'den yükle
       await loadProfile();
     } else {
@@ -150,15 +246,23 @@ export default function UyeProfiliScreen() {
           <View className="items-center py-8 px-6">
             {/* Avatar */}
             <View className="w-20 h-20 rounded-full mb-4 overflow-hidden">
-              <Image
-                source={
-                  getGenderAvatar(profile.gender) === "woman"
-                    ? require("@/assets/images/woman.png")
-                    : require("@/assets/images/man.png")
-                }
-                className="w-20 h-20 rounded-full"
-                resizeMode="cover"
-              />
+              {profile.profilePhoto ? (
+                <Image
+                  source={{ uri: profile.profilePhoto }}
+                  className="w-20 h-20"
+                  resizeMode="cover"
+                />
+              ) : (
+                <Image
+                  source={
+                    getGenderAvatar(profile.gender) === "woman"
+                      ? require("@/assets/images/woman.png")
+                      : require("@/assets/images/man.png")
+                  }
+                  className="w-20 h-20 rounded-full"
+                  resizeMode="cover"
+                />
+              )}
             </View>
 
             {/* Name and Package */}
@@ -321,6 +425,37 @@ export default function UyeProfiliScreen() {
             className="flex-1 px-6 py-4"
             showsVerticalScrollIndicator={false}
           >
+            {/* Profile Photo Picker */}
+            <View className="items-center mb-8">
+              <TouchableOpacity onPress={handlePickImage} className="relative">
+                <View className="w-24 h-24 rounded-full overflow-hidden bg-[#3A4857]">
+                  {editForm.profilePhoto ? (
+                    <Image
+                      source={{ uri: editForm.profilePhoto }}
+                      className="w-24 h-24"
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Image
+                      source={
+                        getGenderAvatar(editForm.gender) === "woman"
+                          ? require("@/assets/images/woman.png")
+                          : require("@/assets/images/man.png")
+                      }
+                      className="w-24 h-24"
+                      resizeMode="cover"
+                    />
+                  )}
+                </View>
+                <View className="absolute bottom-0 right-0 bg-[#21BBD5] w-8 h-8 rounded-full items-center justify-center">
+                  <Ionicons name="camera" size={16} color="white" />
+                </View>
+              </TouchableOpacity>
+              <Text className="text-gray-400 text-xs mt-2">
+                Fotoğrafı değiştirmek için tıklayın
+              </Text>
+            </View>
+
             {/* Ad */}
             <View className="mb-6">
               <Text className="text-white text-sm font-medium mb-2">Ad</Text>

@@ -20,25 +20,48 @@ export interface MemberTrainerResponse {
   };
 }
 
+// Backend'den gelen format
+interface BackendTrainerResponse {
+  AntrenorId: number;
+  Ad: string;
+  Soyad: string;
+  Fotograf?: string;
+  AylikUyeKapasitesi: number;
+  Uzmanliklar: string[];
+}
+
 export const memberTrainerService = {
   // Tüm aktif (izinli olmayan) antrenörleri getir
   async getAllTrainers(): Promise<MemberTrainerResponse[]> {
     try {
       console.log("Fetching trainers from backend...");
-      const response = await apiClient.get<MemberTrainerResponse[]>(
+      const response = await apiClient.get<BackendTrainerResponse[]>(
         "/admin/Antrenor"
       );
       console.log("Raw trainer response:", JSON.stringify(response, null, 2));
 
-      // İzinli olmayanları filtrele ("calisiyor" = aktif, "izinli" = izinde)
-      const filteredTrainers = response.filter(
-        (trainer) =>
-          trainer.AntrenorBilgi &&
-          trainer.AntrenorBilgi.İzinDurumu === "calisiyor"
+      // Backend response'unu frontend formatına dönüştür
+      const mappedTrainers: MemberTrainerResponse[] = response.map(
+        (trainer) => ({
+          Id: trainer.AntrenorId,
+          Ad: trainer.Ad,
+          Soyad: trainer.Soyad,
+          Email: "",
+          Telefon: "",
+          Cinsiyet: "",
+          AntrenorBilgi: {
+            Fotograf: trainer.Fotograf,
+            İzinDurumu: "calisiyor",
+            SalonId: 0,
+            DeneyimYili: 0,
+            AylikUyeKapasitesi: trainer.AylikUyeKapasitesi,
+            Uzmanliklar: trainer.Uzmanliklar || [],
+          },
+        })
       );
 
-      console.log("Filtered trainers (active only):", filteredTrainers.length);
-      return filteredTrainers;
+      console.log("Mapped trainers:", mappedTrainers.length);
+      return mappedTrainers;
     } catch (error) {
       console.error("Get all trainers error:", error);
       throw error;

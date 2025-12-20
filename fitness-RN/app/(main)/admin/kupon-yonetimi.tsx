@@ -9,12 +9,24 @@ import {
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
+import CampaignModal from "@/components/CampaignModal";
 import { Ionicons } from "@expo/vector-icons";
 import {
   couponService,
   MemberNearThreshold,
   CouponWinner,
 } from "@/services/admin/kuponService";
+
+interface Campaign {
+  id: number;
+  title: string;
+  description: string;
+  entryThreshold: number;
+  bonusMonths: number;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+}
 
 export default function KuponYonetimiScreen() {
   const [membersNearThreshold, setMembersNearThreshold] = useState<
@@ -23,9 +35,22 @@ export default function KuponYonetimiScreen() {
   const [couponWinners, setCouponWinners] = useState<CouponWinner[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showCampaignModal, setShowCampaignModal] = useState(false);
+  const [campaign, setCampaign] = useState<Campaign>({
+    id: 1,
+    title: "100 Girişe 1 Ay Hediye",
+    description:
+      "Üyeler salona 100 kere girdikten sonra paketlerine ekstra 1 ay eklenir",
+    entryThreshold: 100,
+    bonusMonths: 1,
+    startDate: "01.11.2025",
+    endDate: "31.12.2025",
+    isActive: true,
+  });
 
   useEffect(() => {
     loadMembersNearThreshold();
+    loadCampaign();
     // TODO: Backend'de GET /api/admin/Kupon/kazananlar endpoint'i eklenmeli
     // loadCouponWinners();
   }, []);
@@ -44,9 +69,27 @@ export default function KuponYonetimiScreen() {
     }
   };
 
+  const loadCampaign = async () => {
+    try {
+      const couponData = await couponService.getCouponLimit();
+      setCampaign({
+        id: couponData.LimitId,
+        title: "100 Girişe 1 Ay",
+        description: `Üyeler salona ${couponData.LimitGün} kere girdikten sonra paketlerine ekstra ${couponData.EkSüre} ay eklenir`,
+        entryThreshold: couponData.LimitGün,
+        bonusMonths: couponData.EkSüre,
+        startDate: "01.11.2025",
+        endDate: "31.12.2025",
+        isActive: true,
+      });
+    } catch (error) {
+      console.error("Error loading campaign:", error);
+    }
+  };
+
   // TODO: Backend'de GET /api/admin/Kupon/kazananlar endpoint'i eklenmeli
   // Backend ekibinden istenmesi gereken endpoint:
-  // GET /api/admin/Kupon/kazananlar  
+  // GET /api/admin/Kupon/kazananlar
   // Response: [{ UyeId, AdSoyad, Telefon, KuponKodu }]
   /*
   const loadCouponWinners = async () => {
@@ -100,6 +143,32 @@ export default function KuponYonetimiScreen() {
     console.log("Copied coupon code:", winner.couponCode);
   };
 
+  const handleOpenCampaignModal = () => {
+    setShowCampaignModal(true);
+  };
+
+  const handleCloseCampaignModal = () => {
+    setShowCampaignModal(false);
+  };
+
+  const handleSaveCampaign = async (updatedCampaign: Campaign) => {
+    try {
+      await couponService.updateCouponLimit({
+        GelmeSayisi: updatedCampaign.entryThreshold,
+        EkSure: updatedCampaign.bonusMonths,
+      });
+
+      setCampaign(updatedCampaign);
+      Alert.alert("Başarılı", "Kampanya ayarları güncellendi");
+      console.log("Kampanya kaydedildi:", updatedCampaign);
+      console.log("Giriş Eşiği:", updatedCampaign.entryThreshold, "giriş");
+      console.log("Bonus Ay:", updatedCampaign.bonusMonths, "ay");
+    } catch (error) {
+      console.error("Error saving campaign:", error);
+      Alert.alert("Hata", "Kampanya kaydedilirken hata oluştu");
+    }
+  };
+
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
@@ -135,6 +204,42 @@ export default function KuponYonetimiScreen() {
 
         {!loading && (
           <>
+            {/* Kampanya Yönetimi */}
+            <View className="bg-[#3A4857] rounded-2xl p-5 mb-6">
+              <View className="flex-row items-center mb-4">
+                <Ionicons name="megaphone" size={24} color="#21BBD5" />
+                <Text className="text-white font-bold text-lg ml-3">
+                  Kampanya Yönetimi
+                </Text>
+              </View>
+
+              <View className="bg-gradient-to-r from-purple-600 to-blue-500 rounded-2xl p-5 mb-3">
+                <View className="flex-row items-center mb-3">
+                  <Ionicons name="gift" size={24} color="#FFFFFF" />
+                  <View className="ml-3 flex-1">
+                    <Text className="text-white text-sm font-medium">
+                      Etkin Kampanya
+                    </Text>
+                    <Text className="text-white text-lg font-bold mt-1">
+                      {campaign.entryThreshold} giriş → +{campaign.bonusMonths}{" "}
+                      ay
+                    </Text>
+                  </View>
+                </View>
+                <Text className="text-white/90 text-sm mb-4">
+                  {campaign.description}
+                </Text>
+                <TouchableOpacity
+                  className="bg-white/20 px-4 py-3 rounded-xl"
+                  onPress={handleOpenCampaignModal}
+                >
+                  <Text className="text-white text-center font-semibold">
+                    Kampanya Ayarlarını Düzenle
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             {/* 100 Girişe Eşiğine Yaklaşanlar */}
             <View className="bg-[#3A4857] rounded-2xl p-5 mb-6">
               <View className="flex-row items-center mb-4">
@@ -227,6 +332,14 @@ export default function KuponYonetimiScreen() {
           </>
         )}
       </ScrollView>
+
+      <CampaignModal
+        visible={showCampaignModal}
+        campaign={campaign}
+        onClose={handleCloseCampaignModal}
+        onSave={handleSaveCampaign}
+      />
+
       <RoleBasedBottomNav role="admin" activeTab="home" />
     </View>
   );

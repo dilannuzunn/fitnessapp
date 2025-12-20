@@ -51,6 +51,7 @@ export default function EditTrainerModal({
   const [offersGroupLessons, setOffersGroupLessons] = useState(false);
   const [monthlyPrivateLessonHours, setMonthlyPrivateLessonHours] =
     useState("");
+  const [capacity, setCapacity] = useState<number>(0);
 
   const availableSpecialties = [
     "Pilates & Mobility",
@@ -75,6 +76,7 @@ export default function EditTrainerModal({
 
   useEffect(() => {
     if (trainer) {
+      console.log("EditTrainerModal - trainer:", trainer);
       const nameParts = (trainer.name || "").split(" ");
       setFirstName(nameParts[0] || "");
       setLastName(nameParts.slice(1).join(" ") || "");
@@ -87,16 +89,15 @@ export default function EditTrainerModal({
       setHourlyRate(trainer.hourlyRate || "");
       setAvailability(trainer.availability || []);
       setBio(trainer.bio || "");
-      setGender((trainer as any).gender || "");
-      setOnLeave((trainer as any).onLeave || false);
-      setLeaveStartDate((trainer as any).leaveStartDate || "");
-      setLeaveEndDate((trainer as any).leaveEndDate || "");
-      setPhoto((trainer as any).photo || null);
-      setOffersPrivateLessons((trainer as any).offersPrivateLessons || false);
-      setOffersGroupLessons((trainer as any).offersGroupLessons || false);
-      setMonthlyPrivateLessonHours(
-        ((trainer as any).monthlyPrivateLessonHours || 0).toString()
-      );
+      setGender(trainer.gender || "");
+      setOnLeave(trainer.onLeave || false);
+      setLeaveStartDate(""); // İzin tarihleri backend'den gelmiyor, boş bırak
+      setLeaveEndDate(""); // İzin tarihleri backend'den gelmiyor, boş bırak
+      setPhoto(trainer.photo || null);
+      setCapacity(typeof trainer.capacity === "number" ? trainer.capacity : 0);
+      setOffersPrivateLessons(false); // Backend'den gelmiyor
+      setOffersGroupLessons(false); // Backend'den gelmiyor
+      setMonthlyPrivateLessonHours(""); // Backend'den gelmiyor
     } else {
       // Yeni antrenör ekleme
       setFirstName("");
@@ -118,6 +119,7 @@ export default function EditTrainerModal({
       setOffersPrivateLessons(false);
       setOffersGroupLessons(false);
       setMonthlyPrivateLessonHours("");
+      setCapacity(0);
     }
   }, [trainer]);
 
@@ -190,6 +192,7 @@ export default function EditTrainerModal({
       leaveStartDate: onLeave ? leaveStartDate : undefined,
       leaveEndDate: onLeave ? leaveEndDate : undefined,
       photo: photo || undefined,
+      capacity,
       offersPrivateLessons,
       offersGroupLessons,
       monthlyPrivateLessonHours: monthlyPrivateLessonHours
@@ -215,6 +218,7 @@ export default function EditTrainerModal({
     leaveStartDate,
     leaveEndDate,
     photo,
+    capacity,
     offersPrivateLessons,
     offersGroupLessons,
     monthlyPrivateLessonHours,
@@ -341,16 +345,23 @@ export default function EditTrainerModal({
 
               <View className="mb-6">
                 <Text className="text-white text-base font-medium mb-2">
-                  E-mail
+                  Email
                 </Text>
                 <RNTextInput
                   className="bg-[#3A4857] text-white p-4 rounded-xl"
+                  style={trainer?.id ? { opacity: 0.6 } : undefined}
                   value={email}
                   onChangeText={setEmail}
                   placeholder="ornek@email.com"
                   keyboardType="email-address"
                   placeholderTextColor="#9CA3AF"
+                  editable={!trainer?.id}
                 />
+                {trainer?.id && (
+                  <Text className="text-gray-400 text-xs mt-1">
+                    Email adresi düzenlenemez
+                  </Text>
+                )}
               </View>
 
               <BirthDateInput

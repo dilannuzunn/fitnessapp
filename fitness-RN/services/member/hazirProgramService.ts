@@ -3,7 +3,7 @@ import { apiClient } from "../apiClient";
 export interface HazirProgramHareket {
   hareket_id: number;
   hareket_adi: string;
-  kategori: string;
+  kategori?: string;
   zorluk_seviyesi?: string;
   hareket_media?: string;
 }

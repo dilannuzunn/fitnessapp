@@ -57,6 +57,37 @@ namespace FitnessApp.Controllers
             return Ok(list);
         }
 
+        [HttpGet("salonda-bulunanlar")]
+        public async Task<IActionResult> GetCurrentlyInGym()
+        {
+            // O an salonda bulunanlar (giriş yapmış, çıkış yapmamış)
+            var salondaBulunanlar = await _context.SalonGirisCikislar
+                .Where(x => x.Durum == giris_durum_enum.giris)
+                .Include(x => x.Kullanici)
+                .ToListAsync();
+
+            // Cinsiyete göre say
+            var kadinSayisi = salondaBulunanlar
+                .Count(x => x.Kullanici.cinsiyet == cinsiyet_enum.kadin);
+            
+            var erkekSayisi = salondaBulunanlar
+                .Count(x => x.Kullanici.cinsiyet == cinsiyet_enum.erkek);
+
+            var toplamSayisi = salondaBulunanlar.Count;
+
+            // Salon kapasitesini al (ilk salonu kullan)
+            var salon = await _context.Salonlar.FirstOrDefaultAsync();
+            var kapasite = salon?.kapasite ?? 100;
+
+            return Ok(new
+            {
+                kadinSayisi,
+                erkekSayisi,
+                toplamSayisi,
+                kapasite
+            });
+        }
+
 
 
         [HttpPost("giris-cikis")]

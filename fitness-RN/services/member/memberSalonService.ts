@@ -5,11 +5,14 @@ export interface MemberSalonResponse {
   ad: string;
   adres: string;
   telefon: string;
+  kapasite: number;
+  aktif_uye_sayisi: number;
+  ozellikler: { Ad: string }[];
   e_posta?: string;
   web_sitesi?: string;
   aciklama?: string;
-  kapasite: number;
-  aktif_uye_sayisi: number;
+  CalismaSaatiBas?: string;
+  CalismaSaatiBit?: string;
 }
 
 export const memberSalonService = {

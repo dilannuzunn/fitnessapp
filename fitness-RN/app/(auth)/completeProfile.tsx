@@ -5,11 +5,10 @@ import { TextInput } from "@/components/TextInput";
 import PageHeader from "@/components/PageHeader";
 import GradientButton from "@/components/GradientButton";
 import { router } from "expo-router";
-import { useMemberProfileStore } from "@/store/member/memberProfileStore";
+import { memberProfileService } from "@/services/member/memberProfileService";
 import { useAuthStore } from "@/store/authStore";
 
 export default function CompleteProfileScreen() {
-  const { updateProfile, loadProfile, profile } = useMemberProfileStore();
   const { setProfileComplete } = useAuthStore();
 
   const [weight, setWeight] = useState("");
@@ -39,39 +38,42 @@ export default function CompleteProfileScreen() {
 
     try {
       setLoading(true);
-      console.log("=== Profil Tamamlama ===");
+      console.log("=== İlk Ölçüm Kaydetme ===");
+      console.log("Kilo:", weightNum);
+      console.log("Boy:", heightNum);
 
-      // Önce mevcut profil bilgilerini yükle
-      const currentProfile = await loadProfile();
+      // İlk ölçüm endpoint'ini kullan
+      await memberProfileService.addFirstMeasurement(heightNum, weightNum);
 
-      console.log("Weight:", weightNum);
-      console.log("Height:", heightNum);
-      console.log("Existing profile:", currentProfile);
-
-      // Mevcut profil bilgileriyle birlikte boy/kilo bilgilerini kaydet
-      const success = await updateProfile({
-        name: currentProfile.name,
-        email: currentProfile.email,
-        phone: currentProfile.phone,
-        gender: currentProfile.gender,
-        birthDate: currentProfile.birthDate,
-        weight: weightNum.toString(),
-        height: heightNum.toString(),
-      });
-
-      if (!success) {
-        Alert.alert("Hata", "Profil güncellenirken bir hata oluştu");
-        return;
-      }
+      console.log("İlk ölçüm başarıyla kaydedildi");
 
       // Profil tamamlandı olarak işaretle
       await setProfileComplete(true);
 
-      // Ana ekrana yönlendir
-      router.replace("/(main)/(tabs)/member");
-    } catch (error) {
+      // Başarı mesajı
+      Alert.alert("Başarılı", "Profil bilgileriniz kaydedildi", [
+        {
+          text: "Tamam",
+          onPress: () => router.replace("/(main)/(tabs)/member"),
+        },
+      ]);
+    } catch (error: any) {
       console.error("Profil kaydetme hatası:", error);
-      Alert.alert("Hata", "Profil kaydedilirken bir hata oluştu");
+
+      // Hata mesajını kontrol et
+      if (error?.message?.includes("ilk ölçüm zaten girilmiş")) {
+        // Profil zaten tamamlanmış, durumu güncelle
+        await setProfileComplete(true);
+        
+        Alert.alert("Bilgi", "Profil bilgileriniz zaten kaydedilmiş", [
+          {
+            text: "Tamam",
+            onPress: () => router.replace("/(main)/(tabs)/member"),
+          },
+        ]);
+      } else {
+        Alert.alert("Hata", "Profil kaydedilirken bir hata oluştu");
+      }
     } finally {
       setLoading(false);
     }

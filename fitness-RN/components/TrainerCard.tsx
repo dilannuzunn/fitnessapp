@@ -3,6 +3,7 @@ import { View, TouchableOpacity, Image } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { type Trainer } from "@/services/admin/antrenorService";
+import PhoneNumberInput from "@/components/PhoneNumberInput";
 
 interface TrainerCardProps {
   trainer: Trainer;
@@ -111,7 +112,14 @@ export default function TrainerCard({ trainer, onEdit }: TrainerCardProps) {
                 <Text className="text-gray-300 text-sm ml-2 mr-2">
                   Telefon:
                 </Text>
-                <Text className="text-white text-sm">{trainer.phone}</Text>
+                <View style={{ flex: 1 }}>
+                  <PhoneNumberInput
+                    value={trainer.phone}
+                    onChangeText={() => {}}
+                    showIcon={false}
+                    label={""}
+                  />
+                </View>
               </View>
             )}
 

@@ -81,7 +81,7 @@ export default function KuponlarımScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="Kuponlarım" />
+      <PageHeader title="Kuponlarım" showMenuButton={false} />
 
       <ScrollView
         className="flex-1 px-4"
@@ -292,8 +292,7 @@ export default function KuponlarımScreen() {
           <View className="flex-row">
             <Ionicons name="information-circle" size={20} color="#60A5FA" />
             <Text className="text-blue-200 text-sm ml-3 flex-1">
-              Her 10 ziyarete 1 aylık üyelik hediye! Kuponlarınızı "Kuponu
-              Kullan" butonuyla kullanabilirsiniz.
+              Kuponlarınızı "Kuponu Kullan" butonuyla kullanabilirsiniz.
             </Text>
           </View>
         </View>

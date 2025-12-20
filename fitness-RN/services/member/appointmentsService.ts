@@ -5,15 +5,15 @@ import { apiClient } from "@/services/apiClient";
 interface GrupDersBackendResponse {
   DersIsmi: string;
   Tarih: string;
-  Saat: string;
+  Saat?: string;
   Aciklama?: string;
   MaxKatilimci: number;
   KatilimTarihi: string;
   DersGunleri: Array<{
     Id: number;
     Gun: string;
-    BaslangicSaati: string;
-    BitisSaati: string;
+    BaslangicSaati?: string;
+    BitisSaati?: string;
   }>;
 }
 
@@ -70,27 +70,37 @@ export const appointmentsService = {
         "/uye/GrupDers/uye/katildigi-dersler"
       );
 
-      return data.map((ders, index) => ({
-        id: index + 1,
-        groupClassName: ders.DersIsmi,
-        trainer: "Eğitmen", // Backend'de eğitmen bilgisi yok, varsayılan
-        date: new Date(ders.Tarih).toLocaleDateString("tr-TR", {
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        }),
-        time: ders.Saat.substring(0, 5), // "HH:mm:ss" -> "HH:mm"
-        room: "Salon 1", // Backend'de salon bilgisi yok, varsayılan
-        status: "Aktif",
-        enrollmentDate: ders.KatilimTarihi,
-        description: ders.Aciklama,
-        maxParticipants: ders.MaxKatilimci,
-        schedule: ders.DersGunleri.map((gun) => ({
-          day: gun.Gun,
-          startTime: gun.BaslangicSaati.substring(0, 5),
-          endTime: gun.BitisSaati.substring(0, 5),
-        })),
-      }));
+      return data.map((ders, index) => {
+        // Saat bilgisini al, yoksa DersGunleri'nden çıkar
+        let timeString = "Belirtilmemiş";
+        if (ders.Saat) {
+          timeString = ders.Saat.substring(0, 5);
+        } else if (ders.DersGunleri?.length > 0 && ders.DersGunleri[0].BaslangicSaati) {
+          timeString = ders.DersGunleri[0].BaslangicSaati.substring(0, 5);
+        }
+
+        return {
+          id: index + 1,
+          groupClassName: ders.DersIsmi,
+          trainer: "Eğitmen", // Backend'de eğitmen bilgisi yok, varsayılan
+          date: new Date(ders.Tarih).toLocaleDateString("tr-TR", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric",
+          }),
+          time: timeString,
+          room: "Salon 1", // Backend'de salon bilgisi yok, varsayılan
+          status: "Aktif",
+          enrollmentDate: ders.KatilimTarihi,
+          description: ders.Aciklama,
+          maxParticipants: ders.MaxKatilimci,
+          schedule: ders.DersGunleri.map((gun) => ({
+            day: gun.Gun,
+            startTime: gun.BaslangicSaati ? gun.BaslangicSaati.substring(0, 5) : "Belirtilmemiş",
+            endTime: gun.BitisSaati ? gun.BitisSaati.substring(0, 5) : "Belirtilmemiş",
+          })),
+        };
+      });
     } catch (error) {
       console.error("Get group classes error:", error);
       throw error;

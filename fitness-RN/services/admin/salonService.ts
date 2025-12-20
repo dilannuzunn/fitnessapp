@@ -13,6 +13,11 @@ export interface SalonResponse {
   kapasite: number;
   aktif_uye_sayisi: number;
   ozellikler: Ozellik[];
+  aciklama?: string;
+  CalismaSaatiBas?: string;
+  CalismaSaatiBit?: string;
+  web_sitesi?: string;
+  e_posta?: string;
 }
 
 export interface SalonRequest {
@@ -22,6 +27,11 @@ export interface SalonRequest {
   Telefon: string;
   Kapasite: number;
   OzellikAdlari: string[];
+  Aciklama?: string;
+  CalismaBaslangicSaati?: string;
+  CalismaBitisSaati?: string;
+  Web_sitesi?: string;
+  E_posta?: string;
 }
 
 export const salonService = {
@@ -46,6 +56,11 @@ export function mapSalonToFrontend(salon: SalonResponse) {
     capacity: salon.kapasite,
     activeMembers: salon.aktif_uye_sayisi,
     features: salon.ozellikler.map(o => o.Ad),
+    description: salon.aciklama,
+    workingHoursStart: salon.CalismaSaatiBas,
+    workingHoursEnd: salon.CalismaSaatiBit,
+    website: salon.web_sitesi,
+    email: salon.e_posta,
   };
 }
 
@@ -58,5 +73,10 @@ export function mapSalonToBackend(id: number, data: any): SalonRequest {
     Telefon: data.phone,
     Kapasite: data.capacity,
     OzellikAdlari: data.features || [],
+    Aciklama: data.description,
+    CalismaBaslangicSaati: data.workingHoursStart,
+    CalismaBitisSaati: data.workingHoursEnd,
+    Web_sitesi: data.website,
+    E_posta: data.email,
   };
 }

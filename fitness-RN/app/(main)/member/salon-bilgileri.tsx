@@ -29,6 +29,12 @@ export default function SalonBilgileriScreen() {
       setLoading(true);
       setError(null);
       const data = await memberSalonService.getMySalon();
+      console.log(
+        "🔍 Backend'den gelen salon data:",
+        JSON.stringify(data, null, 2)
+      );
+      console.log("📊 Aktif üye sayısı:", data.aktif_uye_sayisi);
+      console.log("📊 Kapasite:", data.kapasite);
       setSalonInfo(data);
     } catch (err: any) {
       console.error("Error loading salon info:", err);
@@ -144,7 +150,7 @@ export default function SalonBilgileriScreen() {
               {/* Address */}
               <TouchableOpacity
                 onPress={() => handleOpenMap(salonInfo.adres || "")}
-                className="bg-[#3A4857] rounded-xl p-4 flex-row items-flex-start"
+                className="bg-[#3A4857] rounded-xl p-4 mb-3 flex-row items-flex-start"
               >
                 <Ionicons
                   name="location"
@@ -165,48 +171,89 @@ export default function SalonBilgileriScreen() {
                   style={{ marginTop: 4 }}
                 />
               </TouchableOpacity>
+
+              {/* Website */}
+              {salonInfo.web_sitesi && (
+                <TouchableOpacity
+                  onPress={() => Linking.openURL(salonInfo.web_sitesi!)}
+                  className="bg-[#3A4857] rounded-xl p-4 flex-row items-center"
+                >
+                  <Ionicons
+                    name="globe"
+                    size={24}
+                    color="#21BBD5"
+                    style={{ marginRight: 12 }}
+                  />
+                  <View className="flex-1">
+                    <Text className="text-gray-400 text-sm">Web Sitesi</Text>
+                    <Text className="text-white text-base font-semibold">
+                      {salonInfo.web_sitesi}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={24} color="#21BBD5" />
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Working Hours */}
-            <View className="mb-6">
-              <Text className="text-white text-lg font-bold mb-4">
-                Çalışma Saatleri
-              </Text>
-
-              <View className="bg-[#3A4857] rounded-xl p-4 mb-3">
-                <Text className="text-gray-400 text-sm mb-2">Hafta İçi</Text>
-                <Text className="text-white text-base font-semibold">
-                  06:00 - 23:00
+            {salonInfo.CalismaSaatiBas && salonInfo.CalismaSaatiBit && (
+              <View className="mb-6">
+                <Text className="text-white text-lg font-bold mb-4">
+                  Çalışma Saatleri
                 </Text>
-              </View>
 
-              <View className="bg-[#3A4857] rounded-xl p-4">
-                <Text className="text-gray-400 text-sm mb-2">Hafta Sonu</Text>
-                <Text className="text-white text-base font-semibold">
-                  08:00 - 22:00
-                </Text>
+                <View className="bg-[#3A4857] rounded-xl p-4">
+                  <View className="flex-row items-center">
+                    <Ionicons name="time" size={24} color="#21BBD5" />
+                    <Text className="text-white text-base font-semibold ml-3">
+                      {salonInfo.CalismaSaatiBas} - {salonInfo.CalismaSaatiBit}
+                    </Text>
+                  </View>
+                </View>
               </View>
-            </View>
+            )}
+
+            {/* Features */}
+            {salonInfo.ozellikler && salonInfo.ozellikler.length > 0 && (
+              <View className="mb-6">
+                <Text className="text-white text-lg font-bold mb-4">
+                  Özellikler
+                </Text>
+
+                <View className="flex-row flex-wrap gap-2">
+                  {salonInfo.ozellikler.map((feature, index) => (
+                    <View
+                      key={index}
+                      className="bg-[#3A4857] rounded-full px-4 py-2 flex-row items-center"
+                    >
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={16}
+                        color="#21BBD5"
+                      />
+                      <Text className="text-white text-sm ml-2">
+                        {feature.Ad}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
 
             {/* Amenities */}
-            <View className="mb-6">
-              <Text className="text-white text-lg font-bold mb-4">
-                Salon Bilgileri
-              </Text>
+            {salonInfo.aciklama && (
+              <View className="mb-6">
+                <Text className="text-white text-lg font-bold mb-4">
+                  Salon Hakkında
+                </Text>
 
-              <View className="bg-[#3A4857] rounded-2xl p-6">
-                {salonInfo.aciklama ? (
-                  <Text className="text-gray-300 text-sm">
+                <View className="bg-[#3A4857] rounded-2xl p-6">
+                  <Text className="text-gray-300 text-sm leading-6">
                     {salonInfo.aciklama}
                   </Text>
-                ) : (
-                  <Text className="text-gray-300 text-sm">
-                    Salon hakkında detaylı bilgi için lütfen bizimle iletişime
-                    geçin.
-                  </Text>
-                )}
+                </View>
               </View>
-            </View>
+            )}
           </>
         )}
       </ScrollView>

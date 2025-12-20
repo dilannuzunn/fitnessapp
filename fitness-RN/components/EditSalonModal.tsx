@@ -18,6 +18,11 @@ interface Salon {
   phone: string;
   capacity: number;
   features: string[];
+  description?: string;
+  workingHoursStart?: string;
+  workingHoursEnd?: string;
+  website?: string;
+  email?: string;
 }
 
 interface EditSalonModalProps {
@@ -51,6 +56,11 @@ export default function EditSalonModal({
   const [phone, setPhone] = useState("");
   const [capacity, setCapacity] = useState("");
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
+  const [description, setDescription] = useState("");
+  const [workingHoursStart, setWorkingHoursStart] = useState("");
+  const [workingHoursEnd, setWorkingHoursEnd] = useState("");
+  const [website, setWebsite] = useState("");
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
     if (salon) {
@@ -59,6 +69,11 @@ export default function EditSalonModal({
       setPhone(salon.phone);
       setCapacity(salon.capacity.toString());
       setSelectedFeatures(salon.features || []);
+      setDescription(salon.description || "");
+      setWorkingHoursStart(salon.workingHoursStart || "");
+      setWorkingHoursEnd(salon.workingHoursEnd || "");
+      setWebsite(salon.website || "");
+      setEmail(salon.email || "");
     }
   }, [salon]);
 
@@ -74,7 +89,7 @@ export default function EditSalonModal({
 
   const handleSave = useCallback(() => {
     if (!name || !address || !phone || !capacity) {
-      Alert.alert("Hata", "Lütfen tüm alanları doldurun");
+      Alert.alert("Hata", "Lütfen zorunlu alanları doldurun");
       return;
     }
 
@@ -85,6 +100,11 @@ export default function EditSalonModal({
       phone,
       capacity: parseInt(capacity),
       features: selectedFeatures,
+      description: description || undefined,
+      workingHoursStart: workingHoursStart || undefined,
+      workingHoursEnd: workingHoursEnd || undefined,
+      website: website || undefined,
+      email: email || undefined,
     };
 
     onSave(salonData);
@@ -95,6 +115,11 @@ export default function EditSalonModal({
     phone,
     capacity,
     selectedFeatures,
+    description,
+    workingHoursStart,
+    workingHoursEnd,
+    website,
+    email,
     salon,
     onSave,
     onClose,
@@ -179,6 +204,79 @@ export default function EditSalonModal({
                 keyboardType="numeric"
                 placeholderTextColor="#9CA3AF"
               />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-base font-medium mb-2">
+                E-posta
+              </Text>
+              <RNTextInput
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="salon@example.com"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-base font-medium mb-2">
+                Web Sitesi
+              </Text>
+              <RNTextInput
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+                value={website}
+                onChangeText={setWebsite}
+                placeholder="https://www.example.com"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="url"
+                autoCapitalize="none"
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-base font-medium mb-2">
+                Açıklama
+              </Text>
+              <RNTextInput
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+                value={description}
+                onChangeText={setDescription}
+                placeholder="Salon hakkında açıklama"
+                placeholderTextColor="#9CA3AF"
+                multiline
+                numberOfLines={4}
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-base font-medium mb-4">
+                Çalışma Saatleri
+              </Text>
+              <View className="flex-row gap-3">
+                <View className="flex-1">
+                  <Text className="text-gray-400 text-sm mb-2">Başlangıç</Text>
+                  <RNTextInput
+                    className="bg-[#3A4857] text-white p-4 rounded-xl text-center"
+                    value={workingHoursStart}
+                    onChangeText={setWorkingHoursStart}
+                    placeholder="09:00"
+                    placeholderTextColor="#9CA3AF"
+                  />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-gray-400 text-sm mb-2">Bitiş</Text>
+                  <RNTextInput
+                    className="bg-[#3A4857] text-white p-4 rounded-xl text-center"
+                    value={workingHoursEnd}
+                    onChangeText={setWorkingHoursEnd}
+                    placeholder="22:00"
+                    placeholderTextColor="#9CA3AF"
+                  />
+                </View>
+              </View>
             </View>
           </View>
 

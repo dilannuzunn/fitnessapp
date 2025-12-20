@@ -42,8 +42,10 @@ export default function SalonBilgileriScreen() {
         return;
       }
       console.log("Backend'den gelen salon data:", salonData);
+      console.log("🔍 aktif_uye_sayisi:", salonData.aktif_uye_sayisi);
       const mappedSalon = mapSalonToFrontend(salonData);
       console.log("Mapped salon data:", mappedSalon);
+      console.log("🔍 Mapped activeMembers:", mappedSalon.activeMembers);
       setSalon(mappedSalon);
     } catch (error) {
       console.error("Failed to load salon data:", error);
@@ -137,10 +139,36 @@ export default function SalonBilgileriScreen() {
             </TouchableOpacity>
           </View>
 
-          <View className="mb-4">
+          <View className="gap-2">
             <Text className="text-white text-sm">📞 {salon.phone}</Text>
+            {salon.email && (
+              <Text className="text-white text-sm">📧 {salon.email}</Text>
+            )}
+            {salon.website && (
+              <Text className="text-white text-sm">🌐 {salon.website}</Text>
+            )}
+            {salon.workingHoursStart && salon.workingHoursEnd && (
+              <Text className="text-white text-sm">
+                🕐 {salon.workingHoursStart} - {salon.workingHoursEnd}
+              </Text>
+            )}
           </View>
         </View>
+
+        {/* Açıklama Kartı */}
+        {salon.description && (
+          <View className="bg-[#3A4857] rounded-2xl p-6 mb-4">
+            <View className="flex-row items-center mb-3">
+              <Ionicons name="information-circle" size={20} color="#21BBD5" />
+              <Text className="text-gray-400 font-semibold text-base ml-2">
+                Açıklama
+              </Text>
+            </View>
+            <Text className="text-white text-sm leading-6">
+              {salon.description}
+            </Text>
+          </View>
+        )}
 
         <View className="flex-row mb-4 gap-3">
           {salon.features &&

@@ -81,7 +81,6 @@ namespace FitnessApp.Controllers
                     Cinsiyet = user.cinsiyet.ToString(),
                     DogumTarihi = user.dogum_tarihi,
                     Yas = yas,
-                    DogumTarihi = user.dogum_tarihi,
                     Boy = sonOlcum?.Boy,
                     Kilo = sonOlcum?.Kilo,
 

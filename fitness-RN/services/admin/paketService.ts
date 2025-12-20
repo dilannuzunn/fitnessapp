@@ -6,6 +6,8 @@ export interface PackageResponse {
   paket_detayi: string;
   fiyat: number;
   sure_gun: number;
+  populer?: boolean;
+  PopulerMi?: boolean;
   Salon?: string;
   Ozellikler: string[];
   salon_id?: number;
@@ -17,6 +19,7 @@ export interface PackageRequest {
   paket_detayi: string;
   fiyat: number;
   sure_gun: number;
+  populer: boolean;
   ozellikler: string[];
 }
 
@@ -75,12 +78,6 @@ function formatDurationFromDays(days: number) {
 export function mapPackageToFrontend(pkg: PackageResponse) {
   const duration = formatDurationFromDays(pkg.sure_gun);
 
-  // Popülerlik kontrolü - premium ve fit içeren paketler popüler olarak işaretlensin
-  const isPopular =
-    pkg.paket_adi.toLowerCase().includes("premium") ||
-    pkg.paket_adi.toLowerCase().includes("fit") ||
-    pkg.fiyat > 800; // Yüksek fiyatlı paketler popüler
-
   return {
     id: pkg.paket_id,
     name: pkg.paket_adi,
@@ -88,7 +85,7 @@ export function mapPackageToFrontend(pkg: PackageResponse) {
     price: pkg.fiyat,
     features: pkg.Ozellikler || [],
     description: pkg.paket_detayi,
-    isPopular: isPopular,
+    isPopular: pkg.populer || pkg.PopulerMi || false,
     durationInDays: pkg.sure_gun,
     salon: pkg.Salon,
   };
@@ -117,6 +114,7 @@ export function mapPackageToBackend(
     paket_detayi: pkg.description || `${pkg.name} paketi`,
     fiyat: pkg.price,
     sure_gun: durationInDays,
+    populer: pkg.isPopular || false,
     ozellikler: pkg.features || [],
   };
 }

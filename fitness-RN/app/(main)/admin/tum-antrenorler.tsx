@@ -57,20 +57,25 @@ export default function TumAntrenorlerScreen() {
 
         if (trainerData.id) {
           // Mevcut antrenörü güncelle
-          await trainerService.updateTrainer(
+          const result = await trainerService.updateTrainer(
             trainerData.id,
             backendTrainerData
           );
           Alert.alert("Başarılı", "Antrenör bilgileri güncellendi");
         } else {
           // Yeni antrenör ekle
-          await trainerService.addTrainer(backendTrainerData);
+          const result = await trainerService.addTrainer(backendTrainerData);
+          console.log("Add trainer result:", result);
           Alert.alert("Başarılı", "Yeni antrenör eklendi");
         }
 
-        // Listeyi yeniden yükle
-        await loadTrainers();
+        // Modal'ı kapat
         handleCloseModal();
+
+        // Listeyi yeniden yükle - modal kapandıktan sonra
+        console.log("Reloading trainers after save...");
+        await loadTrainers();
+        console.log("Trainers reloaded successfully");
       } catch (error) {
         console.error("Error saving trainer:", error);
         Alert.alert("Hata", "Antrenör kaydedilirken hata oluştu");

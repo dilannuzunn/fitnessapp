@@ -175,37 +175,31 @@ export default function AbonelikDetaylariScreen() {
         contentContainerStyle={{ paddingBottom: 120 }}
       >
         {/* Premium Package Header */}
-        <View className="mb-8 overflow-hidden rounded-2xl">
-          <LinearGradient
-            colors={["#21BBD5", "#17B9FF", "#0D398B"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <View className="flex-row items-start justify-between">
-              <View className="flex-1 px-4 mt-2">
-                <Text className="text-white text-3xl font-bold">
-                  {abonelikDetay.packageName}
-                </Text>
-                <View className="flex-row items-center mb-4">
-                  <Ionicons name="time-outline" size={18} color="white" />
-                  <Text className="text-white text-base ml-3 font-semibold">
-                    {abonelikDetay.totalDays} Gün
-                  </Text>
-                </View>
-                <Text className="text-white text-2xl font-bold mb-2">
-                  ₺{abonelikDetay.price}
-                  <Text className="text-lg opacity-80">/paket</Text>
+        <View className="mb-8 overflow-hidden rounded-2xl bg-[#3A4857]">
+          <View className="flex-row items-start justify-between">
+            <View className="flex-1 px-4 mt-4">
+              <Text className="text-white text-3xl font-semibold">
+                {abonelikDetay.packageName}
+              </Text>
+              <View className="flex-row items-center mb-4">
+                <Ionicons name="time-outline" size={18} color="cyan" />
+                <Text className="text-white text-base ml-3 font-semibold">
+                  {abonelikDetay.totalDays} Gün
                 </Text>
               </View>
-              {abonelikDetay.isPopular && (
-                <View className="bg-yellow-400 px-4 py-2 rounded-full mt-2 mr-2">
-                  <Text className="text-gray-900 text-xs font-bold">
-                    POPÜLER
-                  </Text>
-                </View>
-              )}
+              <Text className="text-white text-2xl font-semibold mb-4">
+                ₺{abonelikDetay.price}
+                <Text className="text-lg opacity-80">/paket</Text>
+              </Text>
             </View>
-          </LinearGradient>
+            {abonelikDetay.isPopular && (
+              <View className="bg-yellow-400 px-4 py-2 rounded-full mt-2 mr-2">
+                <Text className="text-gray-900 text-xs font-semibold">
+                  POPÜLER
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
 
         {/* Status Overview Cards */}

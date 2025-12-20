@@ -25,17 +25,32 @@ public class AntrenorController : ControllerBase
     {
         var list = await _context.kullanici
             .Include(k => k.antrenorbilgi)
+                .ThenInclude(ab => ab.AntrenorUzmanliklar)
+                    .ThenInclude(au => au.Uzmanlik)
             .Where(k => k.rol == rol_tipi.antrenor)
-            .Select(k => new AntrenorKisaDto
+            .Select(k => new AntrenorDto
             {
-                AntrenorId = k.kullanici_id,
+                Id = k.kullanici_id,
                 Ad = k.ad,
                 Soyad = k.soyad,
-                Fotograf = k.antrenorbilgi.fotograf,
-                AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
-                Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
-                    .Select(au => au.Uzmanlik.Adi)
-                    .ToList()
+                Email = k.email,
+                Telefon = k.telefon,
+                Cinsiyet = k.cinsiyet,
+                Rol = k.rol,
+                DogumTarihi = k.dogum_tarihi,
+                AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
+                {
+                    Fotograf = k.antrenorbilgi.fotograf,
+                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
+                    İzinDurumu = k.antrenorbilgi.izin_durumu,
+                    SalonId = k.antrenorbilgi.salon_id,
+                    DeneyimYili = k.antrenorbilgi.deneyim_yili,
+                    SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
+                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+                    Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
+                        .Select(au => au.Uzmanlik.Adi)
+                        .ToList()
+                }
             })
             .ToListAsync();
 
@@ -166,7 +181,39 @@ public class AntrenorController : ControllerBase
             }
         }
 
-        return Ok(new { kullanici.kullanici_id, success = true });
+        // Yeni eklenen antrenörü tekrar çek ve dön
+        var yeniAntrenor = await _context.kullanici
+            .Include(k => k.antrenorbilgi)
+                .ThenInclude(ab => ab.AntrenorUzmanliklar)
+                    .ThenInclude(au => au.Uzmanlik)
+            .Where(k => k.kullanici_id == kullanici.kullanici_id)
+            .Select(k => new AntrenorDto
+            {
+                Id = k.kullanici_id,
+                Ad = k.ad,
+                Soyad = k.soyad,
+                Email = k.email,
+                Telefon = k.telefon,
+                Cinsiyet = k.cinsiyet,
+                Rol = k.rol,
+                DogumTarihi = k.dogum_tarihi,
+                AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
+                {
+                    Fotograf = k.antrenorbilgi.fotograf,
+                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
+                    İzinDurumu = k.antrenorbilgi.izin_durumu,
+                    SalonId = k.antrenorbilgi.salon_id,
+                    DeneyimYili = k.antrenorbilgi.deneyim_yili,
+                    SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
+                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+                    Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
+                        .Select(au => au.Uzmanlik.Adi)
+                        .ToList()
+                }
+            })
+            .FirstOrDefaultAsync();
+
+        return Ok(yeniAntrenor);
     }
     // 🔽 Dropdown için sade antrenör listesi
     [AdminAuthorize]

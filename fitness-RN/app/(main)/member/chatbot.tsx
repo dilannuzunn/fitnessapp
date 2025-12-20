@@ -249,7 +249,11 @@ export default function ChatbotScreen() {
       className="flex-1 bg-[#2A2C38]"
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <PageHeader title="Diyet ChatBot" showBackButton={true} />
+      <PageHeader
+        title="Diyet ChatBot"
+        showBackButton={true}
+        showMenuButton={false}
+      />
 
       {/* Chat Messages */}
       <ScrollView

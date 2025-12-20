@@ -20,26 +20,48 @@ export default function DateInput({
   maxDate = true,
 }: DateInputProps) {
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(
-    value ? parseDate(value) : new Date(Date.UTC(2000, 0, 1))
-  );
+
+  // value değiştiğinde selectedDate'i güncelle
+  const getSelectedDate = useCallback(() => {
+    if (value) {
+      return parseDate(value);
+    }
+    return maxDate ? new Date() : new Date(Date.now() + 86400000); // İlerideki bir tarih
+  }, [value, maxDate]);
+
+  const [selectedDate, setSelectedDate] = useState(getSelectedDate());
+
+  // value prop'u değiştiğinde selectedDate'i güncelle
+  React.useEffect(() => {
+    setSelectedDate(getSelectedDate());
+  }, [value, getSelectedDate]);
 
   function parseDate(dateString: string): Date {
-    if (!dateString) return new Date(2000, 0, 1);
+    if (!dateString) return new Date();
     const parts = dateString.split(".");
     if (parts.length === 3) {
-      const [day, month, year] = parts.map((p) => parseInt(p));
-      // UTC formatında tarih oluştur
-      return new Date(Date.UTC(year, month - 1, day));
+      const day = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10);
+      const year = parseInt(parts[2], 10);
+      
+      // Geçerli bir tarih mi kontrol et
+      if (!isNaN(day) && !isNaN(month) && !isNaN(year) && year > 1900) {
+        const date = new Date(year, month - 1, day);
+        // Tarihin geçerli olduğunu doğrula
+        if (date.getFullYear() === year && 
+            date.getMonth() === month - 1 && 
+            date.getDate() === day) {
+          return date;
+        }
+      }
     }
-    return new Date(2000, 0, 1);
+    return new Date();
   }
 
   function formatDateToString(date: Date): string {
-    // UTC tarihini al
-    const day = String(date.getUTCDate()).padStart(2, "0");
-    const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-    const year = date.getUTCFullYear();
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
     return `${day}.${month}.${year}`;
   }
 

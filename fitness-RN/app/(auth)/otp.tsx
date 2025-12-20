@@ -4,27 +4,19 @@ import { Text } from "@/components/Text";
 import { TextInput } from "@/components/TextInput";
 import GradientButton from "@/components/GradientButton";
 import { router } from "expo-router";
-import { useMemberStore } from "@/store/memberStore";
 import { useUserProfileStore } from "@/store/userProfileStore";
 import { useAuthStore } from "@/store/authStore";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { memberProfileService } from "@/services/member/memberProfileService";
 
 export default function OTPScreen() {
   const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [showOTP, setShowOTP] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { members } = useMemberStore();
-  const { setProfileFromMember, updateProfile } = useUserProfileStore();
+  const { updateProfile } = useUserProfileStore();
   const { setUser, setRole, setProfileComplete } = useAuthStore();
-
-  const getMemberByEmail = (emailStr: string) => {
-    const normalizedEmail = emailStr.toLowerCase().trim();
-    return members.find(
-      (member) => member.Email?.toLowerCase() === normalizedEmail
-    );
-  };
 
   const isValidEmail = (emailStr: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -79,7 +71,7 @@ export default function OTPScreen() {
       // Backend'e OTP doğrulama isteği gönder
       try {
         const response = await fetch(
-          "http://10.0.2.2:5196/api/DogrulamaKodlari/kod-dogrula",
+          "http://localhost:5196/api/DogrulamaKodlari/kod-dogrula",
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -117,7 +109,28 @@ export default function OTPScreen() {
         await setRole(user.rol);
 
         // Rol bazlı yönlendirme
-        if (user.rol === "admin" || user.rol === "trainer") {
+        if (user.rol === "admin") {
+          console.log("🔵 Admin rolü tespit edildi, işlemler başlıyor...");
+
+          await setProfileComplete(true);
+          console.log("✅ setProfileComplete(true) tamamlandı");
+
+          updateProfile({
+            name: `${user.ad} ${user.soyad}`,
+            email: user.email,
+          });
+          console.log("✅ updateProfile tamamlandı");
+
+          // AsyncStorage işlemlerinin tamamlanmasını bekle
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          console.log("✅ AsyncStorage bekleme tamamlandı");
+
+          console.log(
+            "🚀 Admin sayfasına yönlendiriliyor: /(main)/(tabs)/admin"
+          );
+          router.replace("/(main)/(tabs)/admin");
+          console.log("✅ router.replace çağrıldı");
+        } else if (user.rol === "antrenor") {
           await setProfileComplete(true);
           updateProfile({
             name: `${user.ad} ${user.soyad}`,
@@ -127,39 +140,40 @@ export default function OTPScreen() {
           // AsyncStorage işlemlerinin tamamlanmasını bekle
           await new Promise((resolve) => setTimeout(resolve, 300));
 
-          console.log(`✅ ${user.rol} girişi tamamlandı, yönlendiriliyor...`);
-          router.replace("/");
+          console.log("✅ Antrenör girişi tamamlandı, yönlendiriliyor...");
+          router.replace("/(main)/(tabs)/trainer");
         } else if (user.rol === "member" || user.rol === "uye") {
-          // Üye için profil kontrolü yap
-          const existingMember = getMemberByEmail(user.email);
+          // Üye için backend'den profil tamamlanmışlığını kontrol et
+          console.log("🔍 Üye profil durumu kontrol ediliyor...");
+          
+          // Profil bilgilerini güncelle
+          updateProfile({
+            name: `${user.ad} ${user.soyad}`,
+            email: user.email,
+          });
 
-          if (existingMember) {
-            setProfileFromMember(existingMember);
-            const isComplete = !!(
-              existingMember.Telefon && existingMember.DogumTarihi
-            );
+          try {
+            // Backend'den profil tamamlanmışlığını kontrol et
+            const isComplete = await memberProfileService.isProfileComplete();
+            
             await setProfileComplete(isComplete);
 
             // AsyncStorage işlemlerinin tamamlanmasını bekle
             await new Promise((resolve) => setTimeout(resolve, 300));
 
-            console.log(`✅ Üye girişi tamamlandı, profil complete: ${isComplete}`);
+            console.log(
+              `✅ Üye girişi tamamlandı, profil complete: ${isComplete}`
+            );
+            
             if (isComplete) {
-              router.replace("/");
+              router.replace("/(main)/(tabs)/member");
             } else {
               router.replace("/(auth)/completeProfile");
             }
-          } else {
+          } catch (profileError) {
+            console.error("Profil kontrolü hatası:", profileError);
+            // Hata durumunda profil tamamlama ekranına yönlendir
             await setProfileComplete(false);
-            updateProfile({
-              name: `${user.ad} ${user.soyad}`,
-              email: user.email,
-            });
-
-            // AsyncStorage işlemlerinin tamamlanmasını bekle
-            await new Promise((resolve) => setTimeout(resolve, 300));
-
-            console.log("✅ Yeni üye, profil tamamlama ekranına yönlendiriliyor...");
             router.replace("/(auth)/completeProfile");
           }
         } else {
@@ -265,8 +279,8 @@ export default function OTPScreen() {
           111111
         </Text>
         <Text className="text-white text-sm font-medium mb-2">
-          admin mail: dilarakahramnn@gmail.com {"\n"} üye mail:
-          dila-ra-@gmail.com
+          admin mail: demir.taha13@outlook.com {"\n"} üye mail:
+          dilarakahramnn@gmail.com {"\n"} antrenör mail: dilan2@example.com
         </Text>
       </View>
     </View>

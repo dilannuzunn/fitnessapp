@@ -15,10 +15,12 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuthStore } from "@/store/authStore";
 
 const API_BASE_URL = "http://10.0.2.2:5196"; // backend URL
 
 export default function TrainerScreen() {
+  const { clearAuth } = useAuthStore();
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
 
   const [userInfo, setUserInfo] = useState({
@@ -106,9 +108,22 @@ export default function TrainerScreen() {
     setIsEditModalVisible(false);
   };
 
+  const handleLogout = async () => {
+    await clearAuth();
+    router.replace("/(auth)/otp");
+  };
+
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="DIDPOOLFIT" showBackButton={true} />
+
+      {/* Çıkış Butonu */}
+      <TouchableOpacity
+        onPress={handleLogout}
+        className="absolute top-16 right-6 z-50 px-4 py-4"
+      >
+        <Text className="text-[#21BBD5] font-semibold text-base">Çıkış</Text>
+      </TouchableOpacity>
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Kullanıcı Profil Kartı */}

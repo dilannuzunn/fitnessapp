@@ -32,6 +32,24 @@ export default function OTPScreen() {
 
     setIsLoading(true);
     try {
+      // Backend'e doğrulama kodu gönder
+      const response = await fetch(
+        "http://10.0.2.2:5196/api/DogrulamaKodlari/kod-gonder",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        Alert.alert("Hata", data.message || "Kod gönderimi başarısız");
+        setIsLoading(false);
+        return;
+      }
+
       // AsyncStorage'dan mevcut auth bilgilerini kontrol et
       const storedEmail = await AsyncStorage.getItem("authUserEmail");
       const storedRole = await AsyncStorage.getItem("userRole");
@@ -50,7 +68,7 @@ export default function OTPScreen() {
       } else {
         // Yeni kullanıcı - OTP ekranını göster
         setShowOTP(true);
-        Alert.alert("Başarılı", "Doğrulama kodu gönderildi");
+        Alert.alert("Başarılı", data.message || "Doğrulama kodu gönderildi");
       }
     } catch (error) {
       Alert.alert("Hata", "Bağlantı sorunu oluştu");
@@ -71,8 +89,13 @@ export default function OTPScreen() {
       let targetRole = "member";
       // Backend'e OTP doğrulama isteği gönder
       try {
+        console.log("🔍 OTP doğrulama isteği gönderiliyor:", {
+          Email: email,
+          Code: otpCode,
+        });
+
         const response = await fetch(
-          "http://localhost:5196/api/DogrulamaKodlari/kod-dogrula",
+          "http://10.0.2.2:5196/api/DogrulamaKodlari/kod-dogrula",
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -80,7 +103,10 @@ export default function OTPScreen() {
           }
         );
 
+        console.log("📡 Response status:", response.status);
+
         const data = await response.json();
+        console.log("📦 Response data:", data);
 
         if (!data.success) {
           Alert.alert("Hata", data.message || "Doğrulama başarısız.");
@@ -182,6 +208,7 @@ export default function OTPScreen() {
           Alert.alert("Hata", "Bilinmeyen kullanıcı rolü");
         }
       } catch (error: any) {
+        console.error("🚨 API Hata:", error);
         Alert.alert(
           "Hata",
           "Geçersiz kod. Test kodu: 111111 (Backend test modunda sadece bu kodu kabul ediyor)"
@@ -190,6 +217,7 @@ export default function OTPScreen() {
         return;
       }
     } catch (error) {
+      console.error("🚨 Bağlantı Hatası:", error);
       Alert.alert("Hata", "Bağlantı sorunu oluştu");
     } finally {
       setIsLoading(false);

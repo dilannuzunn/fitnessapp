@@ -17,43 +17,69 @@ public class GroqService
     }
 
 
-    public async Task<string> ChatWithCoachAsync(Kullanici user, string userMessage)
+    public async Task<string> ChatWithCoachAsync(Kullanici user, List<SohbetMesaj> gecmis, string userMessage)
     {
         var sonOlcum = user.Olcumler?.OrderByDescending(o => o.Tarih).FirstOrDefault();
         int yas = user.dogum_tarihi.HasValue ? DateTime.Now.Year - user.dogum_tarihi.Value.Year : 0;
 
-        // Kendi oluşturduğun static sınıfı çağırıyoruz ve kullanıcı verileriyle birleştiriyoruz
+        // 1. Sistem Mesajı (Kurallar ve Kişi Bilgileri)
         string finalSystemPrompt = $@"
         {FitnessSystemPrompt.Text}
-
         KULLANICI ÖZEL BİLGİLERİ:
         - İsim: {user.ad}
         - Fiziksel Durum: {yas} yaş, {sonOlcum?.Boy}cm boy, {sonOlcum?.Kilo}kg kilo.
-        - Hedef/Notlar: {user.Notlar ?? "Genel fitness"}
+        - Hedef/Notlar: {user.Notlar ?? "Genel fitness"}";
 
-        EK KISITLAMA: Cevapların toplamda 3-4 cümleyi ve 2-3 madde işaretini geçmesin. Çok kısa ve öz ol.";
+        // 2. Mesaj Listesini Oluştur
+        var messages = new List<object>();
 
+        // İlk olarak kuralları ekle
+        messages.Add(new { role = "system", content = finalSystemPrompt });
+
+        // Varsa Veritabanından gelen geçmiş mesajları ekle
+        if (gecmis != null && gecmis.Any())
+        {
+            // Tarihe göre eskiden yeniye sıralayıp ekliyoruz
+            foreach (var m in gecmis.OrderBy(x => x.tarih))
+            {
+                messages.Add(new { role = m.Role, content = m.Icerik });
+            }
+        }
+
+        // En sona kullanıcının o an yazdığı yeni mesajı ekle
+        messages.Add(new { role = "user", content = userMessage });
+
+        // 3. İsteği Hazırla
         var requestBody = new
         {
             model = "llama-3.3-70b-versatile",
-            messages = new[]
-            {
-            new { role = "system", content = finalSystemPrompt },
-            new { role = "user", content = userMessage }
-        },
+            messages = messages.ToArray(), // Listeyi diziye çeviriyoruz
             temperature = 0.6,
-            max_tokens = 300 // Yanıtın fiziksel olarak çok uzamasını engeller
+            max_tokens = 400
         };
 
-        // ... HttpClient ve Response işlemleri aynı kalacak ...
         _httpClient.DefaultRequestHeaders.Clear();
         _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {_apiKey}");
 
-        var response = await _httpClient.PostAsJsonAsync(ApiUrl, requestBody);
-        var result = await response.Content.ReadFromJsonAsync<GroqResponseModel>();
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync(ApiUrl, requestBody);
 
-        return result?.choices?[0]?.message?.content ?? "Bir sorun oluştu Dilara, tekrar dener misin?";
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                return $"Groq Hatası: {error}";
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<GroqResponseModel>();
+            return result?.choices?[0]?.message?.content ?? "Üzgünüm, şu an yanıt üretemiyorum.";
+        }
+        catch (Exception ex)
+        {
+            return $"Hata oluştu: {ex.Message}";
+        }
     }
+
 
 
 

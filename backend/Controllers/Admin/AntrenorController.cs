@@ -40,10 +40,10 @@ public class AntrenorController : ControllerBase
                 Cinsiyet = k.cinsiyet,
                 Rol = k.rol,
                 DogumTarihi = k.dogum_tarihi,
+                Fotograf = k.Fotograf,
 
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
                 {
-                    Fotograf = k.antrenorbilgi.fotograf,
                     SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
                     İzinDurumu = k.antrenorbilgi.izin_durumu,
                     SalonId = k.antrenorbilgi.salon_id,
@@ -78,7 +78,7 @@ public class AntrenorController : ControllerBase
                 AntrenorId = k.kullanici_id,
                 Ad = k.ad,
                 Soyad = k.soyad,
-                Fotograf = k.antrenorbilgi.fotograf,
+                Fotograf = k.Fotograf,
                 AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
                 Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
                     .Select(au => au.Uzmanlik.Adi)
@@ -110,10 +110,10 @@ public class AntrenorController : ControllerBase
                 Cinsiyet = k.cinsiyet,
                 Rol = k.rol,
                 DogumTarihi = k.dogum_tarihi,
+                Fotograf = k.Fotograf,
 
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
                 {
-                    Fotograf = k.antrenorbilgi.fotograf,
                     SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
                     İzinDurumu = k.antrenorbilgi.izin_durumu,
                     SalonId = k.antrenorbilgi.salon_id,
@@ -144,32 +144,50 @@ public class AntrenorController : ControllerBase
 
 
     [HttpPost]
-    public async Task<IActionResult> CreateAntrenor([FromBody] AntrenorDto dto)
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> CreateAntrenor([FromForm] AntrenorCreateDto dto)
     {
+        // 1️⃣ Kullanıcı oluştur
         var kullanici = new Kullanici
         {
             ad = dto.Ad,
             soyad = dto.Soyad,
             email = dto.Email,
             telefon = dto.Telefon,
-            AcilDurumTel = null,
-            Notlar = null,
-            rol = rol_tipi.antrenor,
             cinsiyet = dto.Cinsiyet,
             dogum_tarihi = dto.DogumTarihi?.ToUniversalTime(),
-            kayit_tarihi = DateTime.Now,
+            kayit_tarihi = DateTime.UtcNow,
+            rol = rol_tipi.antrenor,
             token = Guid.NewGuid()
         };
 
         _context.kullanici.Add(kullanici);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(); // ID AL
 
+        // 2️⃣ FOTOĞRAF → FIREBASE
+        if (dto.Fotograf != null)
+        {
+            var uploader = new FirebaseUploader();
+
+            string folder = $"antrenorler/{kullanici.kullanici_id}";
+            string fileName = $"profil{Path.GetExtension(dto.Fotograf.FileName)}";
+
+            var fotoUrl = await uploader.UploadFileAsync(
+                dto.Fotograf.OpenReadStream(),
+                fileName,
+                folder
+            );
+
+            kullanici.Fotograf = fotoUrl;
+            await _context.SaveChangesAsync();
+        }
+
+        // 3️⃣ ANTRENÖR BİLGİ
         if (dto.AntrenorBilgi != null)
         {
             var antrenorBilgi = new AntrenorBilgi
             {
                 antrenor_id = kullanici.kullanici_id,
-                fotograf = dto.AntrenorBilgi.Fotograf,
                 saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret,
                 izin_durumu = dto.AntrenorBilgi.İzinDurumu,
                 deneyim_yili = dto.AntrenorBilgi.DeneyimYili,
@@ -180,83 +198,48 @@ public class AntrenorController : ControllerBase
             _context.AntrenorBilgiler.Add(antrenorBilgi);
             await _context.SaveChangesAsync();
 
-            // Uzmanlık alanları ekle
-            if (dto.AntrenorBilgi.Uzmanliklar != null)
+            var uzmanliklar = new List<Uzmanlik>();
+
+            foreach (var uzm in dto.AntrenorBilgi.Uzmanliklar)
             {
-                foreach (var uzmAdi in dto.AntrenorBilgi.Uzmanliklar)
+                var uzmanlik = await _context.Uzmanliklar
+                    .FirstOrDefaultAsync(u => u.Adi.ToLower() == uzm.ToLower());
+
+                if (uzmanlik == null)
                 {
-                    var uzmanlik = await _context.Uzmanliklar
-                        .FirstOrDefaultAsync(u => u.Adi.ToLower() == uzmAdi.ToLower());
-
-                    if (uzmanlik == null)
-                    {
-                        uzmanlik = new Uzmanlik { Adi = uzmAdi };
-                        _context.Uzmanliklar.Add(uzmanlik);
-                        await _context.SaveChangesAsync();
-                    }
-
-                    _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
-                    {
-                        AntrenorId = kullanici.kullanici_id,
-                        UzmanlikId = uzmanlik.UzmanlikId
-                    });
+                    uzmanlik = new Uzmanlik { Adi = uzm };
+                    _context.Uzmanliklar.Add(uzmanlik);
                 }
 
-                await _context.SaveChangesAsync();
+                uzmanliklar.Add(uzmanlik);
             }
-             if (dto.AntrenorBilgi.CalismaGunleri != null)
-                {
-                    foreach (var gun in dto.AntrenorBilgi.CalismaGunleri)
-                    {
-                        _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
-                        {
-                            AntrenorId = kullanici.kullanici_id,
-                            Gun = gun.Gun,
-                            Dolu = gun.Dolu
-                        });
-                    }
 
-                    await _context.SaveChangesAsync();
-                }
+            await _context.SaveChangesAsync(); // 👈 tüm yeni uzmanlıklar ID aldı
+
+            foreach (var uzmanlik in uzmanliklar)
+            {
+                _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
+                {
+                    AntrenorId = kullanici.kullanici_id,
+                    UzmanlikId = uzmanlik.UzmanlikId
+                });
+            }
+
+            await _context.SaveChangesAsync();
         }
 
-        // Yeni eklenen antrenörü tekrar çek ve dön
-        var yeniAntrenor = await _context.kullanici
-            .Include(k => k.antrenorbilgi)
-                .ThenInclude(ab => ab.AntrenorUzmanliklar)
-                    .ThenInclude(au => au.Uzmanlik)
-            .Where(k => k.kullanici_id == kullanici.kullanici_id)
-            .Select(k => new AntrenorDto
-            {
-                Id = k.kullanici_id,
-                Ad = k.ad,
-                Soyad = k.soyad,
-                Email = k.email,
-                Telefon = k.telefon,
-                Cinsiyet = k.cinsiyet,
-                Rol = k.rol,
-                DogumTarihi = k.dogum_tarihi,
-                AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
-                {
-                    Fotograf = k.antrenorbilgi.fotograf,
-                    SaatlikUcret = k.antrenorbilgi.saatlik_ucret,
-                    İzinDurumu = k.antrenorbilgi.izin_durumu,
-                    SalonId = k.antrenorbilgi.salon_id,
-                    DeneyimYili = k.antrenorbilgi.deneyim_yili,
-                    SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
-                    AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
-                    Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
-                        .Select(au => au.Uzmanlik.Adi)
-                        .ToList()
-                }
-            })
-            .FirstOrDefaultAsync();
-
-        return Ok(yeniAntrenor);
+        // 4️⃣ RESPONSE
+        return Ok(new
+        {
+            kullanici.kullanici_id,
+            kullanici.ad,
+            kullanici.soyad,
+            kullanici.email,
+            kullanici.Fotograf
+        });
     }
 
 
-    // 🔽 Dropdown için sade antrenör listesi
     [AdminAuthorize]
     [HttpGet("liste")]
     public async Task<IActionResult> GetAntrenorDropdown()
@@ -279,7 +262,6 @@ public class AntrenorController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteAntrenor(int id)
     {
-        // Önce kullanıcıyı getir, rolü Antrenor olmalı
         var kullanici = await _context.kullanici
             .Include(k => k.antrenorbilgi)
             .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor);
@@ -312,7 +294,10 @@ public class AntrenorController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateAntrenor(int id, [FromBody] AntrenorDto dto)
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UpdateAntrenor(
+    int id,
+    [FromForm] AntrenorProfilUpdateDto dto)
     {
         var kullanici = await _context.kullanici
             .Include(k => k.antrenorbilgi)
@@ -320,130 +305,99 @@ public class AntrenorController : ControllerBase
                     .ThenInclude(au => au.Uzmanlik)
             .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor);
 
-        if (kullanici == null) return NotFound();
+        if (kullanici == null)
+            return NotFound();
 
+        // 🧍 Kullanıcı bilgileri
         kullanici.ad = dto.Ad ?? kullanici.ad;
         kullanici.soyad = dto.Soyad ?? kullanici.soyad;
         kullanici.email = dto.Email ?? kullanici.email;
         kullanici.telefon = dto.Telefon ?? kullanici.telefon;
-        kullanici.cinsiyet = dto.Cinsiyet;
+        kullanici.cinsiyet = dto.Cinsiyet ?? kullanici.cinsiyet;
         kullanici.dogum_tarihi = dto.DogumTarihi ?? kullanici.dogum_tarihi;
 
-        if (dto.AntrenorBilgi != null)
+        // 📸 FOTOĞRAF GÜNCELLEME
+        if (dto.FotografYolu != null && dto.FotografYolu.Length > 0)
+        {
+            var uploader = new FirebaseUploader();
+
+            // 1️⃣ Eski foto varsa sil (Sadece URL değişecekse silme mantıklı)
+            if (!string.IsNullOrEmpty(kullanici.Fotograf))
+            {
+                await uploader.DeleteFileAsync(kullanici.Fotograf);
+            }
+
+            // 2️⃣ Yeni foto yükle (Dosya ismine zaman damgası eklemek Cache sorunlarını önler)
+            string folder = $"antrenorler/{kullanici.kullanici_id}";
+            string fileName = $"profil_{DateTime.Now.Ticks}{Path.GetExtension(dto.FotografYolu.FileName)}";
+
+            using (var stream = dto.FotografYolu.OpenReadStream())
+            {
+                var yeniFotoUrl = await uploader.UploadFileAsync(stream, fileName, folder);
+                kullanici.Fotograf = yeniFotoUrl; // URL'yi atadık
+            }
+        }
+
+
+        // 🏋️ Antrenör bilgileri
+        if (dto.SaatlikUcret != null || dto.DeneyimYili != null || dto.Uzmanlik != null)
         {
             if (kullanici.antrenorbilgi == null)
             {
                 kullanici.antrenorbilgi = new AntrenorBilgi
                 {
-                    antrenor_id = kullanici.kullanici_id,
-                    fotograf = dto.AntrenorBilgi.Fotograf,
-                    saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret,
-                    izin_durumu = dto.AntrenorBilgi.İzinDurumu,
-                    salon_id = dto.AntrenorBilgi.SalonId,
-                    deneyim_yili = dto.AntrenorBilgi.DeneyimYili,
-                    sertifika_yolu = dto.AntrenorBilgi.SertifikaYolu,
-                    aylik_uye_kapasitesi = dto.AntrenorBilgi.AylikUyeKapasitesi
+                    antrenor_id = kullanici.kullanici_id
                 };
                 _context.AntrenorBilgiler.Add(kullanici.antrenorbilgi);
             }
-            else
+
+            kullanici.antrenorbilgi.saatlik_ucret =
+                dto.SaatlikUcret ?? kullanici.antrenorbilgi.saatlik_ucret;
+
+            kullanici.antrenorbilgi.deneyim_yili =
+                dto.DeneyimYili ?? kullanici.antrenorbilgi.deneyim_yili;
+
+            // 🔁 Uzmanlıklar (tam reset)
+            if (dto.Uzmanlik != null)
             {
-                kullanici.antrenorbilgi.fotograf = dto.AntrenorBilgi.Fotograf ?? kullanici.antrenorbilgi.fotograf;
-                kullanici.antrenorbilgi.saatlik_ucret = dto.AntrenorBilgi.SaatlikUcret ?? kullanici.antrenorbilgi.saatlik_ucret;
-                kullanici.antrenorbilgi.izin_durumu = dto.AntrenorBilgi.İzinDurumu;
-                kullanici.antrenorbilgi.salon_id = dto.AntrenorBilgi.SalonId;
-                kullanici.antrenorbilgi.deneyim_yili = dto.AntrenorBilgi.DeneyimYili;
-                kullanici.antrenorbilgi.sertifika_yolu = dto.AntrenorBilgi.SertifikaYolu ?? kullanici.antrenorbilgi.sertifika_yolu;
-                kullanici.antrenorbilgi.aylik_uye_kapasitesi = dto.AntrenorBilgi.AylikUyeKapasitesi;
+                var eskiUzmanliklar = kullanici.antrenorbilgi.AntrenorUzmanliklar.ToList();
+                _context.AntrenorUzmanlikler.RemoveRange(eskiUzmanliklar);
 
-                var mevcutUzmanliklar = kullanici.antrenorbilgi.AntrenorUzmanliklar?.ToList() ?? new List<AntrenorUzmanlik>();
-                _context.AntrenorUzmanlikler.RemoveRange(mevcutUzmanliklar);
-
-                if (dto.AntrenorBilgi.Uzmanliklar != null)
+                foreach (var ad in dto.Uzmanlik)
                 {
-                    foreach (var uzmAdi in dto.AntrenorBilgi.Uzmanliklar)
+                    var uzmanlik = await _context.Uzmanliklar
+                        .FirstOrDefaultAsync(u => u.Adi.ToLower() == ad.ToLower());
+
+                    if (uzmanlik == null)
                     {
-                        var uzmanlik = await _context.Uzmanliklar
-                            .FirstOrDefaultAsync(u => u.Adi.ToLower() == uzmAdi.ToLower());
-
-                        if (uzmanlik == null)
-                        {
-                            uzmanlik = new Uzmanlik { Adi = uzmAdi };
-                            _context.Uzmanliklar.Add(uzmanlik);
-                            await _context.SaveChangesAsync();
-                        }
-
-                        _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
-                        {
-                            AntrenorId = kullanici.kullanici_id,
-                            UzmanlikId = uzmanlik.UzmanlikId
-                        });
+                        uzmanlik = new Uzmanlik { Adi = ad };
+                        _context.Uzmanliklar.Add(uzmanlik);
+                        await _context.SaveChangesAsync(); // ID al
                     }
+
+                    _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
+                    {
+                        AntrenorId = kullanici.kullanici_id,
+                        UzmanlikId = uzmanlik.UzmanlikId
+                    });
                 }
             }
         }
 
+        // 💾 TEK KAYIT
         await _context.SaveChangesAsync();
-        if (dto.AntrenorBilgi.CalismaGunleri != null)
+
+        return Ok(new
         {
-            var mevcutGunler = await _context.AntrenorCalismaGunleri
-                .Where(x => x.AntrenorId == kullanici.kullanici_id)
-                .ToListAsync();
-
-            _context.AntrenorCalismaGunleri.RemoveRange(mevcutGunler);
-
-            foreach (var gun in dto.AntrenorBilgi.CalismaGunleri)
-            {
-                _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
-                {
-                    AntrenorId = kullanici.kullanici_id,
-                    Gun = gun.Gun,
-                    Dolu = gun.Dolu
-                });
-
-            }
-            await _context.SaveChangesAsync();
-        }
-
-
-        return Ok(new { message = "Antrenör güncellendi." });
+            message = "Antrenör başarıyla güncellendi",
+            kullanici.kullanici_id,
+            kullanici.Fotograf
+        });
     }
+
+
     
-    [HttpPost("FotoYukle")]
-    public async Task<IActionResult> FotoYukle(int antrenorId, IFormFile foto)
-    {
-        if (foto == null || foto.Length == 0)
-            return BadRequest("Fotoğraf yüklenmedi.");
 
-        var antrenor = await _context.AntrenorBilgiler.FirstOrDefaultAsync(a => a.antrenor_id == antrenorId);
-        if (antrenor == null)
-            return NotFound("Antrenör bulunamadı.");
-
-        try
-        {
-            var uploader = new FirebaseUploader();
-
-            string fileName = $"{Guid.NewGuid()}{Path.GetExtension(foto.FileName)}";
-            using var stream = foto.OpenReadStream();
-
-            // 📁 antrenor_fotolar klasörünü otomatik oluşturur (Firebase otomatik yapar)
-            string downloadUrl = await uploader.UploadFileAsync(stream, fileName, "antrenor_fotolar");
-
-            // 📸 URL'yi vt'ye kaydet
-            antrenor.fotograf = downloadUrl;
-            _context.AntrenorBilgiler.Update(antrenor);
-            await _context.SaveChangesAsync();
-
-            return Ok(new { message = "Fotoğraf başarıyla yüklendi", url = downloadUrl });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, $"Bir hata oluştu: {ex.Message}");
-        }
-
-    }
-
-    //Liste halinde  isim soyisimleri ve kapasite kalanları getirir
     [HttpGet("antrenorlerlistesi")]
     public IActionResult GetAntrenorList()
     {
@@ -469,7 +423,6 @@ public class AntrenorController : ControllerBase
 
         return Ok(list);
     }
-    // Antrenorler sayfasınaki listede gözükücekler
     [HttpGet("antrenorler-sayfa-listesi")]
     public async Task<IActionResult> GetAntrenorKisaList()
     {
@@ -479,7 +432,6 @@ public class AntrenorController : ControllerBase
             {
                 Ad = k.ad,
                 Soyad = k.soyad,
-                Fotograf = k.antrenorbilgi.fotograf,
                 AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
                 Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
                     .Select(au => au.Uzmanlik.Adi)

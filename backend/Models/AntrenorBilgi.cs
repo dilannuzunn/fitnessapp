@@ -25,6 +25,7 @@ namespace FitnessApp.Models
         public Kullanici kullanici { get; set; }
 
         public ICollection<AntrenorUzmanlik>? AntrenorUzmanliklar { get; set; }
-         public ICollection<AntrenorCalismaGunleri>? CalismaGunleri { get; set; }
+        
+        public ICollection<AntrenorCalismaGunleri> AntrenorCalismaGunleri { get; set; } = new List<AntrenorCalismaGunleri>();
     }
 }

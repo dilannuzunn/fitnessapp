@@ -27,6 +27,8 @@ public class AntrenorController : ControllerBase
             .Include(k => k.antrenorbilgi)
                 .ThenInclude(ab => ab.AntrenorUzmanliklar)
                     .ThenInclude(au => au.Uzmanlik)
+            .Include(k => k.antrenorbilgi)
+                .ThenInclude(ab => ab.AntrenorCalismaGunleri)
             .Where(k => k.rol == rol_tipi.antrenor)
             .Select(k => new AntrenorDto
             {
@@ -38,6 +40,7 @@ public class AntrenorController : ControllerBase
                 Cinsiyet = k.cinsiyet,
                 Rol = k.rol,
                 DogumTarihi = k.dogum_tarihi,
+
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
                 {
                     Fotograf = k.antrenorbilgi.fotograf,
@@ -47,8 +50,17 @@ public class AntrenorController : ControllerBase
                     DeneyimYili = k.antrenorbilgi.deneyim_yili,
                     SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
                     AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+
                     Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
                         .Select(au => au.Uzmanlik.Adi)
+                        .ToList(),
+
+                    CalismaGunleri = k.antrenorbilgi.AntrenorCalismaGunleri
+                        .Select(cg => new AntrenorGunleriDto
+                        {
+                            Gun = cg.Gun,
+                            Dolu = cg.Dolu
+                        })
                         .ToList()
                 }
             })
@@ -56,7 +68,6 @@ public class AntrenorController : ControllerBase
 
         return Ok(list);
     }
-
     [HttpGet("izinli")]
    public async Task<IActionResult> GetAntrenorİzinliList()
     {
@@ -86,6 +97,8 @@ public class AntrenorController : ControllerBase
             .Include(k => k.antrenorbilgi)
                 .ThenInclude(ab => ab.AntrenorUzmanliklar)
                     .ThenInclude(au => au.Uzmanlik)
+            .Include(k => k.antrenorbilgi)
+                .ThenInclude(ab => ab.AntrenorCalismaGunleri)
             .Where(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor)
             .Select(k => new AntrenorDto
             {
@@ -97,6 +110,7 @@ public class AntrenorController : ControllerBase
                 Cinsiyet = k.cinsiyet,
                 Rol = k.rol,
                 DogumTarihi = k.dogum_tarihi,
+
                 AntrenorBilgi = k.antrenorbilgi == null ? null : new AntrenorBilgiDto
                 {
                     Fotograf = k.antrenorbilgi.fotograf,
@@ -106,14 +120,25 @@ public class AntrenorController : ControllerBase
                     DeneyimYili = k.antrenorbilgi.deneyim_yili,
                     SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
                     AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
+
                     Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
-                        .Select(au => au.Uzmanlik.Adi)
+                        .Select(x => x.Uzmanlik.Adi)
+                        .ToList(),
+
+                    CalismaGunleri = k.antrenorbilgi.AntrenorCalismaGunleri
+                        .Select(g => new AntrenorGunleriDto
+                        {
+                            Gun = g.Gun,
+                            Dolu = g.Dolu
+                        })
                         .ToList()
                 }
             })
             .FirstOrDefaultAsync();
 
-        if (k == null) return NotFound(new { message = "Antrenör bulunamadı." });
+        if (k == null)
+            return NotFound(new { message = "Antrenör bulunamadı." });
+
         return Ok(k);
     }
 
@@ -179,6 +204,20 @@ public class AntrenorController : ControllerBase
 
                 await _context.SaveChangesAsync();
             }
+             if (dto.AntrenorBilgi.CalismaGunleri != null)
+                {
+                    foreach (var gun in dto.AntrenorBilgi.CalismaGunleri)
+                    {
+                        _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
+                        {
+                            AntrenorId = kullanici.kullanici_id,
+                            Gun = gun.Gun,
+                            Dolu = gun.Dolu
+                        });
+                    }
+
+                    await _context.SaveChangesAsync();
+                }
         }
 
         // Yeni eklenen antrenörü tekrar çek ve dön
@@ -215,6 +254,8 @@ public class AntrenorController : ControllerBase
 
         return Ok(yeniAntrenor);
     }
+
+
     // 🔽 Dropdown için sade antrenör listesi
     [AdminAuthorize]
     [HttpGet("liste")]
@@ -243,9 +284,10 @@ public class AntrenorController : ControllerBase
             .Include(k => k.antrenorbilgi)
             .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor);
 
+
         if (kullanici == null)
             return NotFound(new { message = "Antrenor bulunamadı." });
-
+            
         // Eğer antrenor bilgisi varsa sil
         if (kullanici.antrenorbilgi != null)
         {
@@ -256,6 +298,15 @@ public class AntrenorController : ControllerBase
         _context.kullanici.Remove(kullanici);
 
         await _context.SaveChangesAsync();
+        var gunler = _context.AntrenorCalismaGunleri
+            .Where(x => x.AntrenorId == id);
+
+        _context.AntrenorCalismaGunleri.RemoveRange(gunler);
+
+
+
+        await _context.SaveChangesAsync();
+        
 
         return Ok(new { message = "Antrenor başarıyla silindi." });
     }
@@ -333,75 +384,31 @@ public class AntrenorController : ControllerBase
         }
 
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Antrenör güncellendi." });
-    }
-    [HttpPost("CalismaGunleriEkle")]
-    public async Task<IActionResult> CalismaGunleriEkle([FromBody] AntrenorGunleriDto model)
-    {
-        if (model == null || model.Gunler == null || !model.Gunler.Any())
-            return BadRequest("Geçersiz veri");
-
-        foreach (var gun in model.Gunler)
+        if (dto.AntrenorBilgi.CalismaGunleri != null)
         {
-            var kayit = new AntrenorCalismaGunleri
-            {
-                AntrenorId = model.AntrenorId,
-                Gun = gun,
-                Dolu = false
-            };
+            var mevcutGunler = await _context.AntrenorCalismaGunleri
+                .Where(x => x.AntrenorId == kullanici.kullanici_id)
+                .ToListAsync();
 
-            _context.AntrenorCalismaGunleri.Add(kayit);
+            _context.AntrenorCalismaGunleri.RemoveRange(mevcutGunler);
+
+            foreach (var gun in dto.AntrenorBilgi.CalismaGunleri)
+            {
+                _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
+                {
+                    AntrenorId = kullanici.kullanici_id,
+                    Gun = gun.Gun,
+                    Dolu = gun.Dolu
+                });
+
+            }
+            await _context.SaveChangesAsync();
         }
 
-        await _context.SaveChangesAsync();
 
-        return Ok("Çalışma günleri başarıyla eklendi.");
+        return Ok(new { message = "Antrenör güncellendi." });
     }
-
-    [HttpPut("CalismaGunleriGuncelle")]
-    public async Task<IActionResult> CalismaGunleriGuncelle([FromBody] AntrenorGunleriDto model)
-    {
-        if (model == null || model.Gunler == null)
-            return BadRequest("Geçersiz veri.");
-
-        var mevcutKayitlar = _context.AntrenorCalismaGunleri
-            .Where(x => x.AntrenorId == model.AntrenorId)
-            .ToList();
-
-        var silinecekler = mevcutKayitlar
-            .Where(x => !model.Gunler.Contains(x.Gun))
-            .ToList();
-
-        if (silinecekler.Any())
-            _context.AntrenorCalismaGunleri.RemoveRange(silinecekler);
-
-        var eklenecekler = model.Gunler
-            .Where(g => !mevcutKayitlar.Any(m => m.Gun == g))
-            .Select(g => new AntrenorCalismaGunleri
-            {
-                AntrenorId = model.AntrenorId,
-                Gun = g,
-                Dolu = false
-            })
-            .ToList();
-
-        if (eklenecekler.Any())
-            _context.AntrenorCalismaGunleri.AddRange(eklenecekler);
-
-        await _context.SaveChangesAsync();
-
-        return Ok("Çalışma günleri başarıyla güncellendi.");
-    }
-    [HttpGet("CalismaGunleri")]
-    public async Task<IActionResult> GetTumu()
-    {
-        var gunler = await _context.AntrenorCalismaGunleri
-            .OrderBy(x => x.AntrenorId)
-            .ToListAsync();
-
-        return Ok(gunler);
-    }
-
+    
     [HttpPost("FotoYukle")]
     public async Task<IActionResult> FotoYukle(int antrenorId, IFormFile foto)
     {

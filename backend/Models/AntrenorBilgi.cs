@@ -12,8 +12,6 @@ namespace FitnessApp.Models
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal? saatlik_ucret { get; set; }
-        [Column("fotograf")]
-        public string? fotograf { get; set; }
         public izin_durumu_enum izin_durumu { get; set; }
         public int salon_id { get; set; }
         public int deneyim_yili { get; set; }

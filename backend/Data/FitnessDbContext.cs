@@ -2,7 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using FitnessApp.Models;
 using static FitnessApp.Enums.Enums;
 using fitnessApp.Models;
-
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using FitnessApp.Dto;
 namespace FitnessApp.Data;
 
 public class FitnessDbContext : DbContext
@@ -47,6 +48,8 @@ public class FitnessDbContext : DbContext
     public DbSet<KullaniciProgram> KullaniciProgramlar { get; set; } = null!;
     public DbSet<HareketKategori> HareketKategoris { get; set; } = null!;
     public DbSet<Kategori> Kategoriler { get; set; } = null!;
+    public DbSet<Bildirim> Bildirimler { get; set; }
+    public DbSet<BildirimKullanici> BildirimKullanicilar { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -86,6 +89,18 @@ public class FitnessDbContext : DbContext
                   .WithOne(a => a.kullanici)
                   .HasForeignKey<AntrenorBilgi>(a => a.antrenor_id)
                   .HasConstraintName("FK_antrenorbilgi_kullanici");
+        });
+        
+        modelBuilder.Entity<Bildirim>(entity =>
+        {
+            entity.ToTable("bildirimler");
+            entity.HasKey(b => b.bildirim_id);
+        });
+
+        modelBuilder.Entity<BildirimKullanici>(entity =>
+        {
+            entity.ToTable("bildirimkullanici");
+            entity.HasKey(bk => bk.bildirim_kullanici_id);
         });
 
         modelBuilder.Entity<HareketKategori>()

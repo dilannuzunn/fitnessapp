@@ -7,9 +7,12 @@ using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ListenAnyIP(5000); 
+});
 
 
-// 🔹 JSON ayarları
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -74,10 +77,6 @@ builder.Services.AddScoped<AuthHelper>();
 builder.Services.AddScoped<QrService>();
 builder.Services.AddScoped<MailService>();
 builder.Services.AddScoped<FirebaseUploader>();
-builder.Services.AddScoped<GroqService>();
-
-builder.Services.AddHttpClient();
-
 
 // 🔹 Hangfire
 builder.Services.AddHangfire(config =>
@@ -91,7 +90,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseHttpsRedirection();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 
 
 app.UseRouting();                        
@@ -108,6 +112,27 @@ RecurringJob.AddOrUpdate<QrService>(
     "refresh-qr-daily",
     service => service.RefreshAllQrAsync(),
     "0 0 * * *"
+);
+
+// Doğum günü bildirimlerini her gün 08:00'de çalıştır
+RecurringJob.AddOrUpdate<BildirimService>(
+    "dogum-gunu-bildirimleri",
+    service => service.SendBirthdayNotifications(),
+    "0 8 * * *"
+);
+
+// Özel ders hatırlatmalarını her saat başı çalıştır
+RecurringJob.AddOrUpdate<BildirimService>(
+    "ozel-ders-hatirlatma",
+    service => service.SendPrivateLessonReminders(),
+    "0 * * * *"
+);
+
+// Grup ders hatırlatmalarını her saat başı çalıştır
+RecurringJob.AddOrUpdate<BildirimService>(
+    "grup-ders-hatirlatma",
+    service => service.SendGroupLessonReminders(),
+    "0 * * * *"
 );
 
 

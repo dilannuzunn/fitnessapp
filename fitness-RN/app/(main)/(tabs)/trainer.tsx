@@ -1,5 +1,5 @@
 // app/(main)/(tabs)/trainer.tsx
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   ScrollView,
@@ -14,17 +14,49 @@ import MenuCard from "@/components/MenuCard";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const API_BASE_URL = "http://10.0.2.2:5196"; // backend URL
 
 export default function TrainerScreen() {
-  // Modal state'i
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+
   const [userInfo, setUserInfo] = useState({
-    name: "Masi Ramezanzade",
+    name: "Masi Ramezanzade", // başlangıç değeri
     role: "Antrenör",
     height: "180",
     weight: "65",
     age: "22",
   });
+
+  useEffect(() => {
+    const fetchTrainer = async () => {
+      try {
+        const token = await AsyncStorage.getItem("token"); // token varsa ekle
+
+        const response = await fetch(`${API_BASE_URL}/api/admin/Antrenor/17`, {
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+
+        if (!response.ok) throw new Error("Antrenör bilgisi alınamadı");
+
+        const data = await response.json();
+
+        // sadece name alanını güncelle
+        setUserInfo((prev) => ({
+          ...prev,
+          name: `${data.Ad} ${data.Soyad}`,
+        }));
+      } catch (err) {
+        console.log(err);
+      }
+    };
+
+    fetchTrainer();
+  }, []);
 
   const menuItems = [
     { title: "Salon\nDetayları", icon: "card-outline" },

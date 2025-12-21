@@ -42,14 +42,19 @@ export interface GroupLessonDto {
 class GroupLessonService {
   async getAllGroupLessons(): Promise<GroupLesson[]> {
     console.log("Fetching group lessons from backend...");
-    const data = await apiClient.get<GroupLesson[]>("/admin/GrupDers/grup-ders");
+    const data = await apiClient.get<GroupLesson[]>(
+      "/admin/GrupDers/grup-ders"
+    );
     console.log("Group lessons data:", data);
     return data;
   }
 
   async createGroupLesson(groupLessonData: GroupLessonDto): Promise<any> {
     console.log("Creating group lesson:", groupLessonData);
-    const data = await apiClient.post("/admin/GrupDers/grup-ders", groupLessonData);
+    const data = await apiClient.post(
+      "/admin/GrupDers/grup-ders",
+      groupLessonData
+    );
     console.log("Created group lesson:", data);
     return data;
   }
@@ -66,7 +71,10 @@ class GroupLessonService {
     groupLessonData: GroupLessonDto
   ): Promise<any> {
     console.log("Updating group lesson:", id, groupLessonData);
-    const data = await apiClient.put(`/admin/GrupDers/grup-ders/${id}`, groupLessonData);
+    const data = await apiClient.put(
+      `/admin/GrupDers/grup-ders/${id}`,
+      groupLessonData
+    );
     console.log("Updated group lesson:", data);
     return data;
   }
@@ -81,7 +89,9 @@ class GroupLessonService {
 // Backend'den gelen GroupLesson'ı frontend formatına dönüştür
 export const mapGroupLessonToFrontend = (lesson: GroupLesson): GroupClass => {
   const firstTime =
-    lesson.DersGunleri && lesson.DersGunleri.length > 0 ? lesson.DersGunleri[0] : null;
+    lesson.DersGunleri && lesson.DersGunleri.length > 0
+      ? lesson.DersGunleri[0]
+      : null;
   const startTime = firstTime
     ? firstTime.BaslangicSaati.substring(0, 5)
     : "00:00";

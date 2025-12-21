@@ -55,7 +55,7 @@ export function mapSalonToFrontend(salon: SalonResponse) {
     phone: salon.telefon,
     capacity: salon.kapasite,
     activeMembers: salon.aktif_uye_sayisi,
-    features: salon.ozellikler.map(o => o.Ad),
+    features: salon.ozellikler.map((o) => o.Ad),
     description: salon.aciklama,
     workingHoursStart: salon.CalismaSaatiBas,
     workingHoursEnd: salon.CalismaSaatiBit,

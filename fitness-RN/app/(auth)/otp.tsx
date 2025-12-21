@@ -9,6 +9,7 @@ import { useAuthStore } from "@/store/authStore";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { memberProfileService } from "@/services/member/memberProfileService";
+import { authService } from "@/services/auth/authService";
 
 export default function OTPScreen() {
   const [email, setEmail] = useState("");
@@ -145,7 +146,7 @@ export default function OTPScreen() {
         } else if (user.rol === "member" || user.rol === "uye") {
           // Üye için backend'den profil tamamlanmışlığını kontrol et
           console.log("🔍 Üye profil durumu kontrol ediliyor...");
-          
+
           // Profil bilgilerini güncelle
           updateProfile({
             name: `${user.ad} ${user.soyad}`,
@@ -155,7 +156,7 @@ export default function OTPScreen() {
           try {
             // Backend'den profil tamamlanmışlığını kontrol et
             const isComplete = await memberProfileService.isProfileComplete();
-            
+
             await setProfileComplete(isComplete);
 
             // AsyncStorage işlemlerinin tamamlanmasını bekle
@@ -164,7 +165,7 @@ export default function OTPScreen() {
             console.log(
               `✅ Üye girişi tamamlandı, profil complete: ${isComplete}`
             );
-            
+
             if (isComplete) {
               router.replace("/(main)/(tabs)/member");
             } else {

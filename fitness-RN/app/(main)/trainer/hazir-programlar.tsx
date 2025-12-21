@@ -5,21 +5,10 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useProgramStore } from "@/store/programStore";
+import { useProgramStore, Exercise, Program } from "@/store/programStore";
 import { router } from "expo-router";
 
-interface Exercise {
-  id: string;
-  name: string;
-  category: string;
-}
-
-interface Program {
-  id: string;
-  name: string;
-  exercises: Exercise[];
-  createdAt: Date;
-}
+// Interface'ler artık programStore'dan geliyor
 
 const exerciseCategories = [
   { title: "Full Body", color: "#4F93FF" },
@@ -141,7 +130,7 @@ export default function HazirProgramlarScreen() {
               <Text className="text-white text-lg font-semibold mb-3">
                 Mevcut Programlar
               </Text>
-              {programs.slice(0, 3).map((program) => (
+              {programs.slice(0, 3).map((program: Program) => (
                 <View
                   key={program.id}
                   className="bg-[#3A3D4A] rounded-xl p-4 mb-2 flex-row justify-between items-center"
@@ -191,7 +180,7 @@ export default function HazirProgramlarScreen() {
               </TouchableOpacity>
             </View>
           ) : (
-            templatePrograms.map((program) => {
+            templatePrograms.map((program: Program) => {
               const isExpanded = expandedPrograms.includes(program.id);
               const exercisesByCategory = groupExercisesByCategory(
                 program.exercises

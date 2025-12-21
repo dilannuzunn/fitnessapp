@@ -1,227 +1,124 @@
-// app/(main)/trainer/grup_dersleri.tsx
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, Animated } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { Ionicons } from "@expo/vector-icons";
+
+/* ================= TYPES ================= */
+
+interface ApiGrupDers {
+  GrupDersId: number;
+  DersIsmi: string | null;
+  Tarih: string;
+  Saat: string;
+  MaxKatilimci: number;
+  Aciklama: string | null;
+  DersGunleri: {
+    Gun: string;
+    BaslangicSaati: string;
+    BitisSaati: string;
+  }[];
+}
 
 interface GroupClass {
   id: string;
   name: string;
-  time: string;
-  date: string;
-  capacity: number;
-  currentStudents: number;
   description: string;
-  participants: string[];
+  capacity: number;
+  date: string;
+  time: string;
 }
 
-const AccordionItem = ({
-  item,
-  isExpanded,
-  onToggle,
-}: {
-  item: GroupClass;
-  isExpanded: boolean;
-  onToggle: () => void;
-}) => {
-  const [animation] = useState(new Animated.Value(0));
+/* ================= API ================= */
 
-  React.useEffect(() => {
-    Animated.timing(animation, {
-      toValue: isExpanded ? 1 : 0,
-      duration: 300,
-      useNativeDriver: false,
-    }).start();
-  }, [isExpanded]);
+const API_URL = "http://10.0.2.2:5196/api/admin/GrupDers/11";
 
-  const heightInterpolate = animation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, item.participants.length * 45 + 40],
-  });
-
-  const rotateInterpolate = animation.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0deg", "180deg"],
-  });
-
-  return (
-    <View className="bg-[#3A3D4A] rounded-2xl mb-4 overflow-hidden">
-      <TouchableOpacity
-        onPress={onToggle}
-        className="p-5 flex-row justify-between items-center"
-      >
-        <View className="flex-1">
-          <View className="flex-row items-center mb-2">
-            <Text className="text-white text-lg font-bold mr-3">
-              {item.name}
-            </Text>
-            <View className="px-2 py-1 rounded-xl bg-green-500/20">
-              <Text className="text-xs font-semibold text-green-500">
-                {item.currentStudents}/{item.capacity}
-              </Text>
-            </View>
-          </View>
-          <Text className="text-gray-400 text-sm mb-2">
-            {item.date} • {item.time}
-          </Text>
-          <Text className="text-gray-300 text-xs">{item.description}</Text>
-        </View>
-        <Animated.View style={{ transform: [{ rotate: rotateInterpolate }] }}>
-          <Ionicons name="chevron-down" size={24} color="#9CA3AF" />
-        </Animated.View>
-      </TouchableOpacity>
-
-      <Animated.View style={{ height: heightInterpolate, overflow: "hidden" }}>
-        <View className="bg-[#2A2C38] px-5 pt-4 pb-5">
-          <View className="flex-row items-center mb-3">
-            <Ionicons name="people" size={16} color="#21BBD5" />
-            <Text className="text-cyan-400 text-sm font-semibold ml-2">
-              Katılan Öğrenciler
-            </Text>
-          </View>
-          {item.participants.map((participant, index) => (
-            <View
-              key={index}
-              className={`flex-row items-center py-2 ${
-                index === item.participants.length - 1
-                  ? ""
-                  : "border-b border-[#4A5568]"
-              }`}
-            >
-              <View className="w-8 h-8 rounded-2xl bg-purple-500 items-center justify-center mr-3">
-                <Text className="text-white text-xs font-bold">
-                  {participant
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </Text>
-              </View>
-              <Text className="text-gray-300 text-sm">{participant}</Text>
-            </View>
-          ))}
-        </View>
-      </Animated.View>
-    </View>
-  );
-};
+/* ================= SCREEN ================= */
 
 export default function GrupDersleriScreen() {
-  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const [dersler, setDersler] = useState<GroupClass[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const groupClasses: GroupClass[] = [
-    {
-      id: "1",
-      name: "Zumba",
-      time: "18:00",
-      date: "Bugün",
-      capacity: 75,
-      currentStudents: 58,
-      description: "Ritim ve kardiyo odaklı eğlenceli ders.",
-      participants: [
-        "Gül Yılmaz",
-        "Kerem Aksoy",
-        "Mert Öztürk",
-        "Şelin Aydın",
-        "Can Demir",
-      ],
-    },
-    {
-      id: "2",
-      name: "Yoga",
-      time: "10:00",
-      date: "Yarın",
-      capacity: 73,
-      currentStudents: 45,
-      description: "Esneklik ve nefes çalışmaları.",
-      participants: ["Ayşe Kaya", "Mehmet Şahin", "Fatma Yıldız", "Ali Çelik"],
-    },
-    {
-      id: "3",
-      name: "HIIT",
-      time: "19:30",
-      date: "Cuma",
-      capacity: 83,
-      currentStudents: 76,
-      description: "Yüksek yoğunluklu interval antrenman.",
-      participants: [
-        "Emre Özkan",
-        "Seda Arslan",
-        "Burak Koç",
-        "Zehra Aktaş",
-        "Okan Bilgin",
-        "Merve Sönmez",
-      ],
-    },
-  ];
+  useEffect(() => {
+    fetchDersler();
+  }, []);
 
-  const toggleExpanded = (itemId: string) => {
-    const newExpanded = new Set(expandedItems);
-    if (newExpanded.has(itemId)) {
-      newExpanded.delete(itemId);
-    } else {
-      newExpanded.add(itemId);
+  const fetchDersler = async () => {
+    try {
+      const res = await fetch(API_URL);
+
+      if (!res.ok) {
+        throw new Error("API error: " + res.status);
+      }
+
+      const json = await res.json();
+
+      const dataArray: ApiGrupDers[] = Array.isArray(json) ? json : [json];
+
+      const mapped: GroupClass[] = dataArray.map((d) => ({
+        id: d.GrupDersId.toString(),
+        name: d.DersIsmi ?? "İsimsiz Ders",
+        description: d.Aciklama ?? "-",
+        capacity: d.MaxKatilimci,
+        date:
+          d.Tarih && !d.Tarih.startsWith("0001") ? d.Tarih.split("T")[0] : "-",
+        time:
+          d.DersGunleri && d.DersGunleri.length > 0
+            ? d.DersGunleri.map((g) => {
+                const bas = g.BaslangicSaati
+                  ? g.BaslangicSaati.slice(0, 5)
+                  : "-";
+                const bit = g.BitisSaati ? g.BitisSaati.slice(0, 5) : "-";
+                const gun = g.Gun ?? "-";
+                return `${gun} ${bas}-${bit}`;
+              }).join(", ")
+            : d.Saat?.slice(0, 5) ?? "-",
+      }));
+
+      setDersler(mapped);
+    } catch (e) {
+      console.error("❌ Grup dersleri alınamadı", e);
+      Alert.alert("Hata", "Grup dersleri alınamadı");
+      setDersler([]);
+    } finally {
+      setLoading(false);
     }
-    setExpandedItems(newExpanded);
   };
+
+  if (loading) {
+    return (
+      <View className="flex-1 bg-[#2A2C38] items-center justify-center">
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader
-        title="Grup Dersleri"
-        showBackButton={true}
-        showMenuButton={false}
-      />
+      <PageHeader title="Grup Dersleri" showBackButton />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Stats Cards */}
-        <View className="flex-row mx-6 mt-5 mb-5 justify-between">
-          <View className="bg-[#3A3D4A] rounded-xl p-4 flex-1 mr-2">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-cyan-400 text-2xl font-bold">
-                  {groupClasses.length}
-                </Text>
-                <Text className="text-gray-400 text-xs">Aktif Ders</Text>
-              </View>
-              <Ionicons name="fitness" size={24} color="#21BBD5" />
-            </View>
+      <ScrollView className="px-6 mt-4">
+        {dersler.map((item) => (
+          <View key={item.id} className="bg-[#3A3D4A] rounded-2xl p-5 mb-4">
+            <Text className="text-white text-lg font-bold mb-1">
+              {item.name}
+            </Text>
+
+            <Text className="text-gray-300 text-sm mb-1">📅 {item.date}</Text>
+            <Text className="text-gray-300 text-sm mb-1">⏰ {item.time}</Text>
+
+            <Text className="text-gray-400 text-xs mb-2">
+              {item.description}
+            </Text>
+
+            <Text className="text-cyan-400 text-sm">
+              👥 Kapasite: {item.capacity}
+            </Text>
           </View>
-
-          <View className="bg-[#3A3D4A] rounded-xl p-4 flex-1 ml-2">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-green-500 text-2xl font-bold">
-                  {groupClasses.reduce(
-                    (total, cls) => total + cls.currentStudents,
-                    0
-                  )}
-                </Text>
-                <Text className="text-gray-400 text-xs">Toplam Katılımcı</Text>
-              </View>
-              <Ionicons name="people" size={24} color="#10B981" />
-            </View>
-          </View>
-        </View>
-
-        {/* Classes List */}
-        <View className="mx-6 mb-24">
-          <Text className="text-white text-lg font-semibold mb-4">
-            Aktif Dersler
-          </Text>
-          {groupClasses.map((item) => (
-            <AccordionItem
-              key={item.id}
-              item={item}
-              isExpanded={expandedItems.has(item.id)}
-              onToggle={() => toggleExpanded(item.id)}
-            />
-          ))}
-        </View>
+        ))}
       </ScrollView>
 
-      <RoleBasedBottomNav role="trainer" activeTab="classes" />
+      <RoleBasedBottomNav role="trainer" activeTab="grup_dersleri" />
     </View>
   );
 }

@@ -1,12 +1,18 @@
-// app/(main)/trainer/ozel-dersler.tsx
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, FlatList } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  FlatList,
+  Alert,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 interface PrivateLesson {
   id: string;
@@ -18,49 +24,58 @@ interface PrivateLesson {
   duration: string;
 }
 
+const API_BASE_URL = "http://10.0.2.2:5196";
+
 export default function OzelDerslerScreen() {
   const [selectedFilter, setSelectedFilter] = useState<
     "all" | "scheduled" | "completed"
   >("all");
+  const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([]);
 
-  const privateLessons: PrivateLesson[] = [
-    {
-      id: "1",
-      studentName: "Elif Yılmaz",
-      time: "18:00",
-      date: "Bugün",
-      goal: "Yağ oranı azaltma",
-      status: "scheduled",
-      duration: "60 dk",
-    },
-    {
-      id: "2",
-      studentName: "Ahmet Kaya",
-      time: "10:00",
-      date: "Yarın",
-      goal: "Postür düzeltme",
-      status: "scheduled",
-      duration: "45 dk",
-    },
-    {
-      id: "3",
-      studentName: "Zeynep Demir",
-      time: "14:30",
-      date: "Cuma",
-      goal: "Kas geliştirme",
-      status: "scheduled",
-      duration: "60 dk",
-    },
-    {
-      id: "4",
-      studentName: "Mehmet Özkan",
-      time: "16:00",
-      date: "Dün",
-      goal: "Rehabilitasyon",
-      status: "completed",
-      duration: "45 dk",
-    },
-  ];
+  useEffect(() => {
+    fetchPrivateLessons();
+  }, []);
+
+  const fetchPrivateLessons = async () => {
+    try {
+      const token = await AsyncStorage.getItem("token");
+      const response = await fetch(
+        `${API_BASE_URL}/api/antrenor/OzelDers/ozel-derslerim`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        }
+      );
+
+      if (!response.ok) throw new Error("Özel dersler alınamadı");
+
+      const data = await response.json();
+
+      // Backend veri alanlarını frontend alanlarına eşleme
+      const mappedLessons: PrivateLesson[] = data.map((item: any) => ({
+        id: item.id,
+        studentName: item.ozeldersler?.uye_adi || "Bilinmiyor", // Backend’de öğrenci adı alanı
+        time: item.ders_saati?.replace(".", ":") || "00:00", // time format düzeltme
+        date: item.ders_tarihi || "Tarih yok",
+        goal: item.hedef || "-",
+        status:
+          item.ders_durum === "planlandi"
+            ? "scheduled"
+            : item.ders_durum === "tamamlandi"
+            ? "completed"
+            : "cancelled",
+        duration: item.sure_dakika ? `${item.sure_dakika} dk` : "-",
+      }));
+
+      setPrivateLessons(mappedLessons);
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Hata", "Özel dersler yüklenemedi");
+    }
+  };
 
   const filteredLessons = privateLessons.filter((lesson) => {
     if (selectedFilter === "all") return true;
@@ -70,9 +85,9 @@ export default function OzelDerslerScreen() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "scheduled":
-        return "#21BBD5"; // Üye paneli mavi
+        return "#21BBD5";
       case "completed":
-        return "#10B981"; // Üye paneli yeşil
+        return "#10B981";
       case "cancelled":
         return "#EF4444";
       default:
@@ -97,11 +112,10 @@ export default function OzelDerslerScreen() {
     <View
       className="rounded-2xl p-5 mb-4 border-l-4"
       style={{
-        backgroundColor: "#3A3D4A", // Üye paneli card rengi
+        backgroundColor: "#3A3D4A",
         borderLeftColor: getStatusColor(item.status),
       }}
     >
-      {/* Üst Kısım - İsim ve Detay Butonu */}
       <View className="flex-row justify-between items-start mb-3">
         <View className="flex-1">
           <Text className="text-lg font-bold mb-1" style={{ color: "white" }}>
@@ -129,7 +143,6 @@ export default function OzelDerslerScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Orta Kısım - Hedef */}
       <View className="flex-row items-center mb-3">
         <Ionicons name="flag-outline" size={16} color="#21BBD5" />
         <Text className="text-sm ml-2" style={{ color: "#D1D5DB" }}>
@@ -137,7 +150,6 @@ export default function OzelDerslerScreen() {
         </Text>
       </View>
 
-      {/* Alt Kısım - Süre ve Durum */}
       <View className="flex-row justify-between items-center">
         <View className="flex-row items-center">
           <Ionicons name="time-outline" size={16} color="#9CA3AF" />

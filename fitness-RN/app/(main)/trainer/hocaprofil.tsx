@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   ScrollView,
@@ -8,509 +8,368 @@ import {
   TextInput,
   Alert,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
 
-const availableSpecialties = [
-  "Functional Training",
-  "HIIT",
-  "Yoga",
-  "Pilates",
-  "Strength Training",
-  "Nutrition Coaching",
-  "Cardio Training",
-  "Weight Loss",
-  "Muscle Building",
-  "Rehabilitation",
-  "CrossFit",
-  "Boxing",
-];
-
-const weekDays = [
-  "Pazartesi",
-  "Salı",
-  "Çarşamba",
-  "Perşembe",
-  "Cuma",
-  "Cumartesi",
-  "Pazar",
-];
-
-const initialProfile = {
-  name: "Ayşe Demir",
-  email: "ayse.demir@fitnesscenter.com",
-  phone: "0500 000 00 00",
-  experience: "5 yıl",
-  gender: "Kadın",
-  birthDate: "15/03/1990",
-  hourlyRate: "250",
-  activeMembers: "32",
-  experienceYears: "5",
-  profileImage: null as string | null,
-  specialties: [
-    "Functional Training",
-    "HIIT",
-    "Yoga",
-    "Pilates",
-    "Strength Training",
-    "Nutrition Coaching",
-  ],
-  certificates: "ACSM Certified Personal Trainer, Nutrition Specialist",
-  availableDays: ["Pazartesi", "Perşembe", "Pazar"],
-};
+/* ================== SABİTLER ================== */
+const API_BASE_URL = "http://10.0.2.2:5196";
 
 export default function HocaProfilScreen() {
-  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
-  const [trainerProfile, setTrainerProfile] = useState(initialProfile);
-  const [editForm, setEditForm] = useState({
-    firstName: "",
-    lastName: "",
+  /* ================== STATE TANIMLARI (FONKSİYON İÇİNDE OLMALI) ================== */
+
+  // Profil State
+  const [trainerProfile, setTrainerProfile] = useState({
+    name: "",
     email: "",
     phone: "",
-    birthDate: "",
+    experience: "",
     gender: "",
-    certificates: "",
+    birthDate: "",
+    hourlyRate: "0",
+    activeMembers: "0",
+    experienceYears: "0",
     profileImage: null as string | null,
     specialties: [] as string[],
+    certificates: "",
   });
 
-  const resetEditForm = () => {
-    const [firstName, lastName] = trainerProfile.name.split(" ");
-    setEditForm({
-      firstName: firstName || "",
-      lastName: lastName || "",
-      email: trainerProfile.email,
-      phone: trainerProfile.phone,
-      birthDate: trainerProfile.birthDate,
-      gender: trainerProfile.gender,
-      certificates: trainerProfile.certificates,
-      profileImage: trainerProfile.profileImage,
-      specialties: [...trainerProfile.specialties],
-    });
-  };
+  // Modal Görünürlük State
+  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
 
-  const handleEditPress = () => {
-    resetEditForm();
-    setIsEditModalVisible(true);
-  };
+  // Edit Form Type
+  type EditFormKeys =
+    | "Ad"
+    | "Soyad"
+    | "Email"
+    | "Telefon"
+    | "Cinsiyet"
+    | "SaatlikUcret"
+    | "DeneyimYili"
+    | "AylikUyeKapasitesi"
+    | "SertifikaYolu"
+    | "Uzmanliklar";
 
-  const handleSaveProfile = () => {
-    if (!editForm.firstName.trim() || !editForm.lastName.trim()) {
-      Alert.alert("Hata", "Ad ve soyad alanları boş olamaz");
-      return;
-    }
+  // Edit Form State
+  const [editForm, setEditForm] = useState<Record<EditFormKeys, string>>({
+    Ad: "",
+    Soyad: "",
+    Email: "",
+    Telefon: "",
+    Cinsiyet: "erkek",
+    SaatlikUcret: "",
+    DeneyimYili: "",
+    AylikUyeKapasitesi: "",
+    SertifikaYolu: "",
+    Uzmanliklar: "",
+  });
 
-    setTrainerProfile({
-      ...trainerProfile,
-      name: `${editForm.firstName.trim()} ${editForm.lastName.trim()}`,
-      email: editForm.email,
-      phone: editForm.phone,
-      birthDate: editForm.birthDate,
-      gender: editForm.gender,
-      certificates: editForm.certificates,
-      profileImage: editForm.profileImage,
-      specialties: editForm.specialties,
-    });
+  /* ================== BACKEND BAĞLANTISI ================== */
 
-    Alert.alert("Başarılı", "Profil bilgileriniz güncellendi!");
-    setIsEditModalVisible(false);
-  };
+  useEffect(() => {
+    fetchTrainerProfile();
+  }, []);
 
-  const toggleSpecialty = (specialty: string) => {
-    setEditForm((prev) => ({
-      ...prev,
-      specialties: prev.specialties.includes(specialty)
-        ? prev.specialties.filter((s) => s !== specialty)
-        : [...prev.specialties, specialty],
-    }));
-  };
-
-  const pickImage = async () => {
+  const fetchTrainerProfile = async () => {
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
+      const token = await AsyncStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/api/admin/Antrenor/17`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
-      if (!result.canceled && result.assets[0]) {
-        setEditForm({ ...editForm, profileImage: result.assets[0].uri });
-      }
+
+      if (!response.ok) throw new Error("Profil alınamadı");
+      const data = await response.json();
+      mapBackendData(data);
     } catch (error) {
-      Alert.alert("Hata", "Fotoğraf seçilirken bir hata oluştu");
+      Alert.alert("Hata", "Antrenör bilgileri yüklenemedi");
     }
   };
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return "Belirtilmemiş";
-    const [day, month, year] = dateString.split("/");
-    return `${day}.${month}.${year}`;
+  const mapBackendData = (data: any) => {
+    setTrainerProfile({
+      name: `${data.Ad} ${data.Soyad}`,
+      email: data.Email,
+      phone: data.Telefon,
+      gender: data.Cinsiyet === "erkek" ? "Erkek" : "Kadın",
+      birthDate: formatBackendDate(data.DogumTarihi),
+      experience: `${data.AntrenorBilgi?.DeneyimYili || 0} yıl`,
+      experienceYears: data.AntrenorBilgi?.DeneyimYili?.toString() || "0",
+      hourlyRate: data.AntrenorBilgi?.SaatlikUcret?.toString() || "0",
+      activeMembers: data.AntrenorBilgi?.AylikUyeKapasitesi?.toString() || "0",
+      profileImage: data.AntrenorBilgi?.Fotograf || null,
+      specialties: data.AntrenorBilgi?.Uzmanliklar || [],
+      certificates: data.AntrenorBilgi?.SertifikaYolu || "",
+    });
   };
 
-  const getGenderImage = (gender: string) => {
-    return gender?.toLowerCase().includes("kadın") ||
-      gender?.toLowerCase().includes("woman")
+  const formatBackendDate = (isoDate: string) => {
+    if (!isoDate) return "";
+    const date = new Date(isoDate);
+    return `${date.getDate().toString().padStart(2, "0")}/${(
+      date.getMonth() + 1
+    )
+      .toString()
+      .padStart(2, "0")}/${date.getFullYear()}`;
+  };
+
+  // Profil yüklendiğinde formu doldur
+  useEffect(() => {
+    if (trainerProfile.name) {
+      const [ad, soyad] = trainerProfile.name.split(" ");
+      setEditForm({
+        Ad: ad || "",
+        Soyad: soyad || "",
+        Email: trainerProfile.email,
+        Telefon: trainerProfile.phone,
+        Cinsiyet: trainerProfile.gender === "Erkek" ? "erkek" : "kadin",
+        SaatlikUcret: trainerProfile.hourlyRate,
+        DeneyimYili: trainerProfile.experienceYears,
+        AylikUyeKapasitesi: trainerProfile.activeMembers,
+        SertifikaYolu: trainerProfile.certificates,
+        Uzmanliklar: trainerProfile.specialties.join(", "),
+      });
+    }
+  }, [trainerProfile]);
+
+  const updateTrainerProfile = async () => {
+    try {
+      const token = await AsyncStorage.getItem("token");
+      const body = {
+        Ad: editForm.Ad,
+        Soyad: editForm.Soyad,
+        Email: editForm.Email,
+        Telefon: editForm.Telefon,
+        Cinsiyet: editForm.Cinsiyet,
+        Rol: "antrenor",
+        DogumTarihi: new Date().toISOString(),
+        AntrenorBilgi: {
+          SaatlikUcret: Number(editForm.SaatlikUcret),
+          Fotograf: trainerProfile.profileImage,
+          İzinDurumu: "izinli",
+          SalonId: 1,
+          DeneyimYili: Number(editForm.DeneyimYili),
+          SertifikaYolu: editForm.SertifikaYolu,
+          AylikUyeKapasitesi: Number(editForm.AylikUyeKapasitesi),
+          Uzmanliklar: editForm.Uzmanliklar.split(",").map((x) => x.trim()),
+        },
+      };
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/Antrenor/17`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) throw new Error();
+      Alert.alert("Başarılı", "Profil güncellendi");
+      setIsEditModalVisible(false);
+      fetchTrainerProfile();
+    } catch {
+      Alert.alert("Hata", "Profil güncellenemedi");
+    }
+  };
+
+  /* ================== UI BİLEŞENLERİ ================== */
+  const getGenderImage = (gender: string) =>
+    gender?.toLowerCase().includes("kadın")
       ? require("@/assets/images/woman.png")
       : require("@/assets/images/man.png");
-  };
 
-  const ProfileAvatar = ({ profile, size = "w-20 h-20" }: any) => (
-    <View className={`${size} rounded-full overflow-hidden`}>
+  const ProfileAvatar = ({ profile }: any) => (
+    <View className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#21BBD5] mb-2">
       <Image
         source={
           profile.profileImage
             ? { uri: profile.profileImage }
             : getGenderImage(profile.gender)
         }
-        className={`${size} rounded-full`}
+        className="w-full h-full"
         resizeMode="cover"
       />
     </View>
   );
 
   const ProfileField = ({ icon, label, value }: any) => (
-    <View className="flex-row items-center py-3">
-      <Ionicons name={icon} size={20} color="#21BBD5" />
-      <View className="ml-4 flex-1">
-        <Text className="text-[#21BBD5] text-sm font-medium">{label}</Text>
-        <Text className="text-white text-base">{value}</Text>
+    <View className="flex-row items-center py-3 border-b border-gray-700">
+      <View className="bg-[#21BBD520] p-2 rounded-full">
+        <Ionicons name={icon} size={20} color="#21BBD5" />
       </View>
-    </View>
-  );
-
-  const TagGroup = ({ items, available, isSelectable, onToggle }: any) => (
-    <View className="flex-row flex-wrap">
-      {(available || items).map((item: string, index: number) => {
-        const isSelected = available ? items.includes(item) : true;
-        const isAvailable = !available || items.includes(item);
-
-        const Component = isSelectable ? TouchableOpacity : View;
-        const containerClass = available
-          ? `rounded-full px-3 py-1 mr-2 mb-2 border ${
-              isSelected
-                ? "bg-[#4F93FF26] border-[#4F93FF4D]"
-                : "bg-[#3A4857] border-[#3A4857]"
-            }`
-          : `rounded-full px-3 py-1 mr-2 mb-2 border ${
-              isAvailable
-                ? "bg-[#21BBD526] border-[#21BBD54D]"
-                : "bg-[#6B728033] border-[#6B72804D]"
-            }`;
-
-        const textClass = available
-          ? `text-xs ${isSelected ? "text-[#4F93FF]" : "text-gray-400"}`
-          : `text-xs ${isAvailable ? "text-[#21BBD5]" : "text-[#6B7280]"}`;
-
-        return (
-          <Component
-            key={index}
-            onPress={isSelectable ? () => onToggle(item) : undefined}
-            className={containerClass}
-          >
-            <Text className={textClass}>{item}</Text>
-          </Component>
-        );
-      })}
-    </View>
-  );
-
-  const FormInput = ({
-    label,
-    value,
-    onChangeText,
-    placeholder,
-    keyboardType = "default",
-    multiline = false,
-  }: any) => (
-    <View className="mb-6">
-      <Text className="text-white text-sm font-medium mb-2">{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#9CA3AF"
-        keyboardType={keyboardType}
-        multiline={multiline}
-        numberOfLines={multiline ? 3 : 1}
-        className="bg-[#3A4857] text-white p-4 rounded-xl"
-      />
-    </View>
-  );
-
-  const GenderSelector = () => (
-    <View className="mb-6">
-      <Text className="text-white text-sm font-medium mb-2">Cinsiyet</Text>
-      <View className="flex-row gap-3">
-        {["Erkek", "Kadın"].map((gender) => (
-          <TouchableOpacity
-            key={gender}
-            onPress={() => setEditForm({ ...editForm, gender })}
-            className={`flex-1 p-4 rounded-xl border ${
-              editForm.gender === gender
-                ? "bg-[#21BBD5]/20 border-[#21BBD5]"
-                : "bg-[#3A4857] border-[#3A4857]"
-            }`}
-          >
-            <Text
-              className={`text-center ${
-                editForm.gender === gender ? "text-[#21BBD5]" : "text-white"
-              }`}
-            >
-              {gender}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <View className="ml-4 flex-1">
+        <Text className="text-gray-400 text-xs font-medium">{label}</Text>
+        <Text className="text-white text-base font-semibold">
+          {value || "-"}
+        </Text>
       </View>
     </View>
   );
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="Profil" showBackButton={true} showMenuButton={false} />
+      <PageHeader title="Profil" showBackButton showMenuButton={false} />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Profile Header */}
-        <View className="items-center py-8 px-6">
-          <View className="mb-4">
-            <ProfileAvatar profile={trainerProfile} />
-          </View>
-
-          <Text className="text-white text-xl font-bold mb-1">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 100 }}
+      >
+        {/* === ÜST BÖLÜM (RESİM, İSİM ve BUTON) === */}
+        <View className="items-center py-8 px-6 bg-[#232530] rounded-b-3xl mb-6 shadow-lg">
+          <ProfileAvatar profile={trainerProfile} />
+          <Text className="text-white text-2xl font-bold mt-2">
             {trainerProfile.name}
           </Text>
-          <Text className="text-[#21BBD5] text-sm mb-1">Kişisel Antrenör</Text>
-          <Text className="text-gray-400 text-xs">
-            Başlangıç: 12.03.2019 • {trainerProfile.experience} deneyim
-          </Text>
+          <Text className="text-[#21BBD5] text-sm mb-5">Kişisel Antrenör</Text>
 
+          {/* BUTON BURADA - EN GÖRÜNÜR YERDE */}
           <TouchableOpacity
-            className="bg-[#21BBD5] px-6 py-2 rounded-full mt-4"
-            onPress={handleEditPress}
+            onPress={() => setIsEditModalVisible(true)}
+            className="flex-row items-center bg-[#21BBD5] px-8 py-3 rounded-full shadow-md active:opacity-80"
           >
-            <Text className="text-white text-sm font-medium">Düzenle</Text>
+            <Ionicons
+              name="create-outline"
+              size={20}
+              color="white"
+              style={{ marginRight: 8 }}
+            />
+            <Text className="text-white font-bold text-base">
+              Profili Düzenle
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Stats */}
-        <View className="flex-row px-6 mb-8">
-          {[
-            { value: `₺${trainerProfile.hourlyRate}`, label: "Saatlik" },
-            { value: trainerProfile.activeMembers, label: "Aktif Üye" },
-            { value: `${trainerProfile.experienceYears}yo`, label: "Deneyim" },
-          ].map(({ value, label }, index) => (
-            <View key={index} className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">{value}</Text>
-              <Text className="text-gray-400 text-sm">{label}</Text>
-            </View>
-          ))}
+        {/* === İSTATİSTİKLER === */}
+        <View className="flex-row px-4 mb-8 justify-around">
+          <View className="items-center bg-[#323440] p-3 rounded-xl w-[30%]">
+            <Text className="text-[#21BBD5] text-xl font-bold">
+              ₺{trainerProfile.hourlyRate}
+            </Text>
+            <Text className="text-gray-400 text-xs">Saatlik</Text>
+          </View>
+          <View className="items-center bg-[#323440] p-3 rounded-xl w-[30%]">
+            <Text className="text-[#21BBD5] text-xl font-bold">
+              {trainerProfile.activeMembers}
+            </Text>
+            <Text className="text-gray-400 text-xs">Aktif Üye</Text>
+          </View>
+          <View className="items-center bg-[#323440] p-3 rounded-xl w-[30%]">
+            <Text className="text-[#21BBD5] text-xl font-bold">
+              {trainerProfile.experienceYears}
+            </Text>
+            <Text className="text-gray-400 text-xs">Yıl Deneyim</Text>
+          </View>
         </View>
 
-        {/* Profile Details */}
-        <View className="px-6 space-y-4">
+        {/* === PROFİL BİLGİLERİ === */}
+        <View className="px-6 space-y-2">
           <ProfileField
-            icon="person"
-            label="Ad Soyad"
-            value={trainerProfile.name}
-          />
-          <ProfileField
-            icon="mail"
+            icon="mail-outline"
             label="E-posta"
             value={trainerProfile.email}
           />
           <ProfileField
-            icon="trophy"
-            label="Deneyim"
-            value={`${trainerProfile.experience} deneyim`}
-          />
-          <ProfileField
-            icon="calendar"
-            label="Doğum tarihi"
-            value={formatDate(trainerProfile.birthDate)}
-          />
-          <ProfileField
-            icon="call"
-            label="Telefon numarası"
+            icon="call-outline"
+            label="Telefon"
             value={trainerProfile.phone}
           />
-
-          {/* Uzmanlık Alanları */}
-          <View className="flex-row items-start py-3">
-            <Ionicons name="fitness" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Uzmanlık Alanları
-              </Text>
-              <TagGroup items={trainerProfile.specialties} />
-            </View>
-          </View>
-
           <ProfileField
-            icon="school"
+            icon="calendar-outline"
+            label="Doğum Tarihi"
+            value={trainerProfile.birthDate}
+          />
+          <ProfileField
+            icon="ribbon-outline"
             label="Sertifikalar"
             value={trainerProfile.certificates}
           />
 
-          {/* Müsaitlik Durumu */}
-          <View className="flex-row items-start py-3">
-            <Ionicons name="calendar-outline" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Müsaitlik Durumu
-              </Text>
-              <TagGroup
-                items={trainerProfile.availableDays}
-                available={weekDays}
-              />
+          {/* Uzmanlık Alanları */}
+          <View className="flex-row items-start py-4">
+            <View className="bg-[#21BBD520] p-2 rounded-full">
+              <Ionicons name="fitness-outline" size={20} color="#21BBD5" />
             </View>
-          </View>
-
-          {/* Bildirimler */}
-          <View className="flex-row items-center justify-between py-3">
-            <View className="flex-row items-center flex-1">
-              <Ionicons name="notifications" size={20} color="#21BBD5" />
-              <View className="ml-4">
-                <Text className="text-[#21BBD5] text-sm font-medium">
-                  Bildirimler aç/kapat
-                </Text>
+            <View className="ml-4 flex-1">
+              <Text className="text-gray-400 text-xs font-medium mb-2">
+                Uzmanlık Alanları
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {trainerProfile.specialties.length > 0 ? (
+                  trainerProfile.specialties.map((item, index) => (
+                    <View
+                      key={index}
+                      className="bg-[#21BBD526] border border-[#21BBD54D] rounded-lg px-3 py-1"
+                    >
+                      <Text className="text-[#21BBD5] text-xs">{item}</Text>
+                    </View>
+                  ))
+                ) : (
+                  <Text className="text-gray-500 text-sm">
+                    Uzmanlık girilmemiş
+                  </Text>
+                )}
               </View>
             </View>
-            <View className="w-12 h-6 bg-[#21BBD5] rounded-full p-1">
-              <View className="w-4 h-4 bg-white rounded-full ml-auto" />
-            </View>
           </View>
-        </View>
-
-        {/* Bottom Actions */}
-        <View className="px-6 py-8 space-y-4">
-          {[
-            { icon: "shield-checkmark", text: "Privacy Policy" },
-            { icon: "settings", text: "Ayarlar" },
-          ].map(({ icon, text }, index) => (
-            <TouchableOpacity
-              key={index}
-              className="flex-row items-center py-3"
-            >
-              <Ionicons name={icon as any} size={20} color="#21BBD5" />
-              <Text className="text-[#21BBD5] text-base ml-4">{text}</Text>
-            </TouchableOpacity>
-          ))}
         </View>
       </ScrollView>
 
-      {/* Edit Modal */}
+      {/* === MODAL (EN DIŞTA OLMALI) === */}
       <Modal
         visible={isEditModalVisible}
         animationType="slide"
-        presentationStyle="pageSheet"
+        transparent={false}
         onRequestClose={() => setIsEditModalVisible(false)}
       >
         <View className="flex-1 bg-[#2A2C38]">
-          {/* Modal Header */}
-          <View className="flex-row items-center justify-between p-4 border-b border-[#3A4857]">
-            <TouchableOpacity onPress={() => setIsEditModalVisible(false)}>
-              <Ionicons name="close" size={24} color="white" />
-            </TouchableOpacity>
-            <Text className="text-white text-lg font-semibold">
+          <View className="flex-row items-center justify-between px-6 pt-12 pb-4 bg-[#232530]">
+            <Text className="text-white text-xl font-bold">
               Profili Düzenle
             </Text>
-            <TouchableOpacity onPress={handleSaveProfile}>
-              <Text className="text-[#21BBD5] text-base font-medium">
-                Kaydet
-              </Text>
+            <TouchableOpacity onPress={() => setIsEditModalVisible(false)}>
+              <Ionicons name="close" size={28} color="white" />
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            className="flex-1 px-6 py-4"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Profile Photo */}
-            <View className="items-center mb-6">
-              <TouchableOpacity onPress={pickImage} className="relative">
-                <ProfileAvatar profile={editForm} size="w-24 h-24" />
-                <View className="absolute bottom-2 right-2 bg-[#21BBD5] rounded-full p-2">
-                  <Ionicons name="camera" size={16} color="white" />
-                </View>
-              </TouchableOpacity>
-              <Text className="text-[#21BBD5] text-sm mt-2">
-                Fotoğrafı Değiştir
+          <ScrollView className="flex-1 px-6 pt-6">
+            {(
+              [
+                ["Ad", "Ad"],
+                ["Soyad", "Soyad"],
+                ["Email", "Email"],
+                ["Telefon", "Telefon"],
+                ["Saatlik Ücret", "SaatlikUcret"],
+                ["Deneyim (Yıl)", "DeneyimYili"],
+                ["Aylık Üye Kapasitesi", "AylikUyeKapasitesi"],
+                ["Sertifikalar", "SertifikaYolu"],
+                ["Uzmanlıklar (virgülle ayırın)", "Uzmanliklar"],
+              ] as [string, EditFormKeys][]
+            ).map(([label, key]) => (
+              <View key={key} className="mb-4">
+                <Text className="text-gray-400 text-xs mb-1 ml-1">{label}</Text>
+                <TextInput
+                  value={editForm[key]}
+                  onChangeText={(t) => setEditForm({ ...editForm, [key]: t })}
+                  className="bg-[#323440] text-white rounded-xl p-4 border border-gray-700 focus:border-[#21BBD5]"
+                  placeholderTextColor="#666"
+                />
+              </View>
+            ))}
+
+            <TouchableOpacity
+              onPress={updateTrainerProfile}
+              className="bg-[#21BBD5] py-4 rounded-xl mt-4 mb-10 shadow-lg"
+            >
+              <Text className="text-white text-center font-bold text-lg">
+                Değişiklikleri Kaydet
               </Text>
-            </View>
-
-            {/* Form Fields */}
-            <FormInput
-              label="Ad"
-              value={editForm.firstName}
-              onChangeText={(text: string) =>
-                setEditForm({ ...editForm, firstName: text })
-              }
-              placeholder="Adınızı giriniz"
-            />
-            <FormInput
-              label="Soyad"
-              value={editForm.lastName}
-              onChangeText={(text: string) =>
-                setEditForm({ ...editForm, lastName: text })
-              }
-              placeholder="Soyadınızı giriniz"
-            />
-            <FormInput
-              label="E-posta"
-              value={editForm.email}
-              onChangeText={(text: string) =>
-                setEditForm({ ...editForm, email: text })
-              }
-              placeholder="email@example.com"
-              keyboardType="email-address"
-            />
-            <FormInput
-              label="Telefon"
-              value={editForm.phone}
-              onChangeText={(text: string) =>
-                setEditForm({ ...editForm, phone: text })
-              }
-              placeholder="0500 000 00 00"
-              keyboardType="phone-pad"
-            />
-            <FormInput
-              label="Doğum Tarihi"
-              value={editForm.birthDate}
-              onChangeText={(text: string) =>
-                setEditForm({ ...editForm, birthDate: text })
-              }
-              placeholder="GG/AA/YYYY"
-            />
-
-            <GenderSelector />
-
-            {/* Uzmanlık Alanları */}
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-3">
-                Uzmanlık Alanları
-              </Text>
-              <Text className="text-gray-400 text-xs mb-3">
-                Seçtiğiniz alanlar profilinizde görünecek
-              </Text>
-              <TagGroup
-                items={editForm.specialties}
-                available={availableSpecialties}
-                isSelectable={true}
-                onToggle={toggleSpecialty}
-              />
-            </View>
-
-            <FormInput
-              label="Sertifikalar"
-              value={editForm.certificates}
-              onChangeText={(text: string) =>
-                setEditForm({ ...editForm, certificates: text })
-              }
-              placeholder="Sertifikalarınızı giriniz"
-              multiline={true}
-            />
+            </TouchableOpacity>
           </ScrollView>
         </View>
       </Modal>

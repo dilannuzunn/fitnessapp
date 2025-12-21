@@ -3,7 +3,7 @@ namespace FitnessApp.Dto
 {
     public class AntrenorGunleriDto
     {
-        public int AntrenorId { get; set; }
-        public List<string> Gunler { get; set; }
+        public string? Gun { get; set; }
+        public bool Dolu { get; set; }
     }
 }

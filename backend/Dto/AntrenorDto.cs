@@ -23,11 +23,12 @@ namespace FitnessApp.Dto
         public decimal? SaatlikUcret { get; set; }
         public string? Fotograf { get; set; }
         public izin_durumu_enum İzinDurumu { get; set; }
-        public int SalonId { get; set; } =1;
+        public int SalonId { get; set; } = 1;
         public int DeneyimYili { get; set; }
         public string? SertifikaYolu { get; set; }
         public int AylikUyeKapasitesi { get; set; }
         public List<string> Uzmanliklar { get; set; } = new List<string>();
+        public List<AntrenorGunleriDto> CalismaGunleri { get; set; } = new();
     }
     public class AntrenorKisaDto
     {

@@ -8,6 +8,7 @@ using static FitnessApp.Enums.Enums;
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 var builder = WebApplication.CreateBuilder(args);
 
+
 // 🔹 JSON ayarları
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -73,6 +74,10 @@ builder.Services.AddScoped<AuthHelper>();
 builder.Services.AddScoped<QrService>();
 builder.Services.AddScoped<MailService>();
 builder.Services.AddScoped<FirebaseUploader>();
+builder.Services.AddScoped<GroqService>();
+
+builder.Services.AddHttpClient();
+
 
 // 🔹 Hangfire
 builder.Services.AddHangfire(config =>
@@ -86,12 +91,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
-}
-
-
 app.UseHttpsRedirection();
 
 

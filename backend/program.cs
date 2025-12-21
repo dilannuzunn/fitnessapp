@@ -7,6 +7,10 @@ using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ListenAnyIP(5000); // 🔥 TELEFON ERİŞİMİ
+});
 
 // 🔹 JSON ayarları
 builder.Services.AddControllers()
@@ -86,13 +90,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
 
-
-app.UseHttpsRedirection();
 
 
 app.UseRouting();                        

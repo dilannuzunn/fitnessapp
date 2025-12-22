@@ -18,79 +18,37 @@ namespace FitnessApp.Controllers.Antrenor
             _authHelper = authHelper;
 
         }
-        [HttpGet("grup-ders/antrenor")]
-        public async Task<IActionResult> GetAntrenorDersleri()
+    [HttpGet("grup-ders")]
+public async Task<IActionResult> GetAll()
+{
+    var dersler = await _context.GrupDersleri
+        .Include(g => g.DersGunleri)
+        .Select(g => new GrupDersResponseUyeDto
         {
-            var user = HttpContext.Items["User"] as Kullanici;
+            GrupDersId = g.GrupDersId,
+            DersIsmi = g.DersIsmi,
+            Tarih = g.Tarih,
+            Aciklama = g.Aciklama,
+            MaxKatilimci = g.MaxKatilimci,
 
-            if (user == null)
-                return Unauthorized();
-
-            if (user.antrenorbilgi == null)
-                return Forbid("Bu kullanıcı antrenör değil.");
-
-            int antrenorId = user.antrenorbilgi.antrenor_id;
-
-            var dersler = await _context.GrupDersleri
-                .Where(g => g.DersAntrenor.Any(da => da.AntrenorId == antrenorId))
-                .Select(g => new GrupDersResponseUyeDto
-                {
-                    GrupDersId = g.GrupDersId,
-                    DersIsmi = g.DersIsmi!,
-                    Tarih = g.Tarih,
-                    Aciklama = g.Aciklama,
-                    MaxKatilimci = g.MaxKatilimci,
-                    DersGunleri = g.DersGunleri.Select(d => new DersGunleriDto
-                    {
-                        Gun = d.Gun,
-                        BaslangicSaati = d.BaslangicSaati,
-                        BitisSaati = d.BitisSaati
-                    }).ToList(),
-                    KatilimTarihi = DateTime.Now
-                })
-                .ToListAsync();
-
-            return Ok(dersler);
-        }
-
-
-
-        [HttpGet("antrenor/ders-ozet")]
-        public async Task<IActionResult> GetAntrenorDersOzet()
-        {
-            var user = HttpContext.Items["User"] as Kullanici;
-
-            if (user == null)
-                return Unauthorized(new { message = "Kullanıcı doğrulanamadı." });
-
-            if (user.rol != rol_tipi.antrenor)
-                return Forbid("Bu işlem için antrenör olmalısınız.");
-
-            var dersIds = await _context.DersAntrenor
-                .Where(x => x.AntrenorId == user.kullanici_id)
-                .Select(x => x.DersId)
-                .ToListAsync();
-
-            int toplamDersSayisi = dersIds.Count;
-
-            if (toplamDersSayisi == 0)
+            DersGunleri = g.DersGunleri.Select(dg => new DersGunleriDto
             {
-                return Ok(new
-                {
-                    toplamDersSayisi = 0,
-                    toplamKatilimciSayisi = 0
-                });
-            }
-            int toplamKatilimciSayisi = await _context.DersKatilim
-                .Where(k => dersIds.Contains(k.DersId))
-                .CountAsync();
+                Gun = dg.Gun,
+                BaslangicSaati = dg.BaslangicSaati,
+                BitisSaati = dg.BitisSaati
+            }).ToList(),
 
-            return Ok(new
-            {
-                toplamDersSayisi,
-                toplamKatilimciSayisi
-            });
-        }
+            KatilimTarihi = _context.DersKatilim
+                .Where(k => k.DersId == g.GrupDersId)
+                .OrderByDescending(k => k.KatilimTarihi)
+                .Select(k => k.KatilimTarihi)
+                .FirstOrDefault()
+        })
+        .ToListAsync();
+
+    return Ok(dersler);
+}
+
         [HttpGet("{dersId}/son-5-katilimci")]
         public async Task<IActionResult> GetDersSonBesKatilimci(int dersId)
         {

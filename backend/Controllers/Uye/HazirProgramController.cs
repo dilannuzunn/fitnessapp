@@ -1,5 +1,7 @@
 using FitnessApp.Data;
+using FitnessApp.Dto;
 using FitnessApp.Models;
+using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Controllers.Uye
 {
@@ -117,6 +119,41 @@ namespace FitnessApp.Controllers.Uye
 
             return Ok(programlar);
         }
+        [HttpPost]
+        public async Task<IActionResult> CreateHazirProgram([FromBody] HazirProgramDto dto)
+        {
+            var user = HttpContext.Items["User"] as Kullanici;
+
+            if (user == null)
+                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
+
+            var program = new HazirProgram
+            {
+                ProgramAdi = dto.ProgramAdi,
+                AntrenorId = user.kullanici_id,   
+                OlusturulmaTarihi = DateTime.Now
+            };
+
+            // 4️⃣ Hareketleri ekle
+            program.Hareketler = dto.HareketIds
+                .Select(id => new HazirProgramHareket
+                {
+                    HareketId = id
+                })
+                .ToList();
+
+            // 5️⃣ Kaydet
+            _context.HazirProgramlar.Add(program);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                success = true,
+                message = "Hazır program oluşturuldu.",
+                programId = program.ProgramId
+            });
+        }
+
 
 
     }

@@ -14,6 +14,7 @@ namespace FitnessApp.Dto
         public string? Telefon { get; set; }
         public rol_tipi Rol { get; set; }
         public DateTime? DogumTarihi { get; set; }
+        public string? Fotograf { get; set; }
         public AntrenorBilgiDto? AntrenorBilgi { get; set; }
     }
 
@@ -21,13 +22,13 @@ namespace FitnessApp.Dto
     {
     
         public decimal? SaatlikUcret { get; set; }
-        public string? Fotograf { get; set; }
         public izin_durumu_enum İzinDurumu { get; set; }
-        public int SalonId { get; set; } =1;
+        public int SalonId { get; set; } = 1;
         public int DeneyimYili { get; set; }
         public string? SertifikaYolu { get; set; }
         public int AylikUyeKapasitesi { get; set; }
         public List<string> Uzmanliklar { get; set; } = new List<string>();
+        public List<AntrenorGunleriDto> CalismaGunleri { get; set; } = new();
     }
     public class AntrenorKisaDto
     {
@@ -60,11 +61,36 @@ namespace FitnessApp.Dto
         public decimal? SaatlikUcret { get; set; }
         public int? DeneyimYili { get; set; }
 
-        public List<String>? Uzmanlik { get; set; }  
+        public List<String>? Uzmanlik { get; set; }
         public IFormFile? SertifikaYolu { get; set; }
         public IFormFile? FotografYolu { get; set; }
     }
 
+    public class AntrenorCreateDto
+    {
+        public string Ad { get; set; }
+        public string Soyad { get; set; }
+        public string Email { get; set; }
+        public string Telefon { get; set; }
+        public DateTime? DogumTarihi { get; set; }
+        public cinsiyet_enum Cinsiyet { get; set; }
+
+        public IFormFile? Fotograf { get; set; }
+        public AntrenorBilgiCreateDto AntrenorBilgi { get; set; }
+    }
+
+
+    public class AntrenorBilgiCreateDto
+    {
+        public decimal SaatlikUcret { get; set; }
+        public int DeneyimYili { get; set; }
+        public izin_durumu_enum İzinDurumu { get; set; }
+        public int SalonId { get; set; } = 1;
+        public string? SertifikaYolu { get; set; }
+        public int AylikUyeKapasitesi { get; set; }
+        public List<string> Uzmanliklar { get; set; } = new List<string>();
+        public List<AntrenorGunleriDto> CalismaGunleri { get; set; } = new();
+    }
 
 
 

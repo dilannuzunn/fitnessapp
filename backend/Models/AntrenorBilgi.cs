@@ -12,8 +12,6 @@ namespace FitnessApp.Models
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal? saatlik_ucret { get; set; }
-        [Column("fotograf")]
-        public string? fotograf { get; set; }
         public izin_durumu_enum izin_durumu { get; set; }
         public int salon_id { get; set; }
         public int deneyim_yili { get; set; }
@@ -25,6 +23,7 @@ namespace FitnessApp.Models
         public Kullanici kullanici { get; set; }
 
         public ICollection<AntrenorUzmanlik>? AntrenorUzmanliklar { get; set; }
-         public ICollection<AntrenorCalismaGunleri>? CalismaGunleri { get; set; }
+        
+        public ICollection<AntrenorCalismaGunleri> AntrenorCalismaGunleri { get; set; } = new List<AntrenorCalismaGunleri>();
     }
 }

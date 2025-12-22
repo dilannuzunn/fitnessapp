@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
+using Org.BouncyCastle.Asn1.Mozilla;
 using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Dto
@@ -10,6 +11,7 @@ namespace FitnessApp.Dto
         public string Soyad { get; set; } = null!;
         public string Telefon { get; set; } = null!;
         public string? PaketAdi { get; set; }
+        public string? Fotograf { get; set; }
         public int KalanGun { get; set; }
     }
 
@@ -21,6 +23,7 @@ namespace FitnessApp.Dto
         public string Email { get; set; }
         public string Telefon { get; set; }
         public string AcilDurumTel { get; set; }
+        public string? Fotograf { get; set; }
         public string PaketAdi { get; set; }
         public int KalanGun { get; set; }
         public rol_tipi Rol { get; set; }
@@ -38,12 +41,10 @@ namespace FitnessApp.Dto
         public string Email { get; set; }
         public string Telefon { get; set; }
         public string AcilDurumTel { get; set; }
-
         public DateTime? DogumTarihi { get; set; }
         public cinsiyet_enum Cinsiyet { get; set; }
-
+        public IFormFile? Fotograf { get; set; }
         public string? Notlar { get; set; }
-
         public int PaketId { get; set; }
     }
     public class UyeAnasayfaDto
@@ -51,6 +52,7 @@ namespace FitnessApp.Dto
         public string Ad { get; set; }
         public string Soyad { get; set; }
         public int? Yas { get; set; }
+        public string? Fotograf { get; set; }
         public decimal? Boy { get; set; }
         public decimal? Kilo { get; set; }
         public string? PaketAdi { get; set; }
@@ -68,6 +70,7 @@ namespace FitnessApp.Dto
 
         public decimal Boy { get; set; }
         public decimal Kilo { get; set; }
+        public IFormFile? Fotograf { get; set; }
     }
 
 

@@ -30,6 +30,7 @@ namespace FitnessApp.Controllers
                     k.ad,
                     k.soyad,
                     k.telefon,
+                    k.Fotograf,
                     AktifAbonelik = k.Abonelikler
                         .Where(a => a.durum == abonelik_durum_enum.aktif) // ✅ sadece aktif abonelik
                         .OrderByDescending(a => a.BaslangicTarihi)
@@ -48,6 +49,7 @@ namespace FitnessApp.Controllers
                 Ad = u.ad,
                 Soyad = u.soyad,
                 Telefon = u.telefon,
+                Fotograf = u.Fotograf,
                 PaketAdi = u.AktifAbonelik?.paket_adi ?? "Paket Yok",
                 KalanGun = u.AktifAbonelik != null
                     ? Math.Max(0, (int)(u.AktifAbonelik.BitisTarihi - DateTime.Now).TotalDays)
@@ -71,10 +73,11 @@ namespace FitnessApp.Controllers
                     Email = k.email,
                     Telefon = k.telefon,
                     Rol = rol_tipi.uye,
+                    Fotograf = k.Fotograf,
                     PaketAdi = k.Abonelikler
-                    .Where(a => a.durum == abonelik_durum_enum.aktif)
-                    .Select(a => a.Paket.paket_adi)
-                    .FirstOrDefault(),
+                        .Where(a => a.durum == abonelik_durum_enum.aktif)
+                        .Select(a => a.Paket.paket_adi)
+                        .FirstOrDefault(),
                     KalanGun = k.Abonelikler
                     .Where(a => a.durum == abonelik_durum_enum.aktif)
                     .Select(a => (int?)Math.Max(0, (int)(a.BitisTarihi - DateTime.Now).TotalDays))
@@ -94,16 +97,13 @@ namespace FitnessApp.Controllers
 
         [AdminAuthorize]
         [HttpPost("ekle")]
-        public async Task<IActionResult> AddUye([FromBody] YeniUyeEkleDto yeniUye)
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> AddUye([FromForm] YeniUyeEkleDto yeniUye)
         {
-            if (yeniUye == null)
-                return BadRequest("Geçersiz veri.");
+            if (yeniUye == null) return BadRequest("Geçersiz veri.");
 
-            var secilenPaket = await _context.Paketler
-                .FirstOrDefaultAsync(p => p.paket_id == yeniUye.PaketId);
-
-            if (secilenPaket == null)
-                return BadRequest("Seçilen paket bulunamadı.");
+            var secilenPaket = await _context.Paketler.FirstOrDefaultAsync(p => p.paket_id == yeniUye.PaketId);
+            if (secilenPaket == null) return BadRequest("Seçilen paket bulunamadı.");
 
             var uye = new Kullanici
             {
@@ -120,11 +120,23 @@ namespace FitnessApp.Controllers
                 token = Guid.NewGuid()
             };
 
+            // 📸 FOTOĞRAF YÜKLEME
+            if (yeniUye.Fotograf != null && yeniUye.Fotograf.Length > 0)
+            {
+                var uploader = new FirebaseUploader();
+                string folder = "uyeler/profiller";
+                string fileName = $"{Guid.NewGuid()}{Path.GetExtension(yeniUye.Fotograf.FileName)}";
+
+                using (var stream = yeniUye.Fotograf.OpenReadStream())
+                {
+                    uye.Fotograf = await uploader.UploadFileAsync(stream, fileName, folder);
+                }
+            }
 
             _context.kullanici.Add(uye);
             await _context.SaveChangesAsync();
 
-
+            // Abonelik işlemleri...
             var abonelik = new Abonelik
             {
                 KullaniciId = uye.kullanici_id,
@@ -133,23 +145,20 @@ namespace FitnessApp.Controllers
                 BitisTarihi = DateTime.Now.AddDays(secilenPaket.sure_gun),
                 durum = abonelik_durum_enum.aktif
             };
-
-
             _context.Abonelikler.Add(abonelik);
             await _context.SaveChangesAsync();
 
-            return Ok("Üye ve abonelik başarıyla eklendi.");
+            return Ok(new { message = "Üye başarıyla eklendi", fotoUrl = uye.Fotograf });
         }
+
 
         [AdminAuthorize]
         [HttpPut("duzenle/{id}")]
-        public async Task<IActionResult> UpdateUye(int id, [FromBody] UyeUpdateDto guncelUye)
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> UpdateUye(int id, [FromForm] UyeUpdateDto guncelUye)
         {
-            var uye = await _context.kullanici
-                .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.uye);
-
-            if (uye == null)
-                return NotFound("Üye bulunamadı.");
+            var uye = await _context.kullanici.FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.uye);
+            if (uye == null) return NotFound("Üye bulunamadı.");
 
             uye.ad = guncelUye.Ad;
             uye.soyad = guncelUye.Soyad;
@@ -160,8 +169,27 @@ namespace FitnessApp.Controllers
             uye.AcilDurumTel = guncelUye.AcilDurumTel;
             uye.Notlar = guncelUye.Notlar;
 
-            await _context.SaveChangesAsync();
+            // 📸 FOTOĞRAF GÜNCELLEME
+            if (guncelUye.Fotograf != null && guncelUye.Fotograf.Length > 0)
+            {
+                var uploader = new FirebaseUploader();
 
+                // Eski fotoğrafı sil
+                if (!string.IsNullOrEmpty(uye.Fotograf))
+                {
+                    await uploader.DeleteFileAsync(uye.Fotograf);
+                }
+
+                string folder = "uyeler/profiller";
+                string fileName = $"{Guid.NewGuid()}{Path.GetExtension(guncelUye.Fotograf.FileName)}";
+
+                using (var stream = guncelUye.Fotograf.OpenReadStream())
+                {
+                    uye.Fotograf = await uploader.UploadFileAsync(stream, fileName, folder);
+                }
+            }
+
+            await _context.SaveChangesAsync();
             return Ok("Üye bilgileri güncellendi.");
         }
 
@@ -171,16 +199,24 @@ namespace FitnessApp.Controllers
         public async Task<IActionResult> DeleteUye(int id)
         {
             var uye = await _context.kullanici.FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.uye);
+            if (uye == null) return NotFound("Üye bulunamadı.");
 
-            if (uye == null)
-                return NotFound("Üye bulunamadı.");
+            // 📸 FOTOĞRAFI FIREBASE'DEN SİL
+            if (!string.IsNullOrEmpty(uye.Fotograf))
+            {
+                var uploader = new FirebaseUploader();
+                try
+                {
+                    await uploader.DeleteFileAsync(uye.Fotograf);
+                }
+                catch { /* Silme hatası genel akışı bozmasın diye loglanabilir */ }
+            }
 
             _context.kullanici.Remove(uye);
             await _context.SaveChangesAsync();
 
-            return Ok("Üye başarıyla silindi.");
+            return Ok("Üye ve fotoğrafı başarıyla silindi.");
         }
-
 
         [HttpGet("kupona-yakin")]
         public async Task<IActionResult> GetUyelerKuponaYakin()

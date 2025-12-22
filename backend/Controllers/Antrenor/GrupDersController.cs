@@ -18,15 +18,43 @@ namespace FitnessApp.Controllers.Antrenor
             _authHelper = authHelper;
 
         }
-        [HttpGet("grup-ders")]
-        public async Task<IActionResult> GetAll()
+        [HttpGet("grup-ders/antrenor")]
+        public async Task<IActionResult> GetAntrenorDersleri()
         {
+            var user = HttpContext.Items["User"] as Kullanici;
+
+            if (user == null)
+                return Unauthorized();
+
+            if (user.antrenorbilgi == null)
+                return Forbid("Bu kullanıcı antrenör değil.");
+
+            int antrenorId = user.antrenorbilgi.antrenor_id;
+
             var dersler = await _context.GrupDersleri
-                .Include(g => g.DersGunleri)
+                .Where(g => g.DersAntrenor.Any(da => da.AntrenorId == antrenorId))
+                .Select(g => new GrupDersResponseUyeDto
+                {
+                    GrupDersId = g.GrupDersId,
+                    DersIsmi = g.DersIsmi!,
+                    Tarih = g.Tarih,
+                    Aciklama = g.Aciklama,
+                    MaxKatilimci = g.MaxKatilimci,
+                    DersGunleri = g.DersGunleri.Select(d => new DersGunleriDto
+                    {
+                        Gun = d.Gun,
+                        BaslangicSaati = d.BaslangicSaati,
+                        BitisSaati = d.BitisSaati
+                    }).ToList(),
+                    KatilimTarihi = DateTime.Now
+                })
                 .ToListAsync();
 
             return Ok(dersler);
         }
+
+
+
         [HttpGet("antrenor/ders-ozet")]
         public async Task<IActionResult> GetAntrenorDersOzet()
         {

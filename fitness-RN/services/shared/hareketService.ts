@@ -14,7 +14,7 @@ export interface Movement {
 
 export interface MovementRequest {
   HareketAdi: string;
-  Kategori: string;
+  KategoriAdlari: string[];
   ZorlukSeviyesi: string;
   HareketMedia?: string;
 }
@@ -22,7 +22,7 @@ export interface MovementRequest {
 export interface MovementResponse {
   HareketId: number;
   HareketAdi: string;
-  Kategori: string;
+  KategoriAdlari: string[];
   ZorlukSeviyesi: string;
   HareketMedia?: string;
 }
@@ -34,8 +34,10 @@ export const movementService = {
   },
 
   // ID'ye göre hareket getir
-  async getMovementById(id: number): Promise<MovementResponse> {
-    return await apiClient.get<MovementResponse>(`/admin/Hareket/${id}`);
+  async getMovementById(id: number | string): Promise<MovementResponse> {
+    const numericId = typeof id === "string" ? parseInt(id) : id;
+    console.log("GET hareket id:", numericId, `/admin/Hareket/${numericId}`);
+    return await apiClient.get<MovementResponse>(`/admin/Hareket/${numericId}`);
   },
 
   // Yeni hareket oluştur
@@ -50,18 +52,24 @@ export const movementService = {
 
   // Hareketi güncelle
   async updateMovement(
-    id: number,
+    id: number | string,
     movementData: MovementRequest
   ): Promise<{ message: string }> {
+    const numericId = typeof id === "string" ? parseInt(id) : id;
+    console.log("PUT hareket id:", numericId, `/admin/Hareket/${numericId}`);
     return await apiClient.put<{ message: string }>(
-      `/admin/Hareket/${id}`,
+      `/admin/Hareket/${numericId}`,
       movementData
     );
   },
 
   // Hareketi sil
-  async deleteMovement(id: number): Promise<{ message: string }> {
-    return await apiClient.delete<{ message: string }>(`/admin/Hareket/${id}`);
+  async deleteMovement(id: number | string): Promise<{ message: string }> {
+    const numericId = typeof id === "string" ? parseInt(id) : id;
+    console.log("DELETE hareket id:", numericId, `/admin/Hareket/${numericId}`);
+    return await apiClient.delete<{ message: string }>(
+      `/admin/Hareket/${numericId}`
+    );
   },
 };
 
@@ -69,15 +77,20 @@ export const movementService = {
 export const mapMovementToFrontend = (item: MovementResponse): Movement => ({
   id: item.HareketId?.toString() || Math.random().toString(),
   name: item.HareketAdi || "",
-  categories: item.Kategori ? [item.Kategori] : [],
+  categories: item.KategoriAdlari || [],
   difficulty: item.ZorlukSeviyesi || "orta",
   description: item.HareketMedia || undefined,
 });
 
+const difficultyMap: Record<string, string> = {
+  kolay: "Kolay",
+  orta: "Orta",
+  zor: "Zor",
+};
 // Frontend'den gelen Movement'ı backend formatına dönüştür
 export const mapMovementToBackend = (movement: Movement): MovementRequest => ({
   HareketAdi: movement.name,
-  Kategori: movement.categories[0] || "",
-  ZorlukSeviyesi: movement.difficulty || "orta",
+  KategoriAdlari: movement.categories || [],
+  ZorlukSeviyesi: difficultyMap[movement.difficulty ?? "orta"],
   HareketMedia: movement.description,
 });

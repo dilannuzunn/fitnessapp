@@ -13,6 +13,7 @@ import SimpleDropdown from "@/components/SimpleDropdown";
 import { useTrainerStore } from "@/store/trainerStore";
 import { Ionicons } from "@expo/vector-icons";
 import { type GroupClass } from "@/services/admin/dersService";
+import { trainerService } from "@/services/admin/antrenorService";
 
 interface GroupClassModalProps {
   visible: boolean;
@@ -46,6 +47,8 @@ export default function GroupClassModal({
   const [capacity, setCapacity] = useState("");
   const [currentCapacity, setCurrentCapacity] = useState("");
   const [instructor, setInstructor] = useState("");
+  const [trainerId, setTrainerId] = useState<number | null>(null);
+  const [availableDays, setAvailableDays] = useState<string[]>([]);
 
   useEffect(() => {
     if (editingClass) {
@@ -56,6 +59,13 @@ export default function GroupClassModal({
       setCapacity(editingClass.capacity.toString());
       setCurrentCapacity(editingClass.currentCapacity.toString());
       setInstructor(editingClass.instructor);
+      setTrainerId(editingClass.trainerId || null);
+      if (editingClass.trainerId) {
+        trainerService
+          .getTrainerDays(editingClass.trainerId, [])
+          .then((days) => setAvailableDays(days))
+          .catch(() => setAvailableDays([]));
+      }
     } else {
       // Reset form for new class
       setName("");
@@ -65,6 +75,8 @@ export default function GroupClassModal({
       setCapacity("");
       setCurrentCapacity("");
       setInstructor("");
+      setTrainerId(null);
+      setAvailableDays([]); // 🔽 reset
     }
   }, [editingClass, visible]);
 
@@ -76,32 +88,44 @@ export default function GroupClassModal({
       selectedDays.length === 0 ||
       !capacity ||
       !currentCapacity ||
-      !instructor
+      !instructor ||
+      trainerId === null
     ) {
-      Alert.alert("Hata", "Lütfen tüm alanları doldurun");
+      Alert.alert("Hata", "Lütfen tüm alanları doldurun ve eğitmen seçin");
       return;
     }
+    // BACKEND DTO FORMAT
+    const dto = {
+      DersIsmi: name,
+      Tarih: new Date(),
+      MaxKatilimci: parseInt(capacity),
+      Aciklama: "",
+      AntrenorId: trainerId,
 
-    const classData = {
-      name,
-      startTime,
-      endTime,
-      time: `${startTime} - ${endTime}`,
-      days: selectedDays,
-      capacity: parseInt(capacity),
-      currentCapacity: parseInt(currentCapacity),
-      instructor,
-      status: "Düzenle" as const,
+      Gunler: selectedDays.map((day) => ({
+        Gun: day,
+        BaslangicSaati: startTime,
+        BitisSaati: endTime,
+      })),
     };
 
+    // edit mi yeni mi
     if (editingClass) {
-      onSave({ ...classData, id: editingClass.id });
+      onSave({
+        ...dto,
+        GrupDersId: editingClass.id,
+      } as any);
     } else {
-      onSave(classData);
+      onSave(dto as any);
     }
 
     onClose();
   };
+
+  useEffect(() => {
+    console.log("TRAINER ID:", trainerId);
+    console.log("AVAILABLE DAYS:", availableDays);
+  }, [trainerId, availableDays]);
 
   return (
     <Modal
@@ -164,7 +188,24 @@ export default function GroupClassModal({
                 name: t.name,
               }))}
               selectedValue={instructor}
-              onSelect={(option) => setInstructor(option.name)}
+              onSelect={async (option) => {
+                setInstructor(option.name);
+
+                const id = Number(option.id);
+                setTrainerId(id);
+
+                // önce eski seçimleri temizle
+                setSelectedDays([]);
+                setAvailableDays([]);
+
+                try {
+                  const days = await trainerService.getTrainerDays(id, []);
+                  setAvailableDays(days);
+                } catch (error) {
+                  console.log("Antrenör günleri alınamadı", error);
+                  setAvailableDays([]);
+                }
+              }}
               label="Eğitmen"
               placeholder="Eğitmen seçiniz"
               searchEnabled={true}
@@ -177,35 +218,45 @@ export default function GroupClassModal({
               Günler
             </Text>
             <View className="flex-row flex-wrap gap-2">
-              {days.map((dayOption) => (
-                <TouchableOpacity
-                  key={dayOption}
-                  onPress={() => {
-                    if (selectedDays.includes(dayOption)) {
-                      setSelectedDays(
-                        selectedDays.filter((d) => d !== dayOption)
-                      );
-                    } else {
-                      setSelectedDays([...selectedDays, dayOption]);
-                    }
-                  }}
-                  className={`px-4 py-2 rounded-lg ${
-                    selectedDays.includes(dayOption)
-                      ? "bg-[#21BBD5]"
-                      : "bg-[#3A4857]"
-                  }`}
-                >
-                  <Text
-                    className={`${
-                      selectedDays.includes(dayOption)
-                        ? "text-white font-semibold"
-                        : "text-gray-400"
-                    } text-sm`}
+              {days.map((dayOption) => {
+                const isAvailable = availableDays.includes(dayOption);
+                const isSelected = selectedDays.includes(dayOption);
+                return (
+                  <TouchableOpacity
+                    key={dayOption}
+                    disabled={!isAvailable}
+                    onPress={() => {
+                      if (!isAvailable) return;
+                      if (isSelected) {
+                        setSelectedDays(
+                          selectedDays.filter((d) => d !== dayOption)
+                        );
+                      } else {
+                        setSelectedDays([...selectedDays, dayOption]);
+                      }
+                    }}
+                    className={`px-4 py-2 rounded-lg ${
+                      isAvailable
+                        ? isSelected
+                          ? "bg-[#21BBD5]"
+                          : "bg-[#3A4857]"
+                        : "bg-gray-700 opacity-50"
+                    }`}
                   >
-                    {dayOption.slice(0, 3)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <Text
+                      className={`text-sm ${
+                        isAvailable
+                          ? isSelected
+                            ? "text-white font-semibold"
+                            : "text-gray-400"
+                          : "text-gray-500"
+                      }`}
+                    >
+                      {dayOption.slice(0, 3)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
 

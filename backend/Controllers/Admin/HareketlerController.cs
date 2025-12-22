@@ -138,9 +138,13 @@ public class HareketController : ControllerBase
 
 
 
-    [AdminAuthorize]
-    [HttpPut("{id}")]
-    public async Task<ActionResult> UpdateHareket(int id, HareketDto dto)
+ [AdminAuthorize]
+[HttpPut("{id}")]
+public async Task<ActionResult> UpdateHareket(int id, HareketDto dto)
+{
+    using var transaction = await _context.Database.BeginTransactionAsync();
+
+    try
     {
         var hareket = await _context.Hareketler
             .Include(h => h.KategoriHareketler)
@@ -149,18 +153,48 @@ public class HareketController : ControllerBase
         if (hareket == null)
             return NotFound();
 
+        if (!Enum.TryParse<zorluk_tipi>(dto.ZorlukSeviyesi, true, out var zorluk))
+            return BadRequest("Zorluk seviyesi hatalı");
+
         hareket.hareket_adi = dto.HareketAdi;
         hareket.hareket_media = dto.HareketMedia;
+        hareket.zorluk_seviyesi = zorluk;
 
-        if (Enum.TryParse<zorluk_tipi>(dto.ZorlukSeviyesi, true, out var zorluk))
-            hareket.zorluk_seviyesi = zorluk;
+        if (hareket.KategoriHareketler?.Any() == true)
+            _context.HareketKategoris.RemoveRange(hareket.KategoriHareketler);
 
-        // Eski kategorileri sil
-        _context.HareketKategoris.RemoveRange(hareket.KategoriHareketler);
+        foreach (var kategoriAdi in dto.KategoriAdlari.Distinct())
+        {
+            var temizAd = kategoriAdi.Trim();
+
+            var kategori = await _context.Kategoriler
+                .FirstOrDefaultAsync(k => k.KategoriAdi.ToLower() == temizAd.ToLower());
+
+            if (kategori == null)
+            {
+                kategori = new Kategori { KategoriAdi = temizAd };
+                _context.Kategoriler.Add(kategori);
+            }
+
+            _context.HareketKategoris.Add(new HareketKategori
+            {
+                HareketId = hareket.hareket_id,
+                KategoriId = kategori.KategoriId
+            });
+        }
 
         await _context.SaveChangesAsync();
-        return Ok("Güncellendi");
+        await transaction.CommitAsync();
+
+        return Ok(new { message = "Güncellendi" });
     }
+    catch
+    {
+        await transaction.RollbackAsync();
+        throw;
+    }
+}
+
 
     [AdminAuthorize]
     [HttpDelete("{id}")]

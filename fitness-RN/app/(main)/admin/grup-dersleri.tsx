@@ -12,14 +12,17 @@ import groupLessonService, {
   mapGroupClassToBackend,
 } from "@/services/admin/dersService";
 import { Ionicons } from "@expo/vector-icons";
+import { useTrainerStore } from "@/store/trainerStore";
 
 export default function GrupDersleriScreen() {
+  const { loadTrainers } = useTrainerStore();
   const [modalVisible, setModalVisible] = useState(false);
   const [editingClass, setEditingClass] = useState<GroupClass | null>(null);
   const [groupLessons, setGroupLessons] = useState<GroupLesson[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    loadTrainers();
     loadGroupLessons();
   }, []);
 

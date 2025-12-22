@@ -6,59 +6,99 @@ import {
   TouchableOpacity,
   Modal,
   TextInput,
+  Image,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuthStore } from "@/store/authStore";
+import { useCallback } from "react";
 
 const API_BASE_URL = "http://10.0.2.2:5196"; // backend URL
 
 export default function TrainerScreen() {
   const { clearAuth } = useAuthStore();
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [userInfo, setUserInfo] = useState({
-    name: "Masi Ramezanzade", // başlangıç değeri
+    name: "", // boş başlatıyoruz, API'den alacağız
     role: "Antrenör",
     height: "180",
     weight: "65",
     age: "22",
+    profileImage: null as string | null, // profil resmi ekliyoruz
+    email: "",
+    phone: "",
   });
 
-  useEffect(() => {
-    const fetchTrainer = async () => {
-      try {
-        const token = await AsyncStorage.getItem("token"); // token varsa ekle
+  const fetchTrainer = useCallback(async () => {
+    try {
+      setIsLoading(true);
 
-        const response = await fetch(`${API_BASE_URL}/api/admin/Antrenor/17`, {
+      // Doğru token key'ini kullan
+      const token = await AsyncStorage.getItem("authToken");
+
+      // Giriş yapan kullanıcının ID'sini al
+      const userStr = await AsyncStorage.getItem("authUser");
+      const user = userStr ? JSON.parse(userStr) : null;
+      const userId = user?.kullanici_id || "17"; // fallback
+
+      console.log("🔐 Token:", token);
+      console.log("👤 User ID:", userId);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
+        {
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-        });
+        }
+      );
 
-        if (!response.ok) throw new Error("Antrenör bilgisi alınamadı");
-
-        const data = await response.json();
-
-        // sadece name alanını güncelle
-        setUserInfo((prev) => ({
-          ...prev,
-          name: `${data.Ad} ${data.Soyad}`,
-        }));
-      } catch (err) {
-        console.log(err);
+      if (!response.ok) {
+        console.error("❌ API Error:", response.status);
+        throw new Error("Antrenör bilgisi alınamadı");
       }
-    };
 
-    fetchTrainer();
+      const data = await response.json();
+      console.log("✅ Trainer data received:", data);
+
+      // Kullanıcı bilgilerini güncelle
+      setUserInfo((prev) => ({
+        ...prev,
+        name: `${data.Ad || ""} ${data.Soyad || ""}`.trim() || "Antrenör",
+        email: data.Email || "",
+        phone: data.Telefon || "",
+        profileImage: data.AntrenorBilgi?.Fotograf || null,
+        // Backend'den boy/kilo/yaş bilgisi gelmiyor, varsayılan değerler korunuyor
+      }));
+    } catch (err) {
+      console.error("❌ Fetch trainer error:", err);
+      // Hata durumunda default değerler kalacak
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  // Sayfa ilk yüklendiğinde çalışsın
+  useEffect(() => {
+    fetchTrainer();
+  }, [fetchTrainer]);
+
+  // Sayfa her focus olduğunda (geri dönüldüğünde) çalışsın
+  useFocusEffect(
+    useCallback(() => {
+      console.log("🔄 Trainer screen focused, refreshing data...");
+      fetchTrainer();
+    }, [fetchTrainer])
+  );
 
   const menuItems = [
     { title: "Salon\nDetayları", icon: "card-outline" },
@@ -131,25 +171,36 @@ export default function TrainerScreen() {
           <View className="bg-[#3A3D4A] rounded-2xl p-6 flex-row items-center">
             {/* Avatar */}
             <View className="w-16 h-16 rounded-full mr-4 overflow-hidden">
-              <LinearGradient
-                colors={["#FB923C", "#EF4444"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                className="flex-1 items-center justify-center"
-              >
-                <Text className="text-white text-lg font-bold">
-                  {userInfo.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </Text>
-              </LinearGradient>
+              {userInfo.profileImage ? (
+                <Image
+                  source={{ uri: userInfo.profileImage }}
+                  className="w-full h-full"
+                  resizeMode="cover"
+                />
+              ) : (
+                <LinearGradient
+                  colors={["#FB923C", "#EF4444"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  className="flex-1 items-center justify-center"
+                >
+                  <Text className="text-white text-lg font-bold">
+                    {isLoading
+                      ? "..."
+                      : userInfo.name
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .substring(0, 2) || "A"}
+                  </Text>
+                </LinearGradient>
+              )}
             </View>
 
             {/* Kullanıcı Bilgileri */}
             <View className="flex-1">
               <Text className="text-white text-lg font-semibold mb-1">
-                {userInfo.name}
+                {isLoading ? "Yükleniyor..." : userInfo.name || "Antrenör"}
               </Text>
               <Text className="text-gray-400 text-sm">{userInfo.role}</Text>
             </View>

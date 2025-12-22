@@ -31,6 +31,7 @@ export default function OzelDerslerScreen() {
     "all" | "scheduled" | "completed"
   >("all");
   const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     fetchPrivateLessons();
@@ -38,7 +39,12 @@ export default function OzelDerslerScreen() {
 
   const fetchPrivateLessons = async () => {
     try {
-      const token = await AsyncStorage.getItem("token");
+      setIsLoading(true);
+      // Doğru token key'ini kullan
+      const token = await AsyncStorage.getItem("authToken");
+
+      console.log("🔐 Fetching private lessons with token:", token);
+
       const response = await fetch(
         `${API_BASE_URL}/api/antrenor/OzelDers/ozel-derslerim`,
         {
@@ -50,30 +56,51 @@ export default function OzelDerslerScreen() {
         }
       );
 
-      if (!response.ok) throw new Error("Özel dersler alınamadı");
+      console.log("📊 API Response status:", response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("❌ API Error details:", errorText);
+        throw new Error(`Özel dersler alınamadı: ${response.status}`);
+      }
 
       const data = await response.json();
+      console.log("✅ Private lessons data received:", data);
 
-      // Backend veri alanlarını frontend alanlarına eşleme
-      const mappedLessons: PrivateLesson[] = data.map((item: any) => ({
-        id: item.id,
-        studentName: item.ozeldersler?.uye_adi || "Bilinmiyor", // Backend’de öğrenci adı alanı
-        time: item.ders_saati?.replace(".", ":") || "00:00", // time format düzeltme
-        date: item.ders_tarihi || "Tarih yok",
-        goal: item.hedef || "-",
-        status:
-          item.ders_durum === "planlandi"
-            ? "scheduled"
-            : item.ders_durum === "tamamlandi"
-            ? "completed"
-            : "cancelled",
-        duration: item.sure_dakika ? `${item.sure_dakika} dk` : "-",
-      }));
+      // Backend'den gelen veri formatını kontrol et ve frontend formatına çevir
+      const mappedLessons: PrivateLesson[] = data.map((item: any) => {
+        // Backend'den gelen format: { RandevuId, Baslangic, Bitis, Antrenor, Uye, Durum }
+        const startDate = new Date(item.Baslangic);
+        const endDate = new Date(item.Bitis);
+
+        return {
+          id: item.RandevuId?.toString() || Math.random().toString(),
+          studentName: item.Uye || "Bilinmiyor",
+          time: startDate.toLocaleTimeString("tr-TR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          date: startDate.toLocaleDateString("tr-TR"),
+          goal: "Özel antrenman", // Backend'de hedef alanı yok
+          status:
+            item.Durum === 0 || item.Durum === "beklemede"
+              ? "scheduled"
+              : item.Durum === 1 || item.Durum === "onaylandi"
+              ? "completed"
+              : "cancelled",
+          duration:
+            Math.round(
+              (endDate.getTime() - startDate.getTime()) / (1000 * 60)
+            ) + " dk",
+        };
+      });
 
       setPrivateLessons(mappedLessons);
     } catch (error) {
-      console.error(error);
-      Alert.alert("Hata", "Özel dersler yüklenemedi");
+      console.error("❌ Fetch private lessons error:", error);
+      Alert.alert("Hata", `Özel dersler yüklenemedi: ${error}`);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -110,25 +137,46 @@ export default function OzelDerslerScreen() {
 
   const renderLessonCard = ({ item }: { item: PrivateLesson }) => (
     <View
-      className="rounded-2xl p-5 mb-4 border-l-4"
       style={{
+        borderRadius: 16,
+        padding: 20,
+        marginBottom: 16,
         backgroundColor: "#3A3D4A",
+        borderLeftWidth: 4,
         borderLeftColor: getStatusColor(item.status),
       }}
     >
-      <View className="flex-row justify-between items-start mb-3">
-        <View className="flex-1">
-          <Text className="text-lg font-bold mb-1" style={{ color: "white" }}>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          marginBottom: 12,
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text
+            style={{
+              fontSize: 18,
+              fontWeight: "bold",
+              marginBottom: 4,
+              color: "white",
+            }}
+          >
             {item.studentName}
           </Text>
-          <Text className="text-sm" style={{ color: "#9CA3AF" }}>
+          <Text style={{ fontSize: 14, color: "#9CA3AF" }}>
             {item.date} • {item.time}
           </Text>
         </View>
 
         <TouchableOpacity
-          className="px-4 py-2 rounded-full"
-          style={{ backgroundColor: getStatusColor(item.status) }}
+          style={{
+            paddingHorizontal: 16,
+            paddingVertical: 8,
+            borderRadius: 20,
+            backgroundColor: getStatusColor(item.status),
+          }}
           onPress={() => {
             router.push({
               pathname: "/(main)/trainer/ozel-ders-detay",
@@ -139,32 +187,49 @@ export default function OzelDerslerScreen() {
             });
           }}
         >
-          <Text className="text-white text-xs font-semibold">Detay</Text>
+          <Text style={{ color: "white", fontSize: 12, fontWeight: "600" }}>
+            Detay
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <View className="flex-row items-center mb-3">
+      <View
+        style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}
+      >
         <Ionicons name="flag-outline" size={16} color="#21BBD5" />
-        <Text className="text-sm ml-2" style={{ color: "#D1D5DB" }}>
+        <Text style={{ fontSize: 14, marginLeft: 8, color: "#D1D5DB" }}>
           Hedef: {item.goal}
         </Text>
       </View>
 
-      <View className="flex-row justify-between items-center">
-        <View className="flex-row items-center">
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Ionicons name="time-outline" size={16} color="#9CA3AF" />
-          <Text className="text-sm ml-1" style={{ color: "#9CA3AF" }}>
+          <Text style={{ fontSize: 14, marginLeft: 4, color: "#9CA3AF" }}>
             {item.duration}
           </Text>
         </View>
 
         <View
-          className="px-3 py-1 rounded-2xl"
-          style={{ backgroundColor: getStatusColor(item.status) + "20" }}
+          style={{
+            paddingHorizontal: 12,
+            paddingVertical: 4,
+            borderRadius: 16,
+            backgroundColor: getStatusColor(item.status) + "20",
+          }}
         >
           <Text
-            className="text-xs font-medium"
-            style={{ color: getStatusColor(item.status) }}
+            style={{
+              fontSize: 12,
+              fontWeight: "500",
+              color: getStatusColor(item.status),
+            }}
           >
             {getStatusText(item.status)}
           </Text>
@@ -174,32 +239,54 @@ export default function OzelDerslerScreen() {
   );
 
   return (
-    <View className="flex-1 bg-[#2A2C38]">
+    <View style={{ flex: 1, backgroundColor: "#2A2C38" }}>
       <PageHeader
         title="Özel Dersler"
         showBackButton={true}
         showMenuButton={false}
       />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         {/* İstatistik Kartları */}
-        <View className="flex-row mx-6 mt-5 mb-5 justify-between">
+        <View
+          style={{
+            flexDirection: "row",
+            marginHorizontal: 24,
+            marginTop: 20,
+            marginBottom: 20,
+            justifyContent: "space-between",
+          }}
+        >
           <View
-            className="rounded-xl p-4 flex-1 mr-2"
-            style={{ backgroundColor: "#3A3D4A" }}
+            style={{
+              borderRadius: 12,
+              padding: 16,
+              flex: 1,
+              marginRight: 8,
+              backgroundColor: "#3A3D4A",
+            }}
           >
-            <View className="flex-row items-center justify-between">
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
               <View>
                 <Text
-                  className="text-2xl font-bold"
-                  style={{ color: "#21BBD5" }}
+                  style={{
+                    fontSize: 24,
+                    fontWeight: "bold",
+                    color: "#21BBD5",
+                  }}
                 >
                   {
                     privateLessons.filter((l) => l.status === "scheduled")
                       .length
                   }
                 </Text>
-                <Text className="text-xs" style={{ color: "#9CA3AF" }}>
+                <Text style={{ fontSize: 12, color: "#9CA3AF" }}>
                   Planlanmış
                 </Text>
               </View>
@@ -208,21 +295,35 @@ export default function OzelDerslerScreen() {
           </View>
 
           <View
-            className="rounded-xl p-4 flex-1 ml-2"
-            style={{ backgroundColor: "#3A3D4A" }}
+            style={{
+              borderRadius: 12,
+              padding: 16,
+              flex: 1,
+              marginLeft: 8,
+              backgroundColor: "#3A3D4A",
+            }}
           >
-            <View className="flex-row items-center justify-between">
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
               <View>
                 <Text
-                  className="text-2xl font-bold"
-                  style={{ color: "#10B981" }}
+                  style={{
+                    fontSize: 24,
+                    fontWeight: "bold",
+                    color: "#10B981",
+                  }}
                 >
                   {
                     privateLessons.filter((l) => l.status === "completed")
                       .length
                   }
                 </Text>
-                <Text className="text-xs" style={{ color: "#9CA3AF" }}>
+                <Text style={{ fontSize: 12, color: "#9CA3AF" }}>
                   Tamamlanan
                 </Text>
               </View>
@@ -236,7 +337,13 @@ export default function OzelDerslerScreen() {
         </View>
 
         {/* Filtre Butonları */}
-        <View className="flex-row mx-6 mb-5">
+        <View
+          style={{
+            flexDirection: "row",
+            marginHorizontal: 24,
+            marginBottom: 20,
+          }}
+        >
           {[
             { key: "all", label: "Tümü" },
             { key: "scheduled", label: "Planlanmış" },
@@ -245,15 +352,19 @@ export default function OzelDerslerScreen() {
             <TouchableOpacity
               key={filter.key}
               onPress={() => setSelectedFilter(filter.key as any)}
-              className="px-5 py-2.5 rounded-full mr-3"
               style={{
+                paddingHorizontal: 20,
+                paddingVertical: 10,
+                borderRadius: 20,
+                marginRight: 12,
                 backgroundColor:
                   selectedFilter === filter.key ? "#21BBD5" : "#3A3D4A",
               }}
             >
               <Text
-                className="text-sm font-medium"
                 style={{
+                  fontSize: 14,
+                  fontWeight: "500",
                   color: selectedFilter === filter.key ? "white" : "#9CA3AF",
                 }}
               >
@@ -264,8 +375,22 @@ export default function OzelDerslerScreen() {
         </View>
 
         {/* Dersler Listesi */}
-        <View className="mx-6 mb-24">
-          {filteredLessons.length > 0 ? (
+        <View style={{ marginHorizontal: 24, marginBottom: 96 }}>
+          {isLoading ? (
+            <View
+              style={{
+                alignItems: "center",
+                justifyContent: "center",
+                paddingVertical: 60,
+              }}
+            >
+              <Text
+                style={{ fontSize: 16, color: "#9CA3AF", textAlign: "center" }}
+              >
+                Özel dersler yükleniyor...
+              </Text>
+            </View>
+          ) : filteredLessons.length > 0 ? (
             <FlatList
               data={filteredLessons}
               renderItem={renderLessonCard}
@@ -273,26 +398,53 @@ export default function OzelDerslerScreen() {
               scrollEnabled={false}
             />
           ) : (
-            <View className="items-center justify-center py-15">
-              <View className="w-20 h-20 rounded-full mb-4 overflow-hidden">
+            <View
+              style={{
+                alignItems: "center",
+                justifyContent: "center",
+                paddingVertical: 60,
+              }}
+            >
+              <View
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: 40,
+                  marginBottom: 16,
+                  overflow: "hidden",
+                }}
+              >
                 <LinearGradient
                   colors={["#21BBD5", "#4F93FF"]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  className="flex-1 items-center justify-center"
+                  style={{
+                    flex: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
                   <Ionicons name="person-outline" size={40} color="white" />
                 </LinearGradient>
               </View>
               <Text
-                className="text-lg font-semibold mb-2 text-center"
-                style={{ color: "#9CA3AF" }}
+                style={{
+                  fontSize: 18,
+                  fontWeight: "600",
+                  marginBottom: 8,
+                  textAlign: "center",
+                  color: "#9CA3AF",
+                }}
               >
                 Henüz özel ders yok
               </Text>
               <Text
-                className="text-sm text-center"
-                style={{ color: "#6B7280", lineHeight: 20 }}
+                style={{
+                  fontSize: 14,
+                  textAlign: "center",
+                  color: "#6B7280",
+                  lineHeight: 20,
+                }}
               >
                 {selectedFilter === "all"
                   ? "Özel dersler eklendiğinde burada görünecek"

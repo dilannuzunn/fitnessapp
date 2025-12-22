@@ -1,10 +1,11 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 interface LessonSession {
   id: string;
@@ -13,35 +14,81 @@ interface LessonSession {
   goal: string;
   status: "scheduled" | "completed";
   notes?: string;
+  studentName?: string;
 }
+
+const API_BASE_URL = "http://10.0.2.2:5196";
 
 export default function OzelDersDetayScreen() {
   const { studentName } = useLocalSearchParams<{ studentName: string }>();
+  const [lessonSessions, setLessonSessions] = useState<LessonSession[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Bu öğrencinin ders geçmişi
-  const lessonSessions: LessonSession[] = [
-    {
-      id: "1",
-      date: "Bugün",
-      time: "18:00",
-      goal: "Yağ oranı azaltma",
-      status: "scheduled",
-    },
-    {
-      id: "2",
-      date: "Yarın",
-      time: "10:00",
-      goal: "Yağ oranı azaltma",
-      status: "scheduled",
-    },
-    {
-      id: "3",
-      date: "Cuma",
-      time: "14:30",
-      goal: "Yağ oranı azaltma",
-      status: "scheduled",
-    },
-  ];
+  useEffect(() => {
+    fetchScheduledLessons();
+  }, []);
+
+  const fetchScheduledLessons = async () => {
+    try {
+      setIsLoading(true);
+
+      const token = await AsyncStorage.getItem("authToken");
+      console.log("🔐 Fetching scheduled lessons with token:", token);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/antrenor/OzelDers/planlanmis`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        }
+      );
+
+      console.log("📊 API Response status:", response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("❌ API Error details:", errorText);
+        throw new Error(`Planlanmış dersler alınamadı: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log("✅ Scheduled lessons data received:", data);
+
+      // Backend'den gelen veri formatını frontend formatına çevir
+      const mappedLessons: LessonSession[] = data.map((item: any) => {
+        const startDate = new Date(item.Baslangic);
+
+        return {
+          id: item.RandevuId?.toString() || Math.random().toString(),
+          studentName: item.Uye || "Bilinmiyor",
+          time: startDate.toLocaleTimeString("tr-TR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          date: startDate.toLocaleDateString("tr-TR"),
+          goal: "Özel antrenman",
+          status: "scheduled" as const,
+        };
+      });
+
+      setLessonSessions(mappedLessons);
+    } catch (error) {
+      console.error("❌ Fetch scheduled lessons error:", error);
+      Alert.alert("Hata", `Planlanmış dersler yüklenemedi: ${error}`);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Eğer öğrenci adı belirtilmişse sadece o öğrencinin derslerini göster
+  const filteredLessons = studentName
+    ? lessonSessions.filter((lesson) =>
+        lesson.studentName?.toLowerCase().includes(studentName.toLowerCase())
+      )
+    : lessonSessions;
 
   const getStatusColor = (status: string) => {
     return status === "scheduled" ? "#8B5CF6" : "#10B981";
@@ -67,7 +114,7 @@ export default function OzelDersDetayScreen() {
             marginBottom: 4,
           }}
         >
-          {studentName}
+          {item.studentName || studentName}
         </Text>
         <Text
           style={{
@@ -131,7 +178,44 @@ export default function OzelDersDetayScreen() {
 
         {/* Dersler Listesi */}
         <View style={{ marginHorizontal: 24, marginBottom: 100 }}>
-          {lessonSessions.map(renderLessonCard)}
+          {isLoading ? (
+            <View
+              style={{
+                flex: 1,
+                justifyContent: "center",
+                alignItems: "center",
+                padding: 40,
+              }}
+            >
+              <Text style={{ color: "#9CA3AF", textAlign: "center" }}>
+                Planlanmış dersler yükleniyor...
+              </Text>
+            </View>
+          ) : filteredLessons.length === 0 ? (
+            <View
+              style={{
+                flex: 1,
+                justifyContent: "center",
+                alignItems: "center",
+                padding: 40,
+              }}
+            >
+              <Ionicons name="calendar-outline" size={64} color="#6B7280" />
+              <Text
+                style={{
+                  color: "#9CA3AF",
+                  textAlign: "center",
+                  marginTop: 16,
+                }}
+              >
+                {studentName
+                  ? `${studentName} için planlanmış ders bulunamadı`
+                  : "Henüz planlanmış ders bulunmuyor"}
+              </Text>
+            </View>
+          ) : (
+            filteredLessons.map(renderLessonCard)
+          )}
         </View>
       </ScrollView>
 

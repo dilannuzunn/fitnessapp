@@ -9,6 +9,7 @@ import {
   Alert,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as ImagePicker from "expo-image-picker";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
@@ -19,6 +20,19 @@ const API_BASE_URL = "http://10.0.2.2:5196";
 
 export default function HocaProfilScreen() {
   /* ================== STATE TANIMLARI (FONKSİYON İÇİNDE OLMALI) ================== */
+
+  // Debug için token durumunu kontrol et
+  useEffect(() => {
+    const checkTokens = async () => {
+      const token1 = await AsyncStorage.getItem("token");
+      const token2 = await AsyncStorage.getItem("authToken");
+      const user = await AsyncStorage.getItem("authUser");
+      console.log("🔍 DEBUG - token:", token1);
+      console.log("🔍 DEBUG - authToken:", token2);
+      console.log("🔍 DEBUG - authUser:", user);
+    };
+    checkTokens();
+  }, []);
 
   // Profil State
   const [trainerProfile, setTrainerProfile] = useState({
@@ -74,20 +88,41 @@ export default function HocaProfilScreen() {
 
   const fetchTrainerProfile = async () => {
     try {
-      const token = await AsyncStorage.getItem("token");
-      const response = await fetch(`${API_BASE_URL}/api/admin/Antrenor/17`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
+      // Doğru token key'ini kullan
+      const token = await AsyncStorage.getItem("authToken");
 
-      if (!response.ok) throw new Error("Profil alınamadı");
+      // Giriş yapan kullanıcının ID'sini al
+      const userStr = await AsyncStorage.getItem("authUser");
+      const user = userStr ? JSON.parse(userStr) : null;
+      const userId = user?.kullanici_id || "17"; // fallback
+
+      console.log("🔐 Token:", token);
+      console.log("👤 User ID:", userId);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        }
+      );
+
+      if (!response.ok) {
+        console.error("❌ API Error:", response.status, response.statusText);
+        const errorText = await response.text();
+        console.error("❌ Error details:", errorText);
+        throw new Error(`Profil alınamadı: ${response.status}`);
+      }
+
       const data = await response.json();
+      console.log("✅ Profile data received:", data);
       mapBackendData(data);
     } catch (error) {
-      Alert.alert("Hata", "Antrenör bilgileri yüklenemedi");
+      console.error("❌ Fetch error:", error);
+      Alert.alert("Hata", `Antrenör bilgileri yüklenemedi: ${error}`);
     }
   };
 
@@ -118,6 +153,11 @@ export default function HocaProfilScreen() {
       .padStart(2, "0")}/${date.getFullYear()}`;
   };
 
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return "-";
+    return dateStr;
+  };
+
   // Profil yüklendiğinde formu doldur
   useEffect(() => {
     if (trainerProfile.name) {
@@ -139,7 +179,14 @@ export default function HocaProfilScreen() {
 
   const updateTrainerProfile = async () => {
     try {
-      const token = await AsyncStorage.getItem("token");
+      // Doğru token key'ini kullan
+      const token = await AsyncStorage.getItem("authToken");
+
+      // User ID'yi al
+      const userStr = await AsyncStorage.getItem("authUser");
+      const user = userStr ? JSON.parse(userStr) : null;
+      const userId = user?.kullanici_id || "17";
+
       const body = {
         Ad: editForm.Ad,
         Soyad: editForm.Soyad,
@@ -160,14 +207,17 @@ export default function HocaProfilScreen() {
         },
       };
 
-      const response = await fetch(`${API_BASE_URL}/api/admin/Antrenor/17`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(body),
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(body),
+        }
+      );
 
       if (!response.ok) throw new Error();
       Alert.alert("Başarılı", "Profil güncellendi");
@@ -178,14 +228,89 @@ export default function HocaProfilScreen() {
     }
   };
 
+  // Profil resmi seçme fonksiyonu
+  const pickImage = async () => {
+    try {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Hata", "Galeri erişim izni gerekli!");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        await uploadProfileImage(result.assets[0].uri);
+      }
+    } catch (error) {
+      Alert.alert("Hata", "Resim seçiminde hata oluştu");
+    }
+  };
+
+  // Profil resmini backend'e upload etme fonksiyonu
+  const uploadProfileImage = async (imageUri: string) => {
+    try {
+      const token = await AsyncStorage.getItem("authToken");
+      const userStr = await AsyncStorage.getItem("authUser");
+      const user = userStr ? JSON.parse(userStr) : null;
+      const userId = user?.kullanici_id || "17";
+
+      console.log("📸 Uploading image for user:", userId);
+
+      // FormData ile resmi gönder
+      const formData = new FormData();
+      formData.append("foto", {
+        uri: imageUri,
+        type: "image/jpeg",
+        name: "profile.jpg",
+      } as any);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/Antrenor/FotoYukle?antrenorId=${userId}`,
+        {
+          method: "POST",
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            // multipart/form-data için Content-Type header'ını manuel ekleme
+          },
+          body: formData,
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("❌ Upload error details:", errorText);
+        throw new Error(`Upload failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log("✅ Image uploaded:", data);
+
+      // Profili yeniden yükle
+      await fetchTrainerProfile();
+      Alert.alert("Başarılı", "Profil resmi güncellendi!");
+    } catch (error) {
+      console.error("❌ Image upload error:", error);
+      Alert.alert("Hata", "Profil resmi yüklenemedi");
+    }
+  };
+
   /* ================== UI BİLEŞENLERİ ================== */
   const getGenderImage = (gender: string) =>
     gender?.toLowerCase().includes("kadın")
       ? require("@/assets/images/woman.png")
       : require("@/assets/images/man.png");
 
-  const ProfileAvatar = ({ profile }: any) => (
-    <View className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#21BBD5] mb-2">
+  const ProfileAvatar = ({ profile, size = "w-20 h-20" }: any) => (
+    <View
+      className={`${size} rounded-full overflow-hidden border-2 border-[#21BBD5] mb-2`}
+    >
       <Image
         source={
           profile.profileImage
@@ -198,105 +323,118 @@ export default function HocaProfilScreen() {
     </View>
   );
 
-  const ProfileField = ({ icon, label, value }: any) => (
-    <View className="flex-row items-center py-3 border-b border-gray-700">
-      <View className="bg-[#21BBD520] p-2 rounded-full">
-        <Ionicons name={icon} size={20} color="#21BBD5" />
-      </View>
-      <View className="ml-4 flex-1">
-        <Text className="text-gray-400 text-xs font-medium">{label}</Text>
-        <Text className="text-white text-base font-semibold">
-          {value || "-"}
-        </Text>
-      </View>
-    </View>
-  );
-
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="Profil" showBackButton showMenuButton={false} />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
-      >
-        {/* === ÜST BÖLÜM (RESİM, İSİM ve BUTON) === */}
-        <View className="items-center py-8 px-6 bg-[#232530] rounded-b-3xl mb-6 shadow-lg">
-          <ProfileAvatar profile={trainerProfile} />
-          <Text className="text-white text-2xl font-bold mt-2">
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        {/* Profile Header */}
+        <View className="items-center py-8 px-6">
+          <View className="mb-4">
+            <ProfileAvatar profile={trainerProfile} />
+          </View>
+
+          <Text className="text-white text-xl font-bold mb-1">
             {trainerProfile.name}
           </Text>
-          <Text className="text-[#21BBD5] text-sm mb-5">Kişisel Antrenör</Text>
+          <Text className="text-[#21BBD5] text-sm mb-1">Kişisel Antrenör</Text>
+          <Text className="text-gray-400 text-xs">
+            Başlangıç: 12.03.2019 • {trainerProfile.experience} deneyim
+          </Text>
 
-          {/* BUTON BURADA - EN GÖRÜNÜR YERDE */}
           <TouchableOpacity
+            className="bg-[#21BBD5] px-6 py-2 rounded-full mt-4"
             onPress={() => setIsEditModalVisible(true)}
-            className="flex-row items-center bg-[#21BBD5] px-8 py-3 rounded-full shadow-md active:opacity-80"
           >
-            <Ionicons
-              name="create-outline"
-              size={20}
-              color="white"
-              style={{ marginRight: 8 }}
-            />
-            <Text className="text-white font-bold text-base">
-              Profili Düzenle
-            </Text>
+            <Text className="text-white text-sm font-medium">Düzenle</Text>
           </TouchableOpacity>
         </View>
 
-        {/* === İSTATİSTİKLER === */}
-        <View className="flex-row px-4 mb-8 justify-around">
-          <View className="items-center bg-[#323440] p-3 rounded-xl w-[30%]">
-            <Text className="text-[#21BBD5] text-xl font-bold">
+        {/* Stats */}
+        <View className="flex-row px-6 mb-8">
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
               ₺{trainerProfile.hourlyRate}
             </Text>
-            <Text className="text-gray-400 text-xs">Saatlik</Text>
+            <Text className="text-gray-400 text-sm">Saatlik</Text>
           </View>
-          <View className="items-center bg-[#323440] p-3 rounded-xl w-[30%]">
-            <Text className="text-[#21BBD5] text-xl font-bold">
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
               {trainerProfile.activeMembers}
             </Text>
-            <Text className="text-gray-400 text-xs">Aktif Üye</Text>
+            <Text className="text-gray-400 text-sm">Aktif Üye</Text>
           </View>
-          <View className="items-center bg-[#323440] p-3 rounded-xl w-[30%]">
-            <Text className="text-[#21BBD5] text-xl font-bold">
-              {trainerProfile.experienceYears}
+          <View className="flex-1 items-center">
+            <Text className="text-white text-2xl font-bold">
+              {trainerProfile.experienceYears}yo
             </Text>
-            <Text className="text-gray-400 text-xs">Yıl Deneyim</Text>
+            <Text className="text-gray-400 text-sm">Deneyim</Text>
           </View>
         </View>
 
-        {/* === PROFİL BİLGİLERİ === */}
-        <View className="px-6 space-y-2">
-          <ProfileField
-            icon="mail-outline"
-            label="E-posta"
-            value={trainerProfile.email}
-          />
-          <ProfileField
-            icon="call-outline"
-            label="Telefon"
-            value={trainerProfile.phone}
-          />
-          <ProfileField
-            icon="calendar-outline"
-            label="Doğum Tarihi"
-            value={trainerProfile.birthDate}
-          />
-          <ProfileField
-            icon="ribbon-outline"
-            label="Sertifikalar"
-            value={trainerProfile.certificates}
-          />
+        {/* Profile Details */}
+        <View className="px-6 space-y-4">
+          <View className="flex-row items-center py-3">
+            <Ionicons name="person" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                Ad Soyad
+              </Text>
+              <Text className="text-white text-base">
+                {trainerProfile.name}
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row items-center py-3">
+            <Ionicons name="mail" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                E-posta
+              </Text>
+              <Text className="text-white text-base">
+                {trainerProfile.email}
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row items-center py-3">
+            <Ionicons name="trophy" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                Deneyim
+              </Text>
+              <Text className="text-white text-base">
+                {trainerProfile.experience} deneyim
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row items-center py-3">
+            <Ionicons name="calendar" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                Doğum tarihi
+              </Text>
+              <Text className="text-white text-base">
+                {formatDate(trainerProfile.birthDate)}
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row items-center py-3">
+            <Ionicons name="call" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                Telefon numarası
+              </Text>
+              <Text className="text-white text-base">
+                {trainerProfile.phone}
+              </Text>
+            </View>
+          </View>
 
           {/* Uzmanlık Alanları */}
-          <View className="flex-row items-start py-4">
-            <View className="bg-[#21BBD520] p-2 rounded-full">
-              <Ionicons name="fitness-outline" size={20} color="#21BBD5" />
-            </View>
+          <View className="flex-row items-start py-3">
+            <Ionicons name="fitness" size={20} color="#21BBD5" />
             <View className="ml-4 flex-1">
-              <Text className="text-gray-400 text-xs font-medium mb-2">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
                 Uzmanlık Alanları
               </Text>
               <View className="flex-row flex-wrap gap-2">
@@ -304,7 +442,7 @@ export default function HocaProfilScreen() {
                   trainerProfile.specialties.map((item, index) => (
                     <View
                       key={index}
-                      className="bg-[#21BBD526] border border-[#21BBD54D] rounded-lg px-3 py-1"
+                      className="bg-[#21BBD5]/20 border border-[#21BBD5] rounded-lg px-3 py-1"
                     >
                       <Text className="text-[#21BBD5] text-xs">{item}</Text>
                     </View>
@@ -315,6 +453,33 @@ export default function HocaProfilScreen() {
                   </Text>
                 )}
               </View>
+            </View>
+          </View>
+
+          <View className="flex-row items-center py-3">
+            <Ionicons name="school" size={20} color="#21BBD5" />
+            <View className="ml-4 flex-1">
+              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                Sertifikalar
+              </Text>
+              <Text className="text-white text-base">
+                {trainerProfile.certificates || "-"}
+              </Text>
+            </View>
+          </View>
+
+          {/* Bildirimler */}
+          <View className="flex-row items-center justify-between py-3">
+            <View className="flex-row items-center flex-1">
+              <Ionicons name="notifications" size={20} color="#21BBD5" />
+              <View className="ml-4">
+                <Text className="text-[#21BBD5] text-sm font-medium">
+                  Bildirimler aç/kapat
+                </Text>
+              </View>
+            </View>
+            <View className="w-12 h-6 bg-[#21BBD5] rounded-full p-1">
+              <View className="w-4 h-4 bg-white rounded-full ml-auto" />
             </View>
           </View>
         </View>
@@ -328,48 +493,74 @@ export default function HocaProfilScreen() {
         onRequestClose={() => setIsEditModalVisible(false)}
       >
         <View className="flex-1 bg-[#2A2C38]">
-          <View className="flex-row items-center justify-between px-6 pt-12 pb-4 bg-[#232530]">
-            <Text className="text-white text-xl font-bold">
+          {/* Modal Header */}
+          <View className="flex-row items-center justify-between p-4 border-b border-[#3A4857]">
+            <TouchableOpacity onPress={() => setIsEditModalVisible(false)}>
+              <Ionicons name="close" size={24} color="white" />
+            </TouchableOpacity>
+            <Text className="text-white text-lg font-semibold">
               Profili Düzenle
             </Text>
-            <TouchableOpacity onPress={() => setIsEditModalVisible(false)}>
-              <Ionicons name="close" size={28} color="white" />
+            <TouchableOpacity onPress={updateTrainerProfile}>
+              <Text className="text-[#21BBD5] text-base font-medium">
+                Kaydet
+              </Text>
             </TouchableOpacity>
           </View>
 
-          <ScrollView className="flex-1 px-6 pt-6">
+          <ScrollView
+            className="flex-1 px-6 py-4"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Profile Photo */}
+            <View className="items-center mb-6">
+              <TouchableOpacity onPress={pickImage} className="relative">
+                <ProfileAvatar profile={trainerProfile} size="w-24 h-24" />
+                <View className="absolute bottom-0 right-0 bg-[#21BBD5] w-8 h-8 rounded-full items-center justify-center">
+                  <Ionicons name="camera" size={16} color="white" />
+                </View>
+              </TouchableOpacity>
+              <Text className="text-gray-400 text-xs mt-2">
+                Fotoğrafı değiştirmek için tıklayın
+              </Text>
+            </View>
+
+            {/* Form Fields */}
             {(
               [
-                ["Ad", "Ad"],
-                ["Soyad", "Soyad"],
-                ["Email", "Email"],
-                ["Telefon", "Telefon"],
-                ["Saatlik Ücret", "SaatlikUcret"],
-                ["Deneyim (Yıl)", "DeneyimYili"],
-                ["Aylık Üye Kapasitesi", "AylikUyeKapasitesi"],
-                ["Sertifikalar", "SertifikaYolu"],
-                ["Uzmanlıklar (virgülle ayırın)", "Uzmanliklar"],
-              ] as [string, EditFormKeys][]
-            ).map(([label, key]) => (
-              <View key={key} className="mb-4">
-                <Text className="text-gray-400 text-xs mb-1 ml-1">{label}</Text>
+                ["Ad", "Ad", "Adınızı giriniz"],
+                ["Soyad", "Soyad", "Soyadınızı giriniz"],
+                ["Email", "Email", "email@example.com"],
+                ["Telefon", "Telefon", "0500 000 00 00"],
+                ["Saatlik Ücret", "SaatlikUcret", "Saatlik ücretinizi giriniz"],
+                ["Deneyim (Yıl)", "DeneyimYili", "Deneyim yılınızı giriniz"],
+                [
+                  "Aylık Üye Kapasitesi",
+                  "AylikUyeKapasitesi",
+                  "Kapasitenizi giriniz",
+                ],
+                ["Sertifikalar", "SertifikaYolu", "Sertifikalarınızı giriniz"],
+                [
+                  "Uzmanlıklar (virgülle ayırın)",
+                  "Uzmanliklar",
+                  "Uzmanlık alanlarınızı giriniz",
+                ],
+              ] as [string, EditFormKeys, string][]
+            ).map(([label, key, placeholder]) => (
+              <View key={key} className="mb-6">
+                <Text className="text-white text-sm font-medium mb-2">
+                  {label}
+                </Text>
                 <TextInput
                   value={editForm[key]}
                   onChangeText={(t) => setEditForm({ ...editForm, [key]: t })}
-                  className="bg-[#323440] text-white rounded-xl p-4 border border-gray-700 focus:border-[#21BBD5]"
-                  placeholderTextColor="#666"
+                  placeholder={placeholder}
+                  placeholderTextColor="#9CA3AF"
+                  className="bg-[#3A4857] text-white p-4 rounded-xl"
+                  multiline={key === "SertifikaYolu" || key === "Uzmanliklar"}
                 />
               </View>
             ))}
-
-            <TouchableOpacity
-              onPress={updateTrainerProfile}
-              className="bg-[#21BBD5] py-4 rounded-xl mt-4 mb-10 shadow-lg"
-            >
-              <Text className="text-white text-center font-bold text-lg">
-                Değişiklikleri Kaydet
-              </Text>
-            </TouchableOpacity>
           </ScrollView>
         </View>
       </Modal>

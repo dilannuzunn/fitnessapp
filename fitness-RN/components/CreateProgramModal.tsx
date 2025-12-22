@@ -1,5 +1,5 @@
 // components/CreateProgramModal.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Modal,
   View,
@@ -7,66 +7,31 @@ import {
   TouchableOpacity,
   TextInput,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { Program, Exercise } from "@/store/programStore";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const API_BASE_URL = "http://10.0.2.2:5196";
+
+// Backend'den gelen hareket verisi için interface
+interface BackendHareket {
+  HareketId: number;
+  HareketAdi: string;
+  ZorlukSeviyesi: string;
+  HareketMedia?: string;
+  KategoriAdlari: string[];
+}
 
 interface CreateProgramModalProps {
   visible: boolean;
   onClose: () => void;
-  onProgramCreated: () => void;
+  exercises?: string[]; // Artık kullanmayacağız
+  onProgramCreated?: () => void;
   onAddProgram?: (program: Program) => void;
 }
-
-// Tüm hareketlerin tek listesi
-const allExercises = [
-  // Full Body
-  { name: "Burpees", category: "Full Body", color: "#4F93FF" },
-  { name: "Mountain Climbers", category: "Full Body", color: "#4F93FF" },
-  { name: "Jumping Jacks", category: "Full Body", color: "#4F93FF" },
-  { name: "Plank", category: "Full Body", color: "#4F93FF" },
-  { name: "High Knees", category: "Full Body", color: "#4F93FF" },
-  { name: "Bear Crawl", category: "Full Body", color: "#4F93FF" },
-
-  // Göğüs
-  { name: "Push-ups", category: "Göğüs", color: "#21BBD5" },
-  { name: "Bench Press", category: "Göğüs", color: "#21BBD5" },
-  { name: "Chest Fly", category: "Göğüs", color: "#21BBD5" },
-  { name: "Dips", category: "Göğüs", color: "#21BBD5" },
-  { name: "Incline Press", category: "Göğüs", color: "#21BBD5" },
-  { name: "Cable Fly", category: "Göğüs", color: "#21BBD5" },
-
-  // Kollar
-  { name: "Bicep Curls", category: "Kollar", color: "#4F93FF" },
-  { name: "Tricep Dips", category: "Kollar", color: "#4F93FF" },
-  { name: "Hammer Curls", category: "Kollar", color: "#4F93FF" },
-  { name: "Overhead Press", category: "Kollar", color: "#4F93FF" },
-  { name: "Close Grip Push-ups", category: "Kollar", color: "#4F93FF" },
-  { name: "Tricep Extension", category: "Kollar", color: "#4F93FF" },
-
-  // Bacaklar
-  { name: "Squats", category: "Bacaklar", color: "#21BBD5" },
-  { name: "Lunges", category: "Bacaklar", color: "#21BBD5" },
-  { name: "Deadlifts", category: "Bacaklar", color: "#21BBD5" },
-  { name: "Calf Raises", category: "Bacaklar", color: "#21BBD5" },
-  { name: "Bulgarian Split Squats", category: "Bacaklar", color: "#21BBD5" },
-  { name: "Leg Press", category: "Bacaklar", color: "#21BBD5" },
-
-  // Sırt
-  { name: "Pull-ups", category: "Sırt", color: "#4F93FF" },
-  { name: "Rows", category: "Sırt", color: "#4F93FF" },
-  { name: "Lat Pulldown", category: "Sırt", color: "#4F93FF" },
-  { name: "Reverse Fly", category: "Sırt", color: "#4F93FF" },
-  { name: "Shrugs", category: "Sırt", color: "#4F93FF" },
-
-  // Karın
-  { name: "Crunches", category: "Karın", color: "#21BBD5" },
-  { name: "Russian Twists", category: "Karın", color: "#21BBD5" },
-  { name: "Leg Raises", category: "Karın", color: "#21BBD5" },
-  { name: "Bicycle Crunches", category: "Karın", color: "#21BBD5" },
-  { name: "Dead Bug", category: "Karın", color: "#21BBD5" },
-];
 
 export default function CreateProgramModal({
   visible,
@@ -76,6 +41,70 @@ export default function CreateProgramModal({
 }: CreateProgramModalProps) {
   const [programName, setProgramName] = useState("");
   const [selectedExercises, setSelectedExercises] = useState<string[]>([]);
+  const [backendHareketler, setBackendHareketler] = useState<BackendHareket[]>(
+    []
+  );
+  const [isLoadingExercises, setIsLoadingExercises] = useState(false);
+
+  // Backend'den hareketleri çek
+  const fetchHareketler = async () => {
+    if (!visible) return; // Modal açık değilse çekme
+
+    setIsLoadingExercises(true);
+    try {
+      const token = await AsyncStorage.getItem("authToken");
+      if (!token) {
+        console.warn("Token bulunamadı");
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/uye/Hareket`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        const data: BackendHareket[] = await response.json();
+        console.log("✅ Modal: Hareketler yüklendi:", data.length);
+        setBackendHareketler(data);
+      } else {
+        console.error("❌ Modal: Hareketler yüklenemedi:", response.status);
+      }
+    } catch (error) {
+      console.error("❌ Modal: Hareketler API hatası:", error);
+    } finally {
+      setIsLoadingExercises(false);
+    }
+  };
+
+  // Modal açıldığında hareketleri çek
+  useEffect(() => {
+    if (visible) {
+      fetchHareketler();
+    }
+  }, [visible]);
+
+  // Backend hareketlerini frontend formatına çevir
+  const availableExercises = backendHareketler.map((hareket) => ({
+    name: hareket.HareketAdi,
+    category: hareket.KategoriAdlari[0] || "Genel",
+    color: getColorByCategory(hareket.KategoriAdlari[0] || "Genel"),
+  }));
+
+  // Kategoriye göre renk belirle
+  function getColorByCategory(category: string): string {
+    const colorMap: { [key: string]: string } = {
+      "Full Body": "#4F93FF",
+      Göğüs: "#21BBD5",
+      Kollar: "#4F93FF",
+      Bacaklar: "#21BBD5",
+      Sırt: "#4F93FF",
+      Karın: "#21BBD5",
+    };
+    return colorMap[category] || "#4F93FF";
+  }
 
   const toggleExercise = (exerciseName: string) => {
     setSelectedExercises((prev) => {
@@ -98,46 +127,30 @@ export default function CreateProgramModal({
       return;
     }
 
-    // Seçilen hareketleri Exercise formatına çevir
-    const exercises: Exercise[] = selectedExercises.map(
-      (exerciseName, index) => {
-        const exerciseData = allExercises.find(
-          (ex) => ex.name === exerciseName
-        );
+    console.log("🔍 Modal: Seçilen hareketler:", selectedExercises);
 
-        return {
-          id: `ex-${index}-${Date.now()}`,
-          name: exerciseName,
-          category: exerciseData?.category || "Genel",
-          sets: 3,
-          reps: 12,
-        };
-      }
-    );
-
-    const newProgram: Program = {
-      id: `template-${Date.now()}`,
+    // Backend için program datası oluştur - sadece selectedExercises gönder
+    const programData = {
       name: programName.trim(),
-      description: `${selectedExercises.length} hareket içeren özel program`,
-      exercises: exercises,
-      duration: `${selectedExercises.length * 3} dakika`,
-      difficulty: "Orta",
-      category: "Özel Program",
-      createdAt: new Date(),
-      isTemplate: true,
+      selectedExercises: selectedExercises, // Direkt backend hareket isimlerini gönder
+      exerciseCount: selectedExercises.length,
     };
 
+    console.log("🔍 Modal: Backend'e gönderilecek data:", programData);
+
     if (onAddProgram) {
-      onAddProgram(newProgram);
+      onAddProgram(programData as any);
     }
 
     resetForm();
-    onProgramCreated();
+    if (onProgramCreated) {
+      onProgramCreated();
+    }
     onClose();
 
     Alert.alert(
       "Başarılı!",
-      `"${programName}" programı oluşturuldu!\n${selectedExercises.length} hareket eklendi.\nHazır Programlar sekmesinde görüntüleyebilirsiniz.`
+      `"${programName}" programı oluşturuldu!\n${selectedExercises.length} hareket eklendi.`
     );
   };
 
@@ -203,65 +216,81 @@ export default function CreateProgramModal({
 
           {/* Hareketler Başlığı */}
           <Text className="text-white text-lg font-bold mb-4">
-            Tüm Hareketler ({allExercises.length})
+            Tüm Hareketler ({availableExercises.length})
           </Text>
 
-          {/* Hareketler Listesi */}
-          <ScrollView
-            className="flex-1"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 20 }}
-          >
-            {allExercises.map((exercise, index) => {
-              const isSelected = selectedExercises.includes(exercise.name);
-              return (
-                <TouchableOpacity
-                  key={index}
-                  onPress={() => toggleExercise(exercise.name)}
-                  className={`flex-row items-center p-4 rounded-xl mb-2 border-2 ${
-                    isSelected
-                      ? "bg-[#21BBD5]/20 border-[#21BBD5]"
-                      : "bg-[#4A5568] border-gray-600"
-                  }`}
-                  activeOpacity={0.8}
-                >
-                  {/* Sol taraf */}
-                  <View className="flex-1">
-                    <Text
-                      className={`text-base font-semibold ${
-                        isSelected ? "text-white" : "text-gray-300"
-                      }`}
-                    >
-                      {exercise.name}
-                    </Text>
-                    <Text
-                      className="text-xs font-medium mt-1"
-                      style={{ color: exercise.color }}
-                    >
-                      {exercise.category} • 3 set x 12 tekrar
-                    </Text>
-                  </View>
+          {/* Loading veya hareket listesi */}
+          {isLoadingExercises ? (
+            <View className="flex-1 justify-center items-center">
+              <ActivityIndicator size="large" color="#21BBD5" />
+              <Text className="text-gray-400 mt-4">
+                Hareketler yükleniyor...
+              </Text>
+            </View>
+          ) : availableExercises.length === 0 ? (
+            <View className="flex-1 justify-center items-center">
+              <Ionicons name="warning-outline" size={48} color="#FF6B6B" />
+              <Text className="text-gray-400 mt-4 text-center">
+                Hareket bulunamadı.{"\n"}Backend bağlantısını kontrol edin.
+              </Text>
+            </View>
+          ) : (
+            <ScrollView
+              className="flex-1"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 20 }}
+            >
+              {availableExercises.map((exercise, index) => {
+                const isSelected = selectedExercises.includes(exercise.name);
+                return (
+                  <TouchableOpacity
+                    key={index}
+                    onPress={() => toggleExercise(exercise.name)}
+                    className={`flex-row items-center p-4 rounded-xl mb-2 border-2 ${
+                      isSelected
+                        ? "bg-[#21BBD5]/20 border-[#21BBD5]"
+                        : "bg-[#4A5568] border-gray-600"
+                    }`}
+                    activeOpacity={0.8}
+                  >
+                    {/* Sol taraf */}
+                    <View className="flex-1">
+                      <Text
+                        className={`text-base font-semibold ${
+                          isSelected ? "text-white" : "text-gray-300"
+                        }`}
+                      >
+                        {exercise.name}
+                      </Text>
+                      <Text
+                        className="text-xs font-medium mt-1"
+                        style={{ color: exercise.color }}
+                      >
+                        {exercise.category} • 3 set x 12 tekrar
+                      </Text>
+                    </View>
 
-                  {/* Sağ taraf - Seçim ikonu */}
-                  <View className="ml-3">
-                    {isSelected ? (
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={24}
-                        color="#21BBD5"
-                      />
-                    ) : (
-                      <Ionicons
-                        name="add-circle-outline"
-                        size={24}
-                        color="#6B7280"
-                      />
-                    )}
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+                    {/* Sağ taraf - Seçim ikonu */}
+                    <View className="ml-3">
+                      {isSelected ? (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={24}
+                          color="#21BBD5"
+                        />
+                      ) : (
+                        <Ionicons
+                          name="add-circle-outline"
+                          size={24}
+                          color="#6B7280"
+                        />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
 
           {/* Alt Butonlar */}
           <View className="flex-row gap-3 mt-4">

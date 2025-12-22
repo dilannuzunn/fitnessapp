@@ -55,6 +55,7 @@ public class UserProfileService : IUserProfileService
                 Yas = yas,
                 Boy = boy,
                 Kilo = kilo,
+                Fotograf = user.Fotograf,
                 PaketAdi = aktifAbonelik?.Paket?.paket_adi
             };
         }
@@ -70,7 +71,7 @@ public class UserProfileService : IUserProfileService
             {
                 Ad = user.ad,
                 Soyad = user.soyad,
-                Fotograf = ant?.fotograf,
+                Fotograf = user.Fotograf,
 
                 Uzmanliklar = ant?.AntrenorUzmanliklar != null
                     ? ant.AntrenorUzmanliklar

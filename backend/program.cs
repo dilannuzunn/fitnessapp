@@ -115,25 +115,25 @@ RecurringJob.AddOrUpdate<QrService>(
 );
 
 // Doğum günü bildirimlerini her gün 08:00'de çalıştır
-// RecurringJob.AddOrUpdate<BildirimService>(
-//     "dogum-gunu-bildirimleri",
-//     service => service.SendBirthdayNotifications(),
-//     "0 8 * * *"
-// );
+RecurringJob.AddOrUpdate<BildirimService>(
+    "dogum-gunu-bildirimleri",
+    service => service.SendBirthdayNotifications(),
+    "0 8 * * *"
+);
 
 // Özel ders hatırlatmalarını her saat başı çalıştır
-// RecurringJob.AddOrUpdate<BildirimService>(
-//     "ozel-ders-hatirlatma",
-//     service => service.SendPrivateLessonReminders(),
-//     "0 * * * *"
-// );
+RecurringJob.AddOrUpdate<BildirimService>(
+    "ozel-ders-hatirlatma",
+    service => service.SendPrivateLessonReminders(),
+    "0 * * * *"
+);
 
 // Grup ders hatırlatmalarını her saat başı çalıştır
-// RecurringJob.AddOrUpdate<BildirimService>(
-//     "grup-ders-hatirlatma",
-//     service => service.SendGroupLessonReminders(),
-//     "0 * * * *"
-// );
+RecurringJob.AddOrUpdate<BildirimService>(
+    "grup-ders-hatirlatma",
+    service => service.SendGroupLessonReminders(),
+    "0 * * * *"
+);
 
 
 app.Run();

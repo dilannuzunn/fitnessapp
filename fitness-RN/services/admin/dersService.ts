@@ -35,8 +35,8 @@ export interface GroupLessonDto {
   BaslangicSaati: string;
   BitisSaati: string;
   AntrenorId: number;
-  Gunler: string[];
-  Kapasite: number;
+  Gunler: any[];
+  MaxKatilimci: number;
 }
 
 class GroupLessonService {
@@ -51,10 +51,8 @@ class GroupLessonService {
 
   async createGroupLesson(groupLessonData: GroupLessonDto): Promise<any> {
     console.log("Creating group lesson:", groupLessonData);
-    const data = await apiClient.post(
-      "/admin/GrupDers/grup-ders",
-      groupLessonData
-    );
+    // Doğru endpoint: /admin/GrupDers (çift /api olmaması için)
+    const data = await apiClient.post("/admin/GrupDers", groupLessonData);
     console.log("Created group lesson:", data);
     return data;
   }
@@ -126,8 +124,27 @@ export const mapGroupClassToBackend = (classData: any): GroupLessonDto => {
     BaslangicSaati: startTime,
     BitisSaati: endTime,
     AntrenorId: classData.trainerId || 0,
-    Gunler: classData.days || [],
-    Kapasite: classData.capacity || 0,
+    Gunler: (classData.days || []).map((gun: string) => ({
+      Gun: gun,
+      BaslangicSaati: startTime,
+      BitisSaati: endTime,
+    })),
+    MaxKatilimci: classData.capacity || 0,
+  };
+};
+
+export const mapGroupClassFromBackend = (dto: any) => {
+  return {
+    id: dto.grupDersId,
+    name: dto.dersIsmi,
+    capacity: dto.maxKatilimci,
+    currentCapacity: dto.dersGunleri?.length ?? 0,
+    trainerId: dto.antrenorId,
+
+    days: dto.dersGunleri?.map((g: any) => g.gun).filter(Boolean) ?? [],
+
+    startTime: dto.dersGunleri?.[0]?.baslangicSaati ?? "",
+    endTime: dto.dersGunleri?.[0]?.bitisSaati ?? "",
   };
 };
 

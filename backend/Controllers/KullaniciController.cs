@@ -81,6 +81,7 @@ namespace FitnessApp.Controllers
                     Cinsiyet = user.cinsiyet.ToString(),
                     DogumTarihi = user.dogum_tarihi,
                     Yas = yas,
+                    Fotograf = user.Fotograf,
                     Boy = sonOlcum?.Boy,
                     Kilo = sonOlcum?.Kilo,
 
@@ -123,7 +124,8 @@ namespace FitnessApp.Controllers
         }
 
         [HttpPut("uye-guncelle")]
-        public async Task<IActionResult> GuncelleUye([FromBody] UyeProfilUpdateDto dto)
+        [Consumes("multipart/form-data")] // Form-data kabul ettiğini belirtiyoruz
+        public async Task<IActionResult> GuncelleUye([FromForm] UyeProfilUpdateDto dto)
         {
             var user = HttpContext.Items["User"] as Kullanici;
             if (user == null || user.rol != rol_tipi.uye)
@@ -137,7 +139,30 @@ namespace FitnessApp.Controllers
             user.dogum_tarihi = dto.DogumTarihi?.ToUniversalTime() ?? user.dogum_tarihi;
             user.cinsiyet = dto.Cinsiyet ?? user.cinsiyet;
 
-            // Boy / Kilo Ölçüm Mantığı
+            // 📸 FOTOĞRAF GÜNCELLEME MANTIĞI
+            if (dto.Fotograf != null && dto.Fotograf.Length > 0)
+            {
+                // 1. Eski fotoğraf varsa Firebase'den sil
+                if (!string.IsNullOrEmpty(user.Fotograf))
+                {
+                    try
+                    {
+                        await _firebaseHelper.DeleteFileAsync(user.Fotograf);
+                    }
+                    catch { /* Silme hatası işlemi durdurmasın */ }
+                }
+
+                // 2. Yeni fotoğrafı yükle
+                using (var stream = dto.Fotograf.OpenReadStream())
+                {
+                    string extension = Path.GetExtension(dto.Fotograf.FileName);
+                    string fileName = $"uye_{user.kullanici_id}_{Guid.NewGuid()}{extension}";
+
+                    user.Fotograf = await _firebaseHelper.UploadFileAsync(stream, fileName, "uye_fotolar");
+                }
+            }
+
+            // Boy / Kilo Ölçüm Mantığı (Mevcut kodunuzu koruyoruz)
             if (dto.Boy > 0 || dto.Kilo > 0)
             {
                 var sonOlcum = await _context.Olcumler
@@ -147,14 +172,13 @@ namespace FitnessApp.Controllers
 
                 if (sonOlcum == null)
                 {
-                    var yeniOlcum = new Olcumler
+                    _context.Olcumler.Add(new Olcumler
                     {
                         Boy = dto.Boy,
                         Kilo = dto.Kilo,
                         KullaniciId = user.kullanici_id,
                         Tarih = DateTime.Now
-                    };
-                    _context.Olcumler.Add(yeniOlcum);
+                    });
                 }
                 else
                 {
@@ -165,8 +189,9 @@ namespace FitnessApp.Controllers
             }
 
             await _context.SaveChangesAsync();
-            return Ok(new { message = "Üye profili güncellendi." });
+            return Ok(new { message = "Üye profili güncellendi.", fotoUrl = user.Fotograf });
         }
+
 
 
         [HttpPut("antrenor-guncelle")]
@@ -183,6 +208,18 @@ namespace FitnessApp.Controllers
             user.telefon = dto.Telefon ?? user.telefon;
             user.dogum_tarihi = dto.DogumTarihi ?? user.dogum_tarihi;
             user.cinsiyet = dto.Cinsiyet ?? user.cinsiyet;
+            if (dto.FotografYolu != null && dto.FotografYolu.Length > 0) 
+            {
+                if (!string.IsNullOrEmpty(user.Fotograf))
+                    await _firebaseHelper.DeleteFileAsync(user.Fotograf);
+
+                using var stream = dto.FotografYolu.OpenReadStream();
+                string extension = Path.GetExtension(dto.FotografYolu.FileName);
+                string fileName = $"antrenor_{user.kullanici_id}_{Guid.NewGuid()}{extension}";
+
+                user.Fotograf = await _firebaseHelper.UploadFileAsync(stream, fileName, "antrenor_fotolar");
+            }
+    
 
             var ant = await _context.AntrenorBilgiler
                     .Include(a => a.AntrenorUzmanliklar)
@@ -194,14 +231,6 @@ namespace FitnessApp.Controllers
             ant.saatlik_ucret = dto.SaatlikUcret ?? ant.saatlik_ucret;
             ant.deneyim_yili = dto.DeneyimYili ?? ant.deneyim_yili;
 
-            if (dto.FotografYolu != null)
-            {
-                using var stream = dto.FotografYolu.OpenReadStream();
-                string extension = Path.GetExtension(dto.FotografYolu.FileName);
-                string fileName = $"profil_{user.kullanici_id}_{Guid.NewGuid()}{extension}";
-
-                ant.fotograf = await _firebaseHelper.UploadFileAsync(stream, fileName, "antrenor_fotolar");
-            }
 
             if (dto.SertifikaYolu != null)
             {
@@ -230,7 +259,7 @@ namespace FitnessApp.Controllers
             }
 
             await _context.SaveChangesAsync();
-            return Ok(new { message = "Antrenör profili güncellendi.", fotoUrl = ant.fotograf });
+            return Ok(new { message = "Antrenör profili güncellendi.", fotoUrl = user.Fotograf });
         }
         [HttpPost("ilk-olcum")]
         public async Task<IActionResult> IlkOlcumEkle([FromBody] OlcumCreateDto dto)

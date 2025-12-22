@@ -75,6 +75,14 @@ export default function HareketlerScreen() {
   };
 
   const handleDeleteMovement = (id: string) => {
+    const numericId = parseInt(id);
+    console.log("Silinecek hareket id:", numericId);
+    if (!numericId || numericId === 0) {
+      Alert.alert("Hata", "Geçersiz hareket ID'si. Silme işlemi yapılamaz.");
+      return;
+    }
+    const endpoint = `/admin/Hareket/${numericId}`;
+    console.log("Silme endpoint:", endpoint);
     Alert.alert(
       "Hareket Sil",
       "Bu hareketi silmek istediğinizden emin misiniz?",
@@ -84,7 +92,7 @@ export default function HareketlerScreen() {
           text: "Sil",
           onPress: async () => {
             try {
-              await deleteMovement(parseInt(id));
+              await deleteMovement(numericId);
               Alert.alert("Başarılı", "Hareket silindi");
             } catch (err) {
               Alert.alert("Hata", "Hareket silinirken hata oluştu");

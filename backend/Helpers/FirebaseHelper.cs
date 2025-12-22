@@ -31,7 +31,7 @@ namespace FitnessApp.Helpers
         {
             string fullPath = $"{folderName}/{fileName}";
 
-            string contentType = "application/octet-stream"; 
+            string contentType = "application/octet-stream";
             string extension = Path.GetExtension(fileName).ToLower();
 
             switch (extension)
@@ -54,11 +54,31 @@ namespace FitnessApp.Helpers
                 PredefinedAcl = PredefinedObjectAcl.PublicRead,
             };
 
-            await _storage.UploadObjectAsync(_bucketName,fullPath,contentType,fileStream,options);
+            await _storage.UploadObjectAsync(_bucketName, fullPath, contentType, fileStream, options);
             string publicUrl = $"https://storage.googleapis.com/{_bucketName}/{fullPath}";
 
             return publicUrl;
         }
+        public async Task DeleteFileAsync(string fileUrl)
+        {
+            if (string.IsNullOrWhiteSpace(fileUrl)) return;
+
+            try
+            {
+                // URL'den sadece dosya yolunu (Object Name) ayıklar
+                // Örnek: "antrenorler/1/profil.jpg"
+                string objectName = fileUrl.Replace($"https://storage.googleapis.com/{_bucketName}/", "");
+
+                await _storage.DeleteObjectAsync(_bucketName, objectName);
+            }
+            catch (Exception ex)
+            {
+                // Dosya bulunamadığında işlemin devam etmesi için loglayıp geçebilirsiniz
+                Console.WriteLine($"Silme hatası: {ex.Message}");
+            }
+        }
+
+
 
 
     }

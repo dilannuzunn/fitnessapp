@@ -140,29 +140,63 @@ namespace FitnessApp.Controllers.Admin
 
 
 
-        [AdminAuthorize]
-        [HttpPut("{id}")]
-        public async Task<ActionResult> UpdateHareket(int id, HareketDto dto)
-        {
-            var hareket = await _context.Hareketler
-                .Include(h => h.KategoriHareketler)
-                .FirstOrDefaultAsync(h => h.hareket_id == id);
+ [AdminAuthorize]
+[HttpPut("{id}")]
+public async Task<ActionResult> UpdateHareket(int id, HareketDto dto)
+{
+    using var transaction = await _context.Database.BeginTransactionAsync();
+
+    try
+    {
+        var hareket = await _context.Hareketler
+            .Include(h => h.KategoriHareketler)
+            .FirstOrDefaultAsync(h => h.hareket_id == id);
 
             if (hareket == null)
                 return NotFound();
 
-            hareket.hareket_adi = dto.HareketAdi;
-            hareket.hareket_media = dto.HareketMedia;
+        if (!Enum.TryParse<zorluk_tipi>(dto.ZorlukSeviyesi, true, out var zorluk))
+            return BadRequest("Zorluk seviyesi hatalı");
 
-            if (Enum.TryParse<zorluk_tipi>(dto.ZorlukSeviyesi, true, out var zorluk))
-                hareket.zorluk_seviyesi = zorluk;
+        hareket.hareket_adi = dto.HareketAdi;
+        hareket.hareket_media = dto.HareketMedia;
+        hareket.zorluk_seviyesi = zorluk;
 
-            // Eski kategorileri sil
+        if (hareket.KategoriHareketler?.Any() == true)
             _context.HareketKategoris.RemoveRange(hareket.KategoriHareketler);
 
-            await _context.SaveChangesAsync();
-            return Ok("Güncellendi");
+        foreach (var kategoriAdi in dto.KategoriAdlari.Distinct())
+        {
+            var temizAd = kategoriAdi.Trim();
+
+            var kategori = await _context.Kategoriler
+                .FirstOrDefaultAsync(k => k.KategoriAdi.ToLower() == temizAd.ToLower());
+
+            if (kategori == null)
+            {
+                kategori = new Kategori { KategoriAdi = temizAd };
+                _context.Kategoriler.Add(kategori);
+            }
+
+            _context.HareketKategoris.Add(new HareketKategori
+            {
+                HareketId = hareket.hareket_id,
+                KategoriId = kategori.KategoriId
+            });
         }
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Ok(new { message = "Güncellendi" });
+    }
+    catch
+    {
+        await transaction.RollbackAsync();
+        throw;
+    }
+}
+
 
         [AdminAuthorize]
         [HttpDelete("{id}")]

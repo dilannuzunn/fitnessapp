@@ -30,6 +30,8 @@ public class Kullanici
     public string? myqr { get; set; }
     [Column("gelme_sayisi")]
     public int gelme_sayisi { get; set; }
+    [Column("fotograf")]
+    public string? Fotograf { get; set; }
 
     [Column("notlar")]
     public string? Notlar { get; set; }

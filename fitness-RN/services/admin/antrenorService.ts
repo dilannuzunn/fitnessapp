@@ -28,12 +28,12 @@ export interface TrainerResponse {
   Soyad: string;
   Email: string;
   Telefon?: string;
-  Cinsiyet: string;
+  Cinsiyet?: number;
   DogumTarihi?: string;
   AntrenorBilgi?: {
     SaatlikUcret?: number;
     Fotograf?: string;
-    İzinDurumu: string;
+    İzinDurumu: number;
     SalonId: number;
     DeneyimYili: number;
     SertifikaYolu?: string;
@@ -49,6 +49,7 @@ export interface TrainerRequest {
   Telefon?: string;
   Cinsiyet: number; // 0 = erkek, 1 = kadin
   DogumTarihi?: string; // ISO format: YYYY-MM-DD
+  availability?: string[]; // Çalışma günleri
   AntrenorBilgi?: {
     SaatlikUcret?: number;
     Fotograf?: string;
@@ -72,9 +73,9 @@ export const mapTrainerResponseToFrontend = (
       trainer.AntrenorBilgi?.Uzmanliklar?.join(", ") || "Belirtilmemiş",
     students: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
     experience: trainer.AntrenorBilgi?.DeneyimYili?.toString() || "0",
-    status: trainer.AntrenorBilgi?.İzinDurumu === "izinli" ? "İzinli" : "Aktif",
-    onLeave: trainer.AntrenorBilgi?.İzinDurumu === "izinli",
-    gender: trainer.Cinsiyet === "erkek" ? "Erkek" : "Kadın",
+    status: trainer.AntrenorBilgi?.İzinDurumu === 0 ? "İzinli" : "Aktif",
+    onLeave: trainer.AntrenorBilgi?.İzinDurumu === 0,
+    gender: trainer.Cinsiyet === 0 ? "Erkek" : "Kadın",
     photo: trainer.AntrenorBilgi?.Fotograf,
     phone: trainer.Telefon,
     email: trainer.Email,
@@ -110,6 +111,7 @@ export const mapTrainerFrontendToBackend = (
     Telefon: trainerData.phone,
     Cinsiyet: trainerData.gender === "Erkek" ? 0 : 1,
     DogumTarihi: formattedBirthDate,
+    availability: trainerData.availability || [],
     AntrenorBilgi: {
       SaatlikUcret: parseFloat(trainerData.hourlyRate) || 0,
       Fotograf: trainerData.photo || null,
@@ -166,5 +168,35 @@ export const trainerService = {
     return await apiClient.get<any[]>(
       `/admin/Randevular/antrenor/${trainerId}`
     );
+  },
+
+  // Antrenörün çalışma günlerini getir
+  async getTrainerDays(
+    trainerId: number,
+    availability: string[]
+  ): Promise<string[]> {
+    const res = await apiClient.get<{
+      antrenorId: number;
+      gunler: string[];
+    }>(`/admin/Antrenor/${trainerId}/CalismaGunleri`);
+
+    return res.gunler;
+  },
+
+  async saveTrainerWorkingDays(trainerId: number, days: string[]) {
+    return await apiClient.post("/admin/Antrenor/CalismaGunleriEkle", {
+      AntrenorId: trainerId,
+      Gunler: days,
+    });
+  },
+
+  async updateTrainerWorkingDays(
+    antrenorId: number,
+    gunler: string[]
+  ): Promise<void> {
+    return await apiClient.put("/admin/Antrenor/CalismaGunleriGuncelle", {
+      AntrenorId: antrenorId,
+      Gunler: gunler,
+    });
   },
 };

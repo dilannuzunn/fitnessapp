@@ -48,6 +48,7 @@ public class FitnessDbContext : DbContext
     public DbSet<KullaniciProgram> KullaniciProgramlar { get; set; } = null!;
     public DbSet<HareketKategori> HareketKategoris { get; set; } = null!;
     public DbSet<Kategori> Kategoriler { get; set; } = null!;
+    public DbSet<SohbetMesaj> SohbetGecmis { get; set; } = null!;
     public DbSet<Bildirim> Bildirimler { get; set; }
     public DbSet<BildirimKullanici> BildirimKullanicilar { get; set; }
 

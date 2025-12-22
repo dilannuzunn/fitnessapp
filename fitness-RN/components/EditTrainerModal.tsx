@@ -14,7 +14,7 @@ import BirthDateInput from "@/components/BirthDateInput";
 import DateInput from "@/components/DateInput";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { type Trainer } from "@/services/admin/antrenorService";
+import { trainerService, type Trainer } from "@/services/admin/antrenorService";
 
 interface EditTrainerModalProps {
   visible: boolean;
@@ -53,16 +53,9 @@ export default function EditTrainerModal({
     useState("");
   const [capacity, setCapacity] = useState<number>(0);
 
-  const availableSpecialties = [
-    "Pilates & Mobility",
-    "Kuvvet & Kondisyon",
-    "Zumba & Cardio",
-    "Yoga & Fitness",
-    "Crossfit",
-    "Boxing",
-    "Yüzme",
-    "Beslenme Danışmanlığı",
-  ];
+  const [availableSpecialties, setAvailableSpecialties] = useState<string[]>(
+    []
+  );
 
   const days = [
     "Pazartesi",
@@ -173,10 +166,13 @@ export default function EditTrainerModal({
     }
   };
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
+    if (!trainer?.id) return;
+
     const fullName = `${firstName.trim()} ${lastName.trim()}`;
+
     const trainerData: any = {
-      id: trainer?.id,
+      id: trainer.id,
       name: fullName,
       phone,
       email,
@@ -185,21 +181,18 @@ export default function EditTrainerModal({
       experience,
       certification,
       hourlyRate,
-      availability,
       bio,
       gender: gender || undefined,
       onLeave,
-      leaveStartDate: onLeave ? leaveStartDate : undefined,
-      leaveEndDate: onLeave ? leaveEndDate : undefined,
       photo: photo || undefined,
       capacity,
-      offersPrivateLessons,
-      offersGroupLessons,
-      monthlyPrivateLessonHours: monthlyPrivateLessonHours
-        ? parseInt(monthlyPrivateLessonHours)
-        : 0,
     };
-    onSave(trainerData);
+    // 1️⃣ Antrenör bilgilerini güncelle
+    await onSave(trainerData);
+
+    // 2️⃣ ÇALIŞMA GÜNLERİNİ GÜNCELLE (KRİTİK)
+    await trainerService.updateTrainerWorkingDays(trainer.id, availability);
+
     onClose();
   }, [
     firstName,
@@ -212,16 +205,10 @@ export default function EditTrainerModal({
     certification,
     hourlyRate,
     availability,
-    bio,
     gender,
     onLeave,
-    leaveStartDate,
-    leaveEndDate,
     photo,
     capacity,
-    offersPrivateLessons,
-    offersGroupLessons,
-    monthlyPrivateLessonHours,
     trainer,
     onSave,
     onClose,

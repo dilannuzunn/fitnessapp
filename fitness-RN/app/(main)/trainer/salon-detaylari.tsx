@@ -54,7 +54,7 @@ export default function SalonDetaylariScreen() {
         throw new Error("Authentication token bulunamadı");
       }
 
-      const response = await fetch("http://10.0.2.2:5196/api/Salon", {
+      const response = await fetch("http://10.0.2.2:5000/api/Salon", {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -102,7 +102,11 @@ export default function SalonDetaylariScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#2A2C38" }}>
-      <PageHeader title="Salon Detayları" showBackButton />
+      <PageHeader
+        title="Salon Detayları"
+        showBackButton
+        showMenuButton={false}
+      />
 
       <ScrollView
         style={{ paddingHorizontal: 24, paddingTop: 24 }}

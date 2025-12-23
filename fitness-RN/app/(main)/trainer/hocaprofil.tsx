@@ -14,12 +14,16 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
+import { useUserProfileStore } from "@/store/userProfileStore";
 
 /* ================== SABİTLER ================== */
-const API_BASE_URL = "http://10.0.2.2:5196";
+const API_BASE_URL = "http://10.0.2.2:5000";
 
 export default function HocaProfilScreen() {
   /* ================== STATE TANIMLARI (FONKSİYON İÇİNDE OLMALI) ================== */
+
+  // UserProfileStore hook'u
+  const { updateProfile } = useUserProfileStore();
 
   // Debug için token durumunu kontrol et
   useEffect(() => {
@@ -60,9 +64,6 @@ export default function HocaProfilScreen() {
     | "Email"
     | "Telefon"
     | "Cinsiyet"
-    | "SaatlikUcret"
-    | "DeneyimYili"
-    | "AylikUyeKapasitesi"
     | "SertifikaYolu"
     | "Uzmanliklar";
 
@@ -73,9 +74,6 @@ export default function HocaProfilScreen() {
     Email: "",
     Telefon: "",
     Cinsiyet: "erkek",
-    SaatlikUcret: "",
-    DeneyimYili: "",
-    AylikUyeKapasitesi: "",
     SertifikaYolu: "",
     Uzmanliklar: "",
   });
@@ -127,7 +125,7 @@ export default function HocaProfilScreen() {
   };
 
   const mapBackendData = (data: any) => {
-    setTrainerProfile({
+    const profileData = {
       name: `${data.Ad} ${data.Soyad}`,
       email: data.Email,
       phone: data.Telefon,
@@ -137,9 +135,19 @@ export default function HocaProfilScreen() {
       experienceYears: data.AntrenorBilgi?.DeneyimYili?.toString() || "0",
       hourlyRate: data.AntrenorBilgi?.SaatlikUcret?.toString() || "0",
       activeMembers: data.AntrenorBilgi?.AylikUyeKapasitesi?.toString() || "0",
-      profileImage: data.AntrenorBilgi?.Fotograf || null,
+      profileImage: data.Fotograf || null,
       specialties: data.AntrenorBilgi?.Uzmanliklar || [],
       certificates: data.AntrenorBilgi?.SertifikaYolu || "",
+    };
+
+    setTrainerProfile(profileData);
+
+    // UserProfileStore'ı da güncelle
+    updateProfile({
+      name: profileData.name,
+      email: profileData.email,
+      gender: profileData.gender,
+      birthDate: profileData.birthDate,
     });
   };
 
@@ -168,9 +176,6 @@ export default function HocaProfilScreen() {
         Email: trainerProfile.email,
         Telefon: trainerProfile.phone,
         Cinsiyet: trainerProfile.gender === "Erkek" ? "erkek" : "kadin",
-        SaatlikUcret: trainerProfile.hourlyRate,
-        DeneyimYili: trainerProfile.experienceYears,
-        AylikUyeKapasitesi: trainerProfile.activeMembers,
         SertifikaYolu: trainerProfile.certificates,
         Uzmanliklar: trainerProfile.specialties.join(", "),
       });
@@ -187,44 +192,61 @@ export default function HocaProfilScreen() {
       const user = userStr ? JSON.parse(userStr) : null;
       const userId = user?.kullanici_id || "17";
 
-      const body = {
-        Ad: editForm.Ad,
-        Soyad: editForm.Soyad,
-        Email: editForm.Email,
-        Telefon: editForm.Telefon,
-        Cinsiyet: editForm.Cinsiyet,
-        Rol: "antrenor",
-        DogumTarihi: new Date().toISOString(),
-        AntrenorBilgi: {
-          SaatlikUcret: Number(editForm.SaatlikUcret),
-          Fotograf: trainerProfile.profileImage,
-          İzinDurumu: "izinli",
-          SalonId: 1,
-          DeneyimYili: Number(editForm.DeneyimYili),
-          SertifikaYolu: editForm.SertifikaYolu,
-          AylikUyeKapasitesi: Number(editForm.AylikUyeKapasitesi),
-          Uzmanliklar: editForm.Uzmanliklar.split(",").map((x) => x.trim()),
-        },
-      };
+      // FormData ile multipart form data gönder
+      const formData = new FormData();
+      formData.append("Ad", editForm.Ad);
+      formData.append("Soyad", editForm.Soyad);
+      formData.append("Email", editForm.Email);
+      formData.append("Telefon", editForm.Telefon);
+      formData.append("Cinsiyet", editForm.Cinsiyet);
+      formData.append("DogumTarihi", new Date().toISOString());
+
+      // Uzmanlikları array olarak gönder (DTO'da List<String> bekliyor)
+      const uzmanliklar = editForm.Uzmanliklar.split(",")
+        .map((x) => x.trim())
+        .filter((x) => x);
+      uzmanliklar.forEach((uzmanlik, index) => {
+        formData.append(`Uzmanlik[${index}]`, uzmanlik);
+      });
+
+      console.log("📤 Sending update request for user:", userId);
 
       const response = await fetch(
         `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
         {
           method: "PUT",
           headers: {
-            "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            // multipart/form-data için Content-Type header'ını otomatik ayarla
           },
-          body: JSON.stringify(body),
+          body: formData,
         }
       );
 
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("❌ Update error:", response.status, errorText);
+        throw new Error(`Update failed: ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log("✅ Profile updated:", result);
+
+      // UserProfileStore'ı da güncelle
+      updateProfile({
+        name: `${editForm.Ad} ${editForm.Soyad}`,
+        email: editForm.Email,
+      });
+
       Alert.alert("Başarılı", "Profil güncellendi");
       setIsEditModalVisible(false);
       fetchTrainerProfile();
-    } catch {
-      Alert.alert("Hata", "Profil güncellenemedi");
+    } catch (error) {
+      console.error("❌ Update profile error:", error);
+      Alert.alert(
+        "Hata",
+        `Profil güncellenemedi: ${error.message || "Bilinmeyen hata"}`
+      );
     }
   };
 
@@ -263,18 +285,31 @@ export default function HocaProfilScreen() {
 
       console.log("📸 Uploading image for user:", userId);
 
-      // FormData ile resmi gönder
+      // FormData ile resmi gönder - mevcut profil bilgileriyle birlikte
       const formData = new FormData();
-      formData.append("foto", {
+      formData.append("Ad", editForm.Ad || trainerProfile.name.split(" ")[0]);
+      formData.append(
+        "Soyad",
+        editForm.Soyad || trainerProfile.name.split(" ")[1]
+      );
+      formData.append("Email", editForm.Email || trainerProfile.email);
+      formData.append("Telefon", editForm.Telefon || trainerProfile.phone);
+      formData.append(
+        "Cinsiyet",
+        editForm.Cinsiyet ||
+          (trainerProfile.gender === "Erkek" ? "erkek" : "kadin")
+      );
+      formData.append("DogumTarihi", new Date().toISOString());
+      formData.append("FotografYolu", {
         uri: imageUri,
         type: "image/jpeg",
         name: "profile.jpg",
       } as any);
 
       const response = await fetch(
-        `${API_BASE_URL}/api/admin/Antrenor/FotoYukle?antrenorId=${userId}`,
+        `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
         {
-          method: "POST",
+          method: "PUT",
           headers: {
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
             // multipart/form-data için Content-Type header'ını manuel ekleme
@@ -526,41 +561,133 @@ export default function HocaProfilScreen() {
             </View>
 
             {/* Form Fields */}
-            {(
-              [
-                ["Ad", "Ad", "Adınızı giriniz"],
-                ["Soyad", "Soyad", "Soyadınızı giriniz"],
-                ["Email", "Email", "email@example.com"],
-                ["Telefon", "Telefon", "0500 000 00 00"],
-                ["Saatlik Ücret", "SaatlikUcret", "Saatlik ücretinizi giriniz"],
-                ["Deneyim (Yıl)", "DeneyimYili", "Deneyim yılınızı giriniz"],
-                [
-                  "Aylık Üye Kapasitesi",
-                  "AylikUyeKapasitesi",
-                  "Kapasitenizi giriniz",
-                ],
-                ["Sertifikalar", "SertifikaYolu", "Sertifikalarınızı giriniz"],
-                [
-                  "Uzmanlıklar (virgülle ayırın)",
-                  "Uzmanliklar",
-                  "Uzmanlık alanlarınızı giriniz",
-                ],
-              ] as [string, EditFormKeys, string][]
-            ).map(([label, key, placeholder]) => (
-              <View key={key} className="mb-6">
-                <Text className="text-white text-sm font-medium mb-2">
-                  {label}
-                </Text>
-                <TextInput
-                  value={editForm[key]}
-                  onChangeText={(t) => setEditForm({ ...editForm, [key]: t })}
-                  placeholder={placeholder}
-                  placeholderTextColor="#9CA3AF"
-                  className="bg-[#3A4857] text-white p-4 rounded-xl"
-                  multiline={key === "SertifikaYolu" || key === "Uzmanliklar"}
-                />
+            <View className="mb-6">
+              <Text className="text-white text-sm font-medium mb-2">Ad</Text>
+              <TextInput
+                value={editForm.Ad}
+                onChangeText={(t) => setEditForm({ ...editForm, Ad: t })}
+                placeholder="Adınızı giriniz"
+                placeholderTextColor="#9CA3AF"
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-sm font-medium mb-2">Soyad</Text>
+              <TextInput
+                value={editForm.Soyad}
+                onChangeText={(t) => setEditForm({ ...editForm, Soyad: t })}
+                placeholder="Soyadınızı giriniz"
+                placeholderTextColor="#9CA3AF"
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-sm font-medium mb-2">Email</Text>
+              <TextInput
+                value={editForm.Email}
+                onChangeText={(t) => setEditForm({ ...editForm, Email: t })}
+                placeholder="email@example.com"
+                placeholderTextColor="#9CA3AF"
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-sm font-medium mb-2">
+                Telefon
+              </Text>
+              <TextInput
+                value={editForm.Telefon}
+                onChangeText={(t) => setEditForm({ ...editForm, Telefon: t })}
+                placeholder="0500 000 00 00"
+                placeholderTextColor="#9CA3AF"
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-sm font-medium mb-2">
+                Cinsiyet
+              </Text>
+              <View className="flex-row space-x-4">
+                <TouchableOpacity
+                  className={`flex-1 p-4 rounded-xl border ${
+                    editForm.Cinsiyet === "erkek"
+                      ? "bg-[#21BBD5] border-[#21BBD5]"
+                      : "bg-[#3A4857] border-[#3A4857]"
+                  }`}
+                  onPress={() =>
+                    setEditForm({ ...editForm, Cinsiyet: "erkek" })
+                  }
+                >
+                  <Text
+                    className={`text-center font-medium ${
+                      editForm.Cinsiyet === "erkek"
+                        ? "text-white"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    Erkek
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  className={`flex-1 p-4 rounded-xl border ${
+                    editForm.Cinsiyet === "kadin"
+                      ? "bg-[#21BBD5] border-[#21BBD5]"
+                      : "bg-[#3A4857] border-[#3A4857]"
+                  }`}
+                  onPress={() =>
+                    setEditForm({ ...editForm, Cinsiyet: "kadin" })
+                  }
+                >
+                  <Text
+                    className={`text-center font-medium ${
+                      editForm.Cinsiyet === "kadin"
+                        ? "text-white"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    Kadın
+                  </Text>
+                </TouchableOpacity>
               </View>
-            ))}
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-sm font-medium mb-2">
+                Sertifikalar
+              </Text>
+              <TextInput
+                value={editForm.SertifikaYolu}
+                onChangeText={(t) =>
+                  setEditForm({ ...editForm, SertifikaYolu: t })
+                }
+                placeholder="Sertifikalarınızı giriniz"
+                placeholderTextColor="#9CA3AF"
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+                multiline
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-white text-sm font-medium mb-2">
+                Uzmanlıklar (virgülle ayırın)
+              </Text>
+              <TextInput
+                value={editForm.Uzmanliklar}
+                onChangeText={(t) =>
+                  setEditForm({ ...editForm, Uzmanliklar: t })
+                }
+                placeholder="Uzmanlık alanlarınızı giriniz"
+                placeholderTextColor="#9CA3AF"
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+                multiline
+              />
+            </View>
+
+            {/* NOT: Saatlik Ücret, Deneyim Yılı ve Aylık Üye Kapasitesi alanları kaldırıldı */}
           </ScrollView>
         </View>
       </Modal>

@@ -9,7 +9,7 @@ import { useProgramStore, Exercise, Program } from "@/store/programStore";
 import { router, useFocusEffect } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const API_BASE_URL = "http://10.0.2.2:5196";
+const API_BASE_URL = "http://10.0.2.2:5000";
 
 // Interface'ler artık programStore'dan geliyor
 
@@ -192,7 +192,11 @@ export default function HazirProgramlarScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="Hazır Programlar" showBackButton={true} />
+      <PageHeader
+        title="Hazır Programlar"
+        showBackButton={true}
+        showMenuButton={false}
+      />
 
       {/* Header Stats */}
       <View className="px-5 pt-5 pb-2.5">

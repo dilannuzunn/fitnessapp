@@ -14,7 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Program, Exercise } from "@/store/programStore";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const API_BASE_URL = "http://10.0.2.2:5196";
+const API_BASE_URL = "http://10.0.2.2:5000";
 
 // Backend'den gelen hareket verisi için interface
 interface BackendHareket {

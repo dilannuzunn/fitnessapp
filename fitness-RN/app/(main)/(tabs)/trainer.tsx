@@ -19,7 +19,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuthStore } from "@/store/authStore";
 import { useCallback } from "react";
 
-const API_BASE_URL = "http://10.0.2.2:5196"; // backend URL
+const API_BASE_URL = "http://10.0.2.2:5000"; // backend URL
 
 export default function TrainerScreen() {
   const { clearAuth } = useAuthStore();
@@ -29,12 +29,14 @@ export default function TrainerScreen() {
   const [userInfo, setUserInfo] = useState({
     name: "", // boş başlatıyoruz, API'den alacağız
     role: "Antrenör",
-    height: "180",
-    weight: "65",
-    age: "22",
+    height: "",
+    weight: "",
+    age: "",
     profileImage: null as string | null, // profil resmi ekliyoruz
     email: "",
     phone: "",
+    gender: "", // cinsiyet bilgisi ekliyoruz
+    uzmanliklar: [] as string[], // uzmanlik bilgileri ekliyoruz
   });
 
   const fetchTrainer = useCallback(async () => {
@@ -76,7 +78,9 @@ export default function TrainerScreen() {
         name: `${data.Ad || ""} ${data.Soyad || ""}`.trim() || "Antrenör",
         email: data.Email || "",
         phone: data.Telefon || "",
-        profileImage: data.AntrenorBilgi?.Fotograf || null,
+        profileImage: data.Fotograf || null,
+        gender: data.Cinsiyet === "erkek" ? "Erkek" : "Kadın", // Backend'den cinsiyet bilgisi
+        uzmanliklar: data.AntrenorBilgi?.Uzmanliklar || [], // Backend'den uzmanlik bilgileri
         // Backend'den boy/kilo/yaş bilgisi gelmiyor, varsayılan değerler korunuyor
       }));
     } catch (err) {
@@ -91,6 +95,12 @@ export default function TrainerScreen() {
   useEffect(() => {
     fetchTrainer();
   }, [fetchTrainer]);
+
+  // Cinsiyet ikonunu belirle
+  const getGenderImage = (gender: string) =>
+    gender?.toLowerCase().includes("kadın")
+      ? require("@/assets/images/woman.png")
+      : require("@/assets/images/man.png");
 
   // Sayfa her focus olduğunda (geri dönüldüğünde) çalışsın
   useFocusEffect(
@@ -155,7 +165,11 @@ export default function TrainerScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="DIDPOOLFIT" showBackButton={true} />
+      <PageHeader
+        title="DIDPOOLFIT"
+        showBackButton={true}
+        showMenuButton={false}
+      />
 
       {/* Çıkış Butonu */}
       <TouchableOpacity
@@ -170,31 +184,16 @@ export default function TrainerScreen() {
         <View className="mx-6 mt-6 mb-8">
           <View className="bg-[#3A3D4A] rounded-2xl p-6 flex-row items-center">
             {/* Avatar */}
-            <View className="w-16 h-16 rounded-full mr-4 overflow-hidden">
-              {userInfo.profileImage ? (
-                <Image
-                  source={{ uri: userInfo.profileImage }}
-                  className="w-full h-full"
-                  resizeMode="cover"
-                />
-              ) : (
-                <LinearGradient
-                  colors={["#FB923C", "#EF4444"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  className="flex-1 items-center justify-center"
-                >
-                  <Text className="text-white text-lg font-bold">
-                    {isLoading
-                      ? "..."
-                      : userInfo.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")
-                          .substring(0, 2) || "A"}
-                  </Text>
-                </LinearGradient>
-              )}
+            <View className="w-16 h-16 rounded-full mr-4 overflow-hidden border-2 border-[#21BBD5]">
+              <Image
+                source={
+                  userInfo.profileImage
+                    ? { uri: userInfo.profileImage }
+                    : getGenderImage(userInfo.gender)
+                }
+                className="w-full h-full"
+                resizeMode="cover"
+              />
             </View>
 
             {/* Kullanıcı Bilgileri */}
@@ -202,32 +201,16 @@ export default function TrainerScreen() {
               <Text className="text-white text-lg font-semibold mb-1">
                 {isLoading ? "Yükleniyor..." : userInfo.name || "Antrenör"}
               </Text>
-              <Text className="text-gray-400 text-sm">{userInfo.role}</Text>
+              <Text className="text-gray-400 text-sm">
+                {isLoading
+                  ? "Yükleniyor..."
+                  : userInfo.uzmanliklar.length > 0
+                  ? userInfo.uzmanliklar.join(", ")
+                  : "Uzmanlık belirtilmemiş"}
+              </Text>
             </View>
 
             {/* Düzenle Butonu - KALDIRILDI */}
-          </View>
-
-          {/* İstatistikler */}
-          <View className="flex-row mt-6 space-x-4">
-            <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">
-                {userInfo.height}cm
-              </Text>
-              <Text className="text-gray-400 text-sm">Boy</Text>
-            </View>
-            <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">
-                {userInfo.weight}kg
-              </Text>
-              <Text className="text-gray-400 text-sm">Kilo</Text>
-            </View>
-            <View className="flex-1 items-center">
-              <Text className="text-white text-2xl font-bold">
-                {userInfo.age}yo
-              </Text>
-              <Text className="text-gray-400 text-sm">Yaş</Text>
-            </View>
           </View>
         </View>
 
@@ -431,6 +414,68 @@ export default function TrainerScreen() {
                   placeholderTextColor="#9CA3AF"
                   keyboardType="numeric"
                 />
+              </View>
+
+              {/* Cinsiyet */}
+              <View style={{ marginBottom: 16 }}>
+                <Text
+                  style={{
+                    color: "#9CA3AF",
+                    fontSize: 13,
+                    marginBottom: 6,
+                    fontWeight: "400",
+                  }}
+                >
+                  Cinsiyet
+                </Text>
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <TouchableOpacity
+                    style={{
+                      flex: 1,
+                      backgroundColor:
+                        userInfo.gender === "Erkek" ? "#21BBD5" : "#4A5568",
+                      padding: 14,
+                      borderRadius: 8,
+                      alignItems: "center",
+                    }}
+                    onPress={() =>
+                      setUserInfo({ ...userInfo, gender: "Erkek" })
+                    }
+                  >
+                    <Text
+                      style={{
+                        color: "white",
+                        fontSize: 15,
+                        fontWeight: "400",
+                      }}
+                    >
+                      Erkek
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{
+                      flex: 1,
+                      backgroundColor:
+                        userInfo.gender === "Kadın" ? "#21BBD5" : "#4A5568",
+                      padding: 14,
+                      borderRadius: 8,
+                      alignItems: "center",
+                    }}
+                    onPress={() =>
+                      setUserInfo({ ...userInfo, gender: "Kadın" })
+                    }
+                  >
+                    <Text
+                      style={{
+                        color: "white",
+                        fontSize: 15,
+                        fontWeight: "400",
+                      }}
+                    >
+                      Kadın
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             </ScrollView>
 

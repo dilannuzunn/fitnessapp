@@ -17,7 +17,7 @@ interface LessonSession {
   studentName?: string;
 }
 
-const API_BASE_URL = "http://10.0.2.2:5196";
+const API_BASE_URL = "http://10.0.2.2:5000";
 
 export default function OzelDersDetayScreen() {
   const { studentName } = useLocalSearchParams<{ studentName: string }>();
@@ -153,7 +153,7 @@ export default function OzelDersDetayScreen() {
       <PageHeader
         title="Derslerim"
         showBackButton={true}
-        showMenuButton={true}
+        showMenuButton={false}
       />
 
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>

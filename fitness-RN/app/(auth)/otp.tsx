@@ -30,11 +30,15 @@ export default function OTPScreen() {
       return;
     }
 
+    console.log("🔄 Doğrulama kodu gönderiliyor:", email);
     setIsLoading(true);
     try {
       // Backend'e doğrulama kodu gönder
+      console.log(
+        "📡 API çağrısı yapılıyor: http://10.0.2.2:5000/api/DogrulamaKodlari/kod-gonder"
+      );
       const response = await fetch(
-        "http://10.0.2.2:5196/api/DogrulamaKodlari/kod-gonder",
+        "http://10.0.2.2:5000/api/DogrulamaKodlari/kod-gonder",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -42,7 +46,9 @@ export default function OTPScreen() {
         }
       );
 
+      console.log("📡 Response status:", response.status);
       const data = await response.json();
+      console.log("📦 Response data:", data);
 
       if (!response.ok) {
         Alert.alert("Hata", data.message || "Kod gönderimi başarısız");
@@ -71,7 +77,11 @@ export default function OTPScreen() {
         Alert.alert("Başarılı", data.message || "Doğrulama kodu gönderildi");
       }
     } catch (error) {
-      Alert.alert("Hata", "Bağlantı sorunu oluştu");
+      console.error("🚨 API Hata:", error);
+      Alert.alert(
+        "Hata",
+        `Bağlantı sorunu: ${error.message || "Bilinmeyen hata"}`
+      );
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +105,7 @@ export default function OTPScreen() {
         });
 
         const response = await fetch(
-          "http://10.0.2.2:5196/api/DogrulamaKodlari/kod-dogrula",
+          "http://10.0.2.2:5000/api/DogrulamaKodlari/kod-dogrula",
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },

@@ -24,7 +24,7 @@ interface PrivateLesson {
   duration: string;
 }
 
-const API_BASE_URL = "http://10.0.2.2:5196";
+const API_BASE_URL = "http://10.0.2.2:5000";
 
 export default function OzelDerslerScreen() {
   const [selectedFilter, setSelectedFilter] = useState<

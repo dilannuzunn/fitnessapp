@@ -14,7 +14,8 @@
       "infoPlist": {
         "CFBundleDisplayName": "Fitness App",
         "NSCameraUsageDescription": "Fitness App, giriş için kamera kullanması gerekiyor.",
-        "NSMicrophoneUsageDescription": "Fitness App, kamera fonksiyonu için mikrofon erişimine ihtiyaç duyabilir."
+        "NSMicrophoneUsageDescription": "Fitness App, kamera fonksiyonu için mikrofon erişimine ihtiyaç duyabilir.",
+        "NSPhotoLibraryUsageDescription": "Fitness App, profil fotoğrafı seçmek için galeri erişimi gerekiyor."
       }
     },
     "android": {
@@ -23,7 +24,9 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {

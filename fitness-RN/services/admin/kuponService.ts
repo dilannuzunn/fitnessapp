@@ -73,8 +73,10 @@ export const couponService = {
 
   // Kupon kazananları getir
   async getCouponWinners(): Promise<CouponWinner[]> {
-    const data = await apiClient.get<CouponWinnerResponse[]>("/admin/Kupon/kazananlar");
-    
+    const data = await apiClient.get<CouponWinnerResponse[]>(
+      "/admin/Kupon/kazananlar"
+    );
+
     return data.map((item) => ({
       id: item.UyeId,
       name: item.AdSoyad,

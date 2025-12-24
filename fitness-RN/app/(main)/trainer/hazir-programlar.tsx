@@ -7,9 +7,7 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useProgramStore, Exercise, Program } from "@/store/programStore";
 import { router, useFocusEffect } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const API_BASE_URL = "http://10.0.2.2:5000";
+import { apiClient } from "../../../services/apiClient";
 
 // Interface'ler artık programStore'dan geliyor
 
@@ -35,33 +33,9 @@ export default function HazirProgramlarScreen() {
   const fetchHazirProgramlar = async () => {
     try {
       setLoading(true);
-      const token = await AsyncStorage.getItem("authToken");
-      if (!token) {
-        console.warn("Token bulunamadı");
-        setLoading(false);
-        return;
-      }
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/antrenor/HazirProgram`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        console.log("✅ Backend hazır programlar yüklendi:", data);
-        setBackendPrograms(data);
-      } else {
-        console.error(
-          "❌ Backend hazır programlar yüklenemedi:",
-          response.status
-        );
-      }
+      const data = await apiClient.get<any[]>("/antrenor/HazirProgram");
+      console.log("✅ Backend hazır programlar yüklendi:", data);
+      setBackendPrograms(data);
     } catch (error) {
       console.error("❌ Backend hazır programlar API hatası:", error);
     } finally {
@@ -72,29 +46,14 @@ export default function HazirProgramlarScreen() {
   // Program detaylarını çek (hareketleriyle birlikte)
   const fetchProgramDetails = async (programId: number) => {
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      if (!token) return;
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/antrenor/HazirProgram/${programId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
+      const details = await apiClient.get<any>(
+        `/antrenor/HazirProgram/${programId}`
       );
-
-      if (response.ok) {
-        const details = await response.json();
-        console.log("✅ Program detayları yüklendi:", details);
-        setProgramDetails((prev) => ({
-          ...prev,
-          [programId]: details,
-        }));
-      } else {
-        console.error("❌ Program detayları yüklenemedi:", response.status);
-      }
+      console.log("✅ Program detayları yüklendi:", details);
+      setProgramDetails((prev) => ({
+        ...prev,
+        [programId]: details,
+      }));
     } catch (error) {
       console.error("❌ Program detayları API hatası:", error);
     }
@@ -103,32 +62,10 @@ export default function HazirProgramlarScreen() {
   // Program silme fonksiyonu
   const handleDeleteBackendProgram = async (programId: number) => {
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      if (!token) {
-        console.warn("Token bulunamadı");
-        return;
-      }
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/antrenor/HazirProgram/${programId}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      if (response.ok) {
-        console.log("✅ Program silindi:", programId);
-        // Programları yeniden yükle
-        fetchHazirProgramlar();
-        Alert.alert("Başarılı", "Program başarıyla silindi!");
-      } else {
-        console.error("❌ Program silinemedi:", response.status);
-        Alert.alert("Hata", "Program silinirken hata oluştu!");
-      }
+      await apiClient.delete<any>(`/antrenor/HazirProgram/${programId}`);
+      console.log("✅ Program silindi:", programId);
+      fetchHazirProgramlar();
+      Alert.alert("Başarılı", "Program başarıyla silindi!");
     } catch (error) {
       console.error("❌ Program silme hatası:", error);
       Alert.alert("Hata", "Program silinirken hata oluştu!");

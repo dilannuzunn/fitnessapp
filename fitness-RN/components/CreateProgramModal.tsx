@@ -12,9 +12,7 @@ import {
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { Program, Exercise } from "@/store/programStore";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const API_BASE_URL = "http://10.0.2.2:5000";
+import { apiClient } from "../services/apiClient";
 
 // Backend'den gelen hareket verisi için interface
 interface BackendHareket {
@@ -52,26 +50,11 @@ export default function CreateProgramModal({
 
     setIsLoadingExercises(true);
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      if (!token) {
-        console.warn("Token bulunamadı");
-        return;
-      }
-
-      const response = await fetch(`${API_BASE_URL}/api/uye/Hareket`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (response.ok) {
-        const data: BackendHareket[] = await response.json();
-        console.log("✅ Modal: Hareketler yüklendi:", data.length);
-        setBackendHareketler(data);
-      } else {
-        console.error("❌ Modal: Hareketler yüklenemedi:", response.status);
-      }
+      const data: BackendHareket[] = await apiClient.get<BackendHareket[]>(
+        "/uye/Hareket"
+      );
+      console.log("✅ Modal: Hareketler yüklendi:", data.length);
+      setBackendHareketler(data);
     } catch (error) {
       console.error("❌ Modal: Hareketler API hatası:", error);
     } finally {

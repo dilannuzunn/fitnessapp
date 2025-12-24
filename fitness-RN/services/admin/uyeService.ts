@@ -2,9 +2,8 @@
 import { apiClient } from "@/services/apiClient";
 
 export interface MemberResponse {
-  UyeId: number;
-  gender: string;
   Id?: number;
+  gender: string;
   Ad: string;
   Soyad: string;
   Telefon: string;

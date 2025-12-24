@@ -8,6 +8,7 @@ import {
   TextInput,
   Alert,
 } from "react-native";
+import { apiClient } from "../../../services/apiClient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { Text } from "@/components/Text";
@@ -17,7 +18,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useUserProfileStore } from "@/store/userProfileStore";
 
 /* ================== SABİTLER ================== */
-const API_BASE_URL = "http://10.0.2.2:5000";
 
 export default function HocaProfilScreen() {
   /* ================== STATE TANIMLARI (FONKSİYON İÇİNDE OLMALI) ================== */
@@ -87,35 +87,12 @@ export default function HocaProfilScreen() {
   const fetchTrainerProfile = async () => {
     try {
       // Doğru token key'ini kullan
-      const token = await AsyncStorage.getItem("authToken");
-
       // Giriş yapan kullanıcının ID'sini al
       const userStr = await AsyncStorage.getItem("authUser");
       const user = userStr ? JSON.parse(userStr) : null;
       const userId = user?.kullanici_id || "17"; // fallback
 
-      console.log("🔐 Token:", token);
-      console.log("👤 User ID:", userId);
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }
-      );
-
-      if (!response.ok) {
-        console.error("❌ API Error:", response.status, response.statusText);
-        const errorText = await response.text();
-        console.error("❌ Error details:", errorText);
-        throw new Error(`Profil alınamadı: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await apiClient.get<any>(`/admin/Antrenor/${userId}`);
       console.log("✅ Profile data received:", data);
       mapBackendData(data);
     } catch (error) {
@@ -211,25 +188,10 @@ export default function HocaProfilScreen() {
 
       console.log("📤 Sending update request for user:", userId);
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
-        {
-          method: "PUT",
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            // multipart/form-data için Content-Type header'ını otomatik ayarla
-          },
-          body: formData,
-        }
+      const result = await apiClient.put<any>(
+        `/admin/Antrenor/${userId}`,
+        formData
       );
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("❌ Update error:", response.status, errorText);
-        throw new Error(`Update failed: ${response.status}`);
-      }
-
-      const result = await response.json();
       console.log("✅ Profile updated:", result);
 
       // UserProfileStore'ı da güncelle
@@ -306,28 +268,11 @@ export default function HocaProfilScreen() {
         name: "profile.jpg",
       } as any);
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
-        {
-          method: "PUT",
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            // multipart/form-data için Content-Type header'ını manuel ekleme
-          },
-          body: formData,
-        }
+      const result = await apiClient.put<any>(
+        `/admin/Antrenor/${userId}`,
+        formData
       );
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("❌ Upload error details:", errorText);
-        throw new Error(`Upload failed: ${response.status}`);
-      }
-
-      const data = await response.json();
-      console.log("✅ Image uploaded:", data);
-
-      // Profili yeniden yükle
+      console.log("✅ Image uploaded:", result);
       await fetchTrainerProfile();
       Alert.alert("Başarılı", "Profil resmi güncellendi!");
     } catch (error) {

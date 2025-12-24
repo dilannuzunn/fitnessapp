@@ -12,7 +12,7 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { apiClient } from "../../../services/apiClient";
 
 interface PrivateLesson {
   id: string;
@@ -23,8 +23,6 @@ interface PrivateLesson {
   status: "scheduled" | "completed" | "cancelled";
   duration: string;
 }
-
-const API_BASE_URL = "http://10.0.2.2:5000";
 
 export default function OzelDerslerScreen() {
   const [selectedFilter, setSelectedFilter] = useState<
@@ -40,31 +38,10 @@ export default function OzelDerslerScreen() {
   const fetchPrivateLessons = async () => {
     try {
       setIsLoading(true);
-      // Doğru token key'ini kullan
-      const token = await AsyncStorage.getItem("authToken");
 
-      console.log("🔐 Fetching private lessons with token:", token);
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/antrenor/OzelDers/ozel-derslerim`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }
+      const data = await apiClient.get<any[]>(
+        "/antrenor/OzelDers/ozel-derslerim"
       );
-
-      console.log("📊 API Response status:", response.status);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("❌ API Error details:", errorText);
-        throw new Error(`Özel dersler alınamadı: ${response.status}`);
-      }
-
-      const data = await response.json();
       console.log("✅ Private lessons data received:", data);
 
       // Backend'den gelen veri formatını kontrol et ve frontend formatına çevir

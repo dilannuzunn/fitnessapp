@@ -5,7 +5,7 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { apiClient } from "../../../services/apiClient";
 
 interface LessonSession {
   id: string;
@@ -16,8 +16,6 @@ interface LessonSession {
   notes?: string;
   studentName?: string;
 }
-
-const API_BASE_URL = "http://10.0.2.2:5000";
 
 export default function OzelDersDetayScreen() {
   const { studentName } = useLocalSearchParams<{ studentName: string }>();
@@ -32,29 +30,7 @@ export default function OzelDersDetayScreen() {
     try {
       setIsLoading(true);
 
-      const token = await AsyncStorage.getItem("authToken");
-      console.log("🔐 Fetching scheduled lessons with token:", token);
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/antrenor/OzelDers/planlanmis`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }
-      );
-
-      console.log("📊 API Response status:", response.status);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("❌ API Error details:", errorText);
-        throw new Error(`Planlanmış dersler alınamadı: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await apiClient.get<any[]>("/antrenor/OzelDers/planlanmis");
       console.log("✅ Scheduled lessons data received:", data);
 
       // Backend'den gelen veri formatını frontend formatına çevir

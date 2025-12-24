@@ -11,7 +11,7 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { apiClient } from "../../../services/apiClient";
 
 interface SalonOzellik {
   Ad: string;
@@ -49,31 +49,11 @@ export default function SalonDetaylariScreen() {
       setLoading(true);
       setError(null);
 
-      const authToken = await AsyncStorage.getItem("authToken");
-      if (!authToken) {
-        throw new Error("Authentication token bulunamadı");
-      }
-
-      const response = await fetch("http://10.0.2.2:5000/api/Salon", {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Authorization: `Bearer ${authToken}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`API error: ${response.status} - ${errorText}`);
-      }
-
-      const data = await response.json();
+      const data = await apiClient.get<any>("/Salon");
       console.log(
         "🔍 Backend'den gelen salon data:",
         JSON.stringify(data, null, 2)
       );
-
       if (Array.isArray(data) && data.length > 0) {
         setSalonInfo(data[0]); // İlk salonu al
       } else {

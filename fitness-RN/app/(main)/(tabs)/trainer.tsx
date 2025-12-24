@@ -12,14 +12,12 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useAuthStore } from "@/store/authStore";
 import { useCallback } from "react";
 
-const API_BASE_URL = "http://10.0.2.2:5000"; // backend URL
+const API_BASE_URL = "http://localhost:5196"; // backend URL
 
 import { useAuthStore } from "@/store/authStore";
 
@@ -40,11 +38,6 @@ export default function TrainerScreen() {
     gender: "", // cinsiyet bilgisi ekliyoruz
     uzmanliklar: [] as string[], // uzmanlik bilgileri ekliyoruz
   });
-  const { clearAuth } = useAuthStore();
-  const handleLogout = async () => {
-    await clearAuth();
-    router.replace("/(auth)/otp");
-  };
 
   const fetchTrainer = useCallback(async () => {
     try {

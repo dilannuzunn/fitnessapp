@@ -167,7 +167,7 @@ export default function PrivateLessonModal({
 
             <SimpleDropdown
               options={members.map((m) => ({
-                id: m.UyeId || 0,
+                id: m.Id || 0,
                 name: `${m.Ad} ${m.Soyad}`,
                 phone: m.Telefon, // Yedek bilgi olarak tutuyoruz
               }))}

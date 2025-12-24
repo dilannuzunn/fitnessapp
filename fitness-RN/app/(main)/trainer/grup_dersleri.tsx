@@ -42,32 +42,15 @@ interface GroupClass {
 
 /* ================= API ================= */
 
-const API_BASE_URL = "http://10.0.2.2:5000";
-const API_URL = `${API_BASE_URL}/api/antrenor/GrupDers/grup-ders/antrenor`;
+import { apiClient } from "../../../services/apiClient";
+const API_URL = "/antrenor/GrupDers/grup-ders/antrenor";
 
 // Katılımcıları çekme fonksiyonu
 const fetchKatilimcilar = async (dersId: string) => {
   try {
-    const authToken = await AsyncStorage.getItem("authToken");
-    if (!authToken) throw new Error("Token bulunamadı");
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/antrenor/GrupDers/${dersId}/son-5-katilimci`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Authorization: `Bearer ${authToken}`,
-        },
-      }
+    const data = await apiClient.get<any[]>(
+      `/antrenor/GrupDers/${dersId}/son-5-katilimci`
     );
-
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
-    }
-
-    const data = await response.json();
     return data.map((k: any) => `${k.ad} ${k.soyad}`) || [];
   } catch (error) {
     console.error("Katılımcılar çekilemedi:", error);
@@ -78,24 +61,9 @@ const fetchKatilimcilar = async (dersId: string) => {
 // Katılımcı sayısını çekme fonksiyonu
 const fetchKatilimciSayisi = async (dersId: string): Promise<number> => {
   try {
-    const authToken = await AsyncStorage.getItem("authToken");
-    if (!authToken) return 0;
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/antrenor/GrupDers/${dersId}/son-5-katilimci`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Authorization: `Bearer ${authToken}`,
-        },
-      }
+    const data = await apiClient.get<any[]>(
+      `/antrenor/GrupDers/${dersId}/son-5-katilimci`
     );
-
-    if (!response.ok) return 0;
-
-    const data = await response.json();
     return data.length || 0; // Son 5 katılımcı sayısı (gerçek sayı daha fazla olabilir)
   } catch (error) {
     console.error("Katılımcı sayısı çekilemedi:", error);

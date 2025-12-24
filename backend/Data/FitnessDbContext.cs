@@ -177,13 +177,28 @@ public class FitnessDbContext : DbContext
             .ToTable("kupon_limit")
             .HasKey(k => k.LimitId);
         modelBuilder.Entity<AntrenorCalismaGunleri>(entity =>
-            {
-                entity.ToTable("antrenorcalismagunleri");
-                entity.HasKey(e => new { e.AntrenorId, e.Gun });
-                entity.Property(e => e.AntrenorId).HasColumnName("antrenor_id");
-                entity.Property(e => e.Gun).HasColumnName("gun");
-                entity.Property(e => e.Dolu).HasColumnName("dolu");
-            });
+{
+    entity.ToTable("antrenorcalismagunleri");
+    entity.HasKey(e => e.CalismaId);
+    entity.Property(e => e.CalismaId).HasColumnName("calisma_id");
+
+    // AntrenorId'nin veritabanındaki kolon ismini açıkça belirtiyoruz
+    entity.Property(e => e.AntrenorId).HasColumnName("antrenor_id");
+    entity.Property(e => e.Gun).HasColumnName("gun");
+    entity.Property(e => e.Dolu).HasColumnName("dolu");
+
+    // İlişkiyi nesne üzerinden kuruyoruz
+    entity.HasOne(d => d.AntrenorBilgi)
+          .WithMany(p => p.AntrenorCalismaGunleri)
+          .HasForeignKey(d => d.AntrenorId) // Gölge kolon oluşmasını bu satır engeller
+          .OnDelete(DeleteBehavior.Cascade);
+});
+
+
+
+    
+
+
         modelBuilder.Entity<Randevuuye>()
             .HasKey(ru => new { ru.RandevuId, ru.UyeId });
 

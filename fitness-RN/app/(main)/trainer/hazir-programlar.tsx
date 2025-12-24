@@ -1,25 +1,17 @@
 // app/(main)/trainer/hazir-programlar.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import { useProgramStore } from "@/store/programStore";
-import { router } from "expo-router";
+import { useProgramStore, Exercise, Program } from "@/store/programStore";
+import { router, useFocusEffect } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-interface Exercise {
-  id: string;
-  name: string;
-  category: string;
-}
+const API_BASE_URL = "http://10.0.2.2:5000";
 
-interface Program {
-  id: string;
-  name: string;
-  exercises: Exercise[];
-  createdAt: Date;
-}
+// Interface'ler artık programStore'dan geliyor
 
 const exerciseCategories = [
   { title: "Full Body", color: "#4F93FF" },
@@ -31,55 +23,146 @@ const exerciseCategories = [
 ];
 
 export default function HazirProgramlarScreen() {
-  const { templatePrograms, deleteTemplate, programs, saveAsTemplate } =
-    useProgramStore();
+  const { templatePrograms, deleteTemplate } = useProgramStore();
   const [expandedPrograms, setExpandedPrograms] = useState<string[]>([]);
+  const [backendPrograms, setBackendPrograms] = useState<any[]>([]);
+  const [programDetails, setProgramDetails] = useState<{ [key: number]: any }>(
+    {}
+  );
+  const [loading, setLoading] = useState(true);
 
-  console.log("🏠 Hazır programlar sayfası yüklendi");
-  console.log("📊 Template programs:", templatePrograms);
-  console.log("🔢 Template programs sayısı:", templatePrograms.length);
+  // Backend'den hazır programları çek
+  const fetchHazirProgramlar = async () => {
+    try {
+      setLoading(true);
+      const token = await AsyncStorage.getItem("authToken");
+      if (!token) {
+        console.warn("Token bulunamadı");
+        setLoading(false);
+        return;
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/antrenor/HazirProgram`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("✅ Backend hazır programlar yüklendi:", data);
+        setBackendPrograms(data);
+      } else {
+        console.error(
+          "❌ Backend hazır programlar yüklenemedi:",
+          response.status
+        );
+      }
+    } catch (error) {
+      console.error("❌ Backend hazır programlar API hatası:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Program detaylarını çek (hareketleriyle birlikte)
+  const fetchProgramDetails = async (programId: number) => {
+    try {
+      const token = await AsyncStorage.getItem("authToken");
+      if (!token) return;
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/antrenor/HazirProgram/${programId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (response.ok) {
+        const details = await response.json();
+        console.log("✅ Program detayları yüklendi:", details);
+        setProgramDetails((prev) => ({
+          ...prev,
+          [programId]: details,
+        }));
+      } else {
+        console.error("❌ Program detayları yüklenemedi:", response.status);
+      }
+    } catch (error) {
+      console.error("❌ Program detayları API hatası:", error);
+    }
+  };
+
+  // Program silme fonksiyonu
+  const handleDeleteBackendProgram = async (programId: number) => {
+    try {
+      const token = await AsyncStorage.getItem("authToken");
+      if (!token) {
+        console.warn("Token bulunamadı");
+        return;
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/antrenor/HazirProgram/${programId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (response.ok) {
+        console.log("✅ Program silindi:", programId);
+        // Programları yeniden yükle
+        fetchHazirProgramlar();
+        Alert.alert("Başarılı", "Program başarıyla silindi!");
+      } else {
+        console.error("❌ Program silinemedi:", response.status);
+        Alert.alert("Hata", "Program silinirken hata oluştu!");
+      }
+    } catch (error) {
+      console.error("❌ Program silme hatası:", error);
+      Alert.alert("Hata", "Program silinirken hata oluştu!");
+    }
+  };
+
+  // Sayfa her focus olduğunda verileri yenile
+  useFocusEffect(
+    useCallback(() => {
+      fetchHazirProgramlar();
+    }, [])
+  );
+
+  useEffect(() => {
+    fetchHazirProgramlar();
+  }, []);
 
   const toggleProgram = (programId: string) => {
-    setExpandedPrograms((prev) =>
-      prev.includes(programId)
-        ? prev.filter((id) => id !== programId)
-        : [...prev, programId]
-    );
-  };
+    setExpandedPrograms((prev) => {
+      const isExpanding = !prev.includes(programId);
 
-  const handleDeleteProgram = (programId: string) => {
-    Alert.alert(
-      "Hazır Program Sil",
-      "Bu hazır programı silmek istediğinizden emin misiniz?",
-      [
-        { text: "İptal", style: "cancel" },
-        {
-          text: "Sil",
-          style: "destructive",
-          onPress: () => deleteTemplate(programId),
-        },
-      ]
-    );
-  };
+      // Eğer backend programı açılıyorsa ve henüz detayları yüklenmemişse, detayları çek
+      if (
+        isExpanding &&
+        !isNaN(Number(programId)) &&
+        !programDetails[Number(programId)]
+      ) {
+        fetchProgramDetails(Number(programId));
+      }
 
-  const handleSaveAsTemplate = (programId: string) => {
-    Alert.alert(
-      "Hazır Program Olarak Kaydet",
-      "Bu programı hazır program olarak kaydetmek istiyor musunuz?",
-      [
-        { text: "İptal", style: "cancel" },
-        {
-          text: "Kaydet",
-          onPress: () => {
-            saveAsTemplate(programId);
-            Alert.alert(
-              "Başarılı",
-              "Program hazır programlar olarak kaydedildi!"
-            );
-          },
-        },
-      ]
-    );
+      return isExpanding
+        ? [...prev, programId]
+        : prev.filter((id) => id !== programId);
+    });
   };
 
   const getCategoryColor = (category: string) => {
@@ -109,14 +192,18 @@ export default function HazirProgramlarScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="Hazır Programlar" showBackButton={true} />
+      <PageHeader
+        title="Hazır Programlar"
+        showBackButton={true}
+        showMenuButton={false}
+      />
 
       {/* Header Stats */}
       <View className="px-5 pt-5 pb-2.5">
         <View className="bg-[#3A3D4A] rounded-2xl p-5 flex-row justify-between items-center">
           <View>
             <Text className="text-white text-2xl font-bold">
-              {templatePrograms.length}
+              {backendPrograms.length}
             </Text>
             <Text className="text-gray-400 text-sm">Hazır Program</Text>
           </View>
@@ -135,44 +222,283 @@ export default function HazirProgramlarScreen() {
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="px-5 pb-24">
-          {/* Normal Programlardan Hazır Program Oluşturma */}
-          {programs.length > 0 && (
+          {/* Backend'den Gelen Programlar */}
+          {backendPrograms.length > 0 ? (
             <View className="mb-6">
-              <Text className="text-white text-lg font-semibold mb-3">
-                Mevcut Programlar
-              </Text>
-              {programs.slice(0, 3).map((program) => (
-                <View
-                  key={program.id}
-                  className="bg-[#3A3D4A] rounded-xl p-4 mb-2 flex-row justify-between items-center"
-                >
-                  <View className="flex-1">
-                    <Text className="text-white font-medium">
-                      {program.name}
-                    </Text>
-                    <Text className="text-gray-400 text-xs">
-                      {program.exercises.length} hareket
-                    </Text>
+              {backendPrograms.map((program: any) => {
+                const isExpanded = expandedPrograms.includes(
+                  program.ProgramId.toString()
+                );
+
+                return (
+                  <View key={program.ProgramId} className="mb-4">
+                    <TouchableOpacity
+                      className={`bg-[#3A3D4A] rounded-2xl p-5 border ${
+                        isExpanded ? "border-sky-400/40" : "border-[#4A5568]"
+                      }`}
+                      onPress={() =>
+                        toggleProgram(program.ProgramId.toString())
+                      }
+                    >
+                      <View className="flex-row items-center justify-between">
+                        <View className="flex-1">
+                          <Text className="text-white text-lg font-semibold mb-1">
+                            {program.ProgramAdi}
+                          </Text>
+                          <Text className="text-gray-400 text-xs">
+                            {program.HareketSayisi || 0} hareket •
+                            {new Date(
+                              program.OlusturulmaTarihi
+                            ).toLocaleDateString("tr-TR")}
+                          </Text>
+                        </View>
+
+                        <View className="flex-row items-center">
+                          <TouchableOpacity
+                            className="mr-3"
+                            onPress={(e) => {
+                              e.stopPropagation();
+                              Alert.alert(
+                                "Program Sil",
+                                "Bu programı silmek istediğinizden emin misiniz?",
+                                [
+                                  { text: "İptal", style: "cancel" },
+                                  {
+                                    text: "Sil",
+                                    style: "destructive",
+                                    onPress: () =>
+                                      handleDeleteBackendProgram(
+                                        program.ProgramId
+                                      ),
+                                  },
+                                ]
+                              );
+                            }}
+                          >
+                            <Ionicons
+                              name="trash-outline"
+                              size={20}
+                              color="#EF4444"
+                            />
+                          </TouchableOpacity>
+                          <Ionicons
+                            name={isExpanded ? "chevron-up" : "chevron-down"}
+                            size={20}
+                            color="#87CEEB"
+                          />
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* Program Detayları - Backend detayını göster */}
+                    {isExpanded && (
+                      <View className="bg-[#2A2C38] rounded-xl mt-2 p-4 border border-[#4A5568]">
+                        <View className="flex-row items-center mb-3">
+                          <View className="w-8 h-8 rounded-lg items-center justify-center mr-2 bg-sky-400/20">
+                            <Ionicons
+                              name="fitness-outline"
+                              size={16}
+                              color="#21BBD5"
+                            />
+                          </View>
+                          <Text className="text-sky-400 text-base font-semibold mr-2">
+                            Program Hareketleri
+                          </Text>
+                        </View>
+
+                        {programDetails[program.ProgramId] ? (
+                          <View>
+                            {programDetails[program.ProgramId].Hareketler
+                              ?.length > 0 ? (
+                              programDetails[program.ProgramId].Hareketler.map(
+                                (hareket: any, index: number) => (
+                                  <View
+                                    key={index}
+                                    className="flex-row items-center mb-2 bg-[#3A3D4A] rounded-lg p-3"
+                                  >
+                                    <View className="w-6 h-6 rounded-full bg-sky-400/20 items-center justify-center mr-3">
+                                      <Text className="text-sky-400 text-xs font-bold">
+                                        {index + 1}
+                                      </Text>
+                                    </View>
+                                    <Text className="text-white font-medium flex-1">
+                                      {hareket.HareketAdi ||
+                                        hareket.hareket_adi ||
+                                        hareket.name ||
+                                        "Hareket adı bulunamadı"}
+                                    </Text>
+                                  </View>
+                                )
+                              )
+                            ) : (
+                              <View className="items-center py-4">
+                                <Text className="text-gray-400 text-sm">
+                                  Bu programa henüz hareket eklenmemiş
+                                </Text>
+                              </View>
+                            )}
+
+                            <View className="mt-3 pt-3 border-t border-[#4A5568]">
+                              <Text className="text-gray-400 text-sm">
+                                Toplam{" "}
+                                {programDetails[program.ProgramId].Hareketler
+                                  ?.length || 0}{" "}
+                                hareket
+                                {"\n"}
+                                Oluşturulma:{" "}
+                                {new Date(
+                                  program.OlusturulmaTarihi
+                                ).toLocaleDateString("tr-TR")}
+                              </Text>
+                            </View>
+                          </View>
+                        ) : (
+                          <View className="items-center py-4">
+                            <Text className="text-gray-400 text-sm">
+                              Hareket detayları yükleniyor...
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    )}
                   </View>
-                  <TouchableOpacity
-                    className="bg-green-500/20 px-3 py-1 rounded-lg"
-                    onPress={() => handleSaveAsTemplate(program.id)}
-                  >
-                    <Text className="text-green-400 text-xs font-medium">
-                      Hazır Program Yap
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              ))}
+                );
+              })}
             </View>
+          ) : null}
+
+          {/* Local Hazır Programlar Başlığı */}
+          {templatePrograms.length > 0 && (
+            <Text className="text-white text-lg font-semibold mb-4">
+              Local Hazır Programlar
+            </Text>
           )}
 
-          {/* Hazır Programlar Başlığı */}
-          <Text className="text-white text-lg font-semibold mb-4">
-            Hazır Programlar
-          </Text>
+          {/* Local Template Programs */}
+          {templatePrograms.map((program: Program) => {
+            const isExpanded = expandedPrograms.includes(program.id);
+            const exercisesByCategory = groupExercisesByCategory(
+              program.exercises
+            );
 
-          {templatePrograms.length === 0 ? (
+            return (
+              <View key={program.id} className="mb-4">
+                <TouchableOpacity
+                  className={`bg-[#3A3D4A] rounded-2xl p-5 border ${
+                    isExpanded ? "border-sky-400/40" : "border-[#4A5568]"
+                  }`}
+                  onPress={() => toggleProgram(program.id)}
+                >
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-1">
+                      <Text className="text-white text-lg font-semibold mb-1">
+                        {program.name}
+                      </Text>
+                      <Text className="text-gray-400 text-xs">
+                        {program.exercises.length} hareket •{" "}
+                        {formatDate(program.createdAt)}
+                      </Text>
+                    </View>
+
+                    <View className="flex-row items-center">
+                      <TouchableOpacity
+                        className="mr-3"
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          Alert.alert(
+                            "Program Sil",
+                            "Bu programı silmek istediğinizden emin misiniz?",
+                            [
+                              { text: "İptal", style: "cancel" },
+                              {
+                                text: "Sil",
+                                style: "destructive",
+                                onPress: () => deleteTemplate(program.id),
+                              },
+                            ]
+                          );
+                        }}
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={20}
+                          color="#EF4444"
+                        />
+                      </TouchableOpacity>
+                      <Ionicons
+                        name={isExpanded ? "chevron-up" : "chevron-down"}
+                        size={20}
+                        color="#87CEEB"
+                      />
+                    </View>
+                  </View>
+                </TouchableOpacity>
+
+                {/* Program Detayları */}
+                {isExpanded && (
+                  <View className="bg-[#2A2C38] rounded-xl mt-2 p-4 border border-[#4A5568]">
+                    {Object.entries(exercisesByCategory).map(
+                      ([category, exercises]: [string, Exercise[]]) => (
+                        <View key={category} className="mb-4">
+                          <View className="flex-row items-center mb-3">
+                            <View
+                              className="w-8 h-8 rounded-lg items-center justify-center mr-2"
+                              style={{
+                                backgroundColor:
+                                  getCategoryColor(category) + "20",
+                              }}
+                            >
+                              <Ionicons
+                                name="fitness-outline"
+                                size={16}
+                                color={getCategoryColor(category)}
+                              />
+                            </View>
+                            <Text
+                              className="text-base font-semibold mr-2"
+                              style={{ color: getCategoryColor(category) }}
+                            >
+                              {category}
+                            </Text>
+                            <Text className="text-gray-400 text-xs">
+                              {exercises.length} hareket
+                            </Text>
+                          </View>
+
+                          <View className="flex-row flex-wrap">
+                            {exercises.map((exercise: Exercise) => (
+                              <View
+                                key={exercise.id}
+                                className="border rounded-lg p-2 mr-2 mb-2"
+                                style={{
+                                  backgroundColor:
+                                    getCategoryColor(category) + "15",
+                                  borderColor:
+                                    getCategoryColor(category) + "30",
+                                }}
+                              >
+                                <Text
+                                  className="text-xs font-medium"
+                                  style={{
+                                    color: getCategoryColor(category),
+                                  }}
+                                >
+                                  {exercise.name}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        </View>
+                      )
+                    )}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+
+          {/* Hiç program yoksa mesaj göster */}
+          {templatePrograms.length === 0 && backendPrograms.length === 0 && (
             <View className="bg-[#3A3D4A] rounded-2xl p-10 items-center border border-[#4A5568] border-dashed mt-10">
               <Ionicons name="fitness-outline" size={48} color="#9CA3AF" />
               <Text className="text-gray-400 text-lg font-semibold mt-4 text-center">
@@ -190,117 +516,6 @@ export default function HazirProgramlarScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-          ) : (
-            templatePrograms.map((program) => {
-              const isExpanded = expandedPrograms.includes(program.id);
-              const exercisesByCategory = groupExercisesByCategory(
-                program.exercises
-              );
-
-              return (
-                <View key={program.id} className="mb-4">
-                  <TouchableOpacity
-                    className={`bg-[#3A3D4A] rounded-2xl p-5 border ${
-                      isExpanded ? "border-sky-400/40" : "border-[#4A5568]"
-                    }`}
-                    onPress={() => toggleProgram(program.id)}
-                  >
-                    <View className="flex-row items-center justify-between">
-                      <View className="flex-1">
-                        <Text className="text-white text-lg font-semibold mb-1">
-                          {program.name}
-                        </Text>
-                        <Text className="text-gray-400 text-xs">
-                          {program.exercises.length} hareket •{" "}
-                          {formatDate(program.createdAt)}
-                        </Text>
-                      </View>
-
-                      <View className="flex-row items-center">
-                        <TouchableOpacity
-                          className="mr-3"
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            handleDeleteProgram(program.id);
-                          }}
-                        >
-                          <Ionicons
-                            name="trash-outline"
-                            size={20}
-                            color="#EF4444"
-                          />
-                        </TouchableOpacity>
-                        <Ionicons
-                          name={isExpanded ? "chevron-up" : "chevron-down"}
-                          size={20}
-                          color="#87CEEB"
-                        />
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-
-                  {/* Program Detayları */}
-                  {isExpanded && (
-                    <View className="bg-[#2A2C38] rounded-xl mt-2 p-4 border border-[#4A5568]">
-                      {Object.entries(exercisesByCategory).map(
-                        ([category, exercises]: [string, Exercise[]]) => (
-                          <View key={category} className="mb-4">
-                            <View className="flex-row items-center mb-3">
-                              <View
-                                className="w-8 h-8 rounded-lg items-center justify-center mr-2"
-                                style={{
-                                  backgroundColor:
-                                    getCategoryColor(category) + "20",
-                                }}
-                              >
-                                <Ionicons
-                                  name="fitness-outline"
-                                  size={16}
-                                  color={getCategoryColor(category)}
-                                />
-                              </View>
-                              <Text
-                                className="text-base font-semibold mr-2"
-                                style={{ color: getCategoryColor(category) }}
-                              >
-                                {category}
-                              </Text>
-                              <Text className="text-gray-400 text-xs">
-                                {exercises.length} hareket
-                              </Text>
-                            </View>
-
-                            <View className="flex-row flex-wrap">
-                              {exercises.map((exercise: Exercise) => (
-                                <View
-                                  key={exercise.id}
-                                  className="border rounded-lg p-2 mr-2 mb-2"
-                                  style={{
-                                    backgroundColor:
-                                      getCategoryColor(category) + "15",
-                                    borderColor:
-                                      getCategoryColor(category) + "30",
-                                  }}
-                                >
-                                  <Text
-                                    className="text-xs font-medium"
-                                    style={{
-                                      color: getCategoryColor(category),
-                                    }}
-                                  >
-                                    {exercise.name}
-                                  </Text>
-                                </View>
-                              ))}
-                            </View>
-                          </View>
-                        )
-                      )}
-                    </View>
-                  )}
-                </View>
-              );
-            })
           )}
         </View>
       </ScrollView>

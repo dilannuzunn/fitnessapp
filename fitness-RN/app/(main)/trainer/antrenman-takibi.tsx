@@ -1,101 +1,254 @@
 // app/(main)/trainer/antrenman-takibi.tsx
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import CreateProgramModal from "@/components/CreateProgramModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useProgramStore } from "@/store/programStore";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const exerciseCategories = [
-  {
-    title: "Full Body",
-    exercises: [
-      "Burpees",
-      "Mountain Climbers",
-      "Jumping Jacks",
-      "Plank",
-      "High Knees",
-      "Bear Crawl",
-    ],
-    color: "#4F93FF",
-    icon: "body-outline",
-  },
-  {
-    title: "Göğüs",
-    exercises: [
-      "Push-ups",
-      "Bench Press",
-      "Chest Fly",
-      "Dips",
-      "Incline Press",
-      "Cable Fly",
-    ],
-    color: "#21BBD5",
-    icon: "fitness-outline",
-  },
-  {
-    title: "Kollar",
-    exercises: [
-      "Bicep Curls",
-      "Tricep Dips",
-      "Hammer Curls",
-      "Overhead Press",
-      "Close Grip Push-ups",
-      "Tricep Extension",
-    ],
-    color: "#4F93FF",
-    icon: "barbell-outline",
-  },
-  {
-    title: "Bacaklar",
-    exercises: [
-      "Squats",
-      "Lunges",
-      "Deadlifts",
-      "Calf Raises",
-      "Bulgarian Split Squats",
-      "Leg Press",
-    ],
-    color: "#21BBD5",
-    icon: "walk-outline",
-  },
-  {
-    title: "Sırt",
-    exercises: [
-      "Pull-ups",
-      "Rows",
-      "Lat Pulldown",
-      "Deadlifts",
-      "Reverse Fly",
-      "Shrugs",
-    ],
-    color: "#4F93FF",
-    icon: "shield-outline",
-  },
-  {
-    title: "Karın",
-    exercises: [
-      "Crunches",
-      "Plank",
-      "Russian Twists",
-      "Leg Raises",
-      "Bicycle Crunches",
-      "Dead Bug",
-    ],
-    color: "#21BBD5",
-    icon: "ellipse-outline",
-  },
-];
+const API_BASE_URL = "http://10.0.2.2:5000";
+
+// Backend'den gelen hareket verisi için interface
+interface BackendHareket {
+  HareketId: number;
+  HareketAdi: string;
+  ZorlukSeviyesi: string;
+  HareketMedia?: string;
+  KategoriAdlari: string[];
+}
+
+// Frontend için kategori interface
+interface ExerciseCategory {
+  title: string;
+  exercises: BackendHareket[];
+  color: string;
+  icon: string;
+}
 
 export default function AntrenmanTakibiScreen() {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
-  const { createTemplateProgram } = useProgramStore(); // addProgram yerine createTemplateProgram
+  const [hazirProgramlar, setHazirProgramlar] = useState([]);
+  const [backendHareketler, setBackendHareketler] = useState<BackendHareket[]>(
+    []
+  );
+  const [exerciseCategories, setExerciseCategories] = useState<
+    ExerciseCategory[]
+  >([]);
+  const [totalExercises, setTotalExercises] = useState(0);
+
+  // Backend'den hareketleri çek
+  const fetchHareketler = async () => {
+    try {
+      const token = await AsyncStorage.getItem("authToken");
+      if (!token) {
+        console.warn("Token bulunamadı");
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/uye/Hareket`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        const data: BackendHareket[] = await response.json();
+        console.log("✅ Hareketler yüklendi:", data);
+        console.log(
+          "🔍 Backend hareket isimleri:",
+          data.map((h) => h.HareketAdi)
+        );
+        setBackendHareketler(data);
+        setTotalExercises(data.length);
+
+        // Hareketleri kategorilere göre grupla
+        groupHareketlerByCategory(data);
+      } else {
+        console.error("❌ Hareketler yüklenemedi:", response.status);
+      }
+    } catch (error) {
+      console.error("❌ Hareketler API hatası:", error);
+    }
+  };
+
+  // Hareketleri kategoriye göre grupla
+  const groupHareketlerByCategory = (hareketler: BackendHareket[]) => {
+    // Kategorileri topla
+    const categoryMap: { [key: string]: BackendHareket[] } = {};
+
+    hareketler.forEach((hareket) => {
+      hareket.KategoriAdlari.forEach((kategori) => {
+        if (!categoryMap[kategori]) {
+          categoryMap[kategori] = [];
+        }
+        categoryMap[kategori].push(hareket);
+      });
+    });
+
+    // Kategori renklerini ve ikonlarını belirle
+    const categoryColors = [
+      "#4F93FF",
+      "#21BBD5",
+      "#FF6B6B",
+      "#4ECDC4",
+      "#45B7D1",
+      "#96CEB4",
+    ];
+    const categoryIcons = [
+      "body-outline",
+      "fitness-outline",
+      "barbell-outline",
+      "walk-outline",
+      "shield-outline",
+      "ellipse-outline",
+    ];
+
+    // ExerciseCategory formatında düzenle
+    const categories: ExerciseCategory[] = Object.keys(categoryMap).map(
+      (categoryName, index) => ({
+        title: categoryName,
+        exercises: categoryMap[categoryName],
+        color: categoryColors[index % categoryColors.length],
+        icon: categoryIcons[index % categoryIcons.length],
+      })
+    );
+
+    setExerciseCategories(categories);
+  };
+
+  // Backend'den hazır programları çek
+  const fetchHazirProgramlar = async () => {
+    try {
+      const token = await AsyncStorage.getItem("authToken");
+      if (!token) {
+        console.warn("Token bulunamadı");
+        return;
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/antrenor/HazirProgram`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("✅ Hazır programlar yüklendi:", data);
+        setHazirProgramlar(data);
+
+        // Toplam hareket sayısını hesapla
+        const toplam = data.reduce(
+          (sum: number, program: any) => sum + (program.HareketSayisi || 0),
+          0
+        );
+        setTotalExercises(toplam || 36);
+      } else {
+        console.error("❌ Hazır programlar yüklenemedi:", response.status);
+      }
+    } catch (error) {
+      console.error("❌ Hazır programlar API hatası:", error);
+    }
+  };
+
+  // Program oluşturma fonksiyonu - SUCCESS/FAILURE döndürür
+  const handleCreateProgram = async (programData: any): Promise<boolean> => {
+    try {
+      const token = await AsyncStorage.getItem("authToken");
+      if (!token) {
+        Alert.alert(
+          "Hata",
+          "Oturum açma bilgileri bulunamadı. Lütfen tekrar giriş yapın."
+        );
+        return false;
+      }
+
+      console.log("🔍 Modal'dan gelen data:", programData);
+      console.log(
+        "🔍 Backend hareketler:",
+        backendHareketler.map((h) => h.HareketAdi)
+      );
+
+      // Seçilen hareket isimlerini ID'lere çevir
+      const hareketIds: number[] = [];
+
+      if (programData.selectedExercises) {
+        for (const exerciseName of programData.selectedExercises) {
+          const hareket = backendHareketler.find(
+            (h) => h.HareketAdi === exerciseName
+          );
+          if (hareket) {
+            hareketIds.push(hareket.HareketId);
+            console.log("✅", exerciseName, "->", hareket.HareketId);
+          } else {
+            console.warn("❌", exerciseName, "bulunamadı");
+          }
+        }
+      }
+
+      console.log("🔍 Gönderilecek hareket ID'leri:", hareketIds);
+
+      if (hareketIds.length === 0) {
+        Alert.alert("Hata", "Hareket ID'leri bulunamadı!");
+        return false;
+      }
+
+      const requestBody = {
+        ProgramAdi: programData.name,
+        HareketIds: hareketIds,
+      };
+
+      console.log("🔍 Backend'e gönderilen:", requestBody);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/antrenor/HazirProgram`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(requestBody),
+        }
+      );
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log("✅ Program oluşturuldu:", result);
+        fetchHazirProgramlar();
+        return true;
+      } else {
+        const errorText = await response.text();
+        console.error("❌ Backend hatası:", response.status, errorText);
+        Alert.alert("Hata", `Program oluşturulamadı: ${response.status}`);
+        return false;
+      }
+    } catch (error) {
+      console.error("❌ Program oluşturma hatası:", error);
+      Alert.alert("Hata", "Backend'e bağlanılamadı");
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    fetchHareketler(); // Hareketleri çek
+    fetchHazirProgramlar(); // Hazır programları çek
+  }, []);
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="Antrenman Takibi" showBackButton={true} />
+      <PageHeader
+        title="Antrenman Takibi"
+        showBackButton={true}
+        showMenuButton={false}
+      />
 
       <ScrollView
         className="flex-1"
@@ -142,7 +295,9 @@ export default function AntrenmanTakibiScreen() {
           <View className="flex-row justify-between">
             <View className="bg-[#3A3D4A] rounded-2xl p-4 flex-1 mr-2 border border-[#4A5568]">
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-[#4F93FF] text-2xl font-bold">36</Text>
+                <Text className="text-[#4F93FF] text-2xl font-bold">
+                  {totalExercises}
+                </Text>
                 <Ionicons name="fitness" size={20} color="#4F93FF" />
               </View>
               <Text className="text-gray-400 text-sm">Toplam Hareket</Text>
@@ -150,10 +305,12 @@ export default function AntrenmanTakibiScreen() {
 
             <View className="bg-[#3A3D4A] rounded-2xl p-4 flex-1 ml-2 border border-[#4A5568]">
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-[#21BBD5] text-2xl font-bold">6</Text>
+                <Text className="text-[#21BBD5] text-2xl font-bold">
+                  {hazirProgramlar.length}
+                </Text>
                 <Ionicons name="grid" size={20} color="#21BBD5" />
               </View>
-              <Text className="text-gray-400 text-sm">Kategori</Text>
+              <Text className="text-gray-400 text-sm">Hazır Program</Text>
             </View>
           </View>
         </View>
@@ -213,8 +370,11 @@ export default function AntrenmanTakibiScreen() {
 
               {/* Hareket Listesi - Enhanced Grid */}
               <View className="flex-row flex-wrap -mx-1">
-                {category.exercises.map((exercise, exerciseIndex) => (
-                  <View key={exerciseIndex} className="w-1/2 px-1 mb-2">
+                {category.exercises.map((hareket, hareketIndex) => (
+                  <View
+                    key={`${hareket.HareketId}-${hareketIndex}`}
+                    className="w-1/2 px-1 mb-2"
+                  >
                     <TouchableOpacity
                       className="bg-[#3A3D4A] rounded-2xl p-4 border border-[#4A5568]"
                       style={{
@@ -238,16 +398,21 @@ export default function AntrenmanTakibiScreen() {
                             style={{ backgroundColor: category.color }}
                           />
                         </View>
-                        <Ionicons
-                          name="add-circle-outline"
-                          size={16}
-                          color={category.color}
-                        />
+                        <View className="flex-row items-center">
+                          <Text className="text-gray-400 text-xs mr-2">
+                            {hareket.ZorlukSeviyesi}
+                          </Text>
+                          <Ionicons
+                            name="add-circle-outline"
+                            size={16}
+                            color={category.color}
+                          />
+                        </View>
                       </View>
 
                       {/* Content */}
                       <Text className="text-white text-sm font-semibold mb-1">
-                        {exercise}
+                        {hareket.HareketAdi}
                       </Text>
                       <Text className="text-gray-500 text-xs">
                         Programa eklemek için tıklayın
@@ -283,8 +448,13 @@ export default function AntrenmanTakibiScreen() {
       <CreateProgramModal
         visible={isCreateModalVisible}
         onClose={() => setIsCreateModalVisible(false)}
-        onProgramCreated={() => setIsCreateModalVisible(false)}
-        onAddProgram={createTemplateProgram} // Template olarak kaydet
+        onAddProgram={async (programData) => {
+          const backendSuccess = await handleCreateProgram(programData);
+          if (backendSuccess) {
+            Alert.alert("Başarılı", "Program başarıyla oluşturuldu!");
+          }
+          setIsCreateModalVisible(false);
+        }}
       />
 
       <RoleBasedBottomNav role="trainer" activeTab="home" />

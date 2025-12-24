@@ -16,6 +16,7 @@ interface MemberStore {
   deleteMember: (id: number) => Promise<void>;
   getMemberById: (id: number) => MemberResponse | undefined;
   clearError: () => void;
+  updateMemberLocally: (updatedMember: any) => void;
 }
 
 export const useMemberStore = create<MemberStore>((set, get) => ({
@@ -81,4 +82,14 @@ export const useMemberStore = create<MemberStore>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+  updateMemberLocally: (updatedMember) => {
+    set((state) => ({
+      members: state.members.map((m) =>
+        // ID eşleşiyorsa güncelle, eşleşmiyorsa eskisi kalsın
+        m.Id === updatedMember.id || m.Telefon === updatedMember.Telefon
+          ? { ...m, ...updatedMember }
+          : m
+      ),
+    }));
+  },
 }));

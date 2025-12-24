@@ -75,9 +75,29 @@ export default function GrupDersleriScreen() {
       // Frontend'den backend formatına dönüştür
       const backendData = mapGroupClassToBackend(classData);
 
-      if ("id" in classData) {
-        // Güncelleme
-        await groupLessonService.updateGroupLesson(classData.id, backendData);
+      if (classData.id) {
+        // Güncelleme - GrupDersUpdateDto formatı
+        // TimeSpan formatına çevir (HH:mm -> HH:mm:ss)
+        const parseTimeToTimeSpan = (timeStr: string): string => {
+          const parts = timeStr.split(":");
+          const hours = parseInt(parts[0] || "0", 10);
+          const minutes = parseInt(parts[1] || "0", 10);
+          return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:00`;
+        };
+
+        const updateDto = {
+          DersIsmi: classData.name,
+          Tarih: new Date(),
+          MaxKatilimci: classData.capacity,
+          Aciklama: "",
+          AntrenorId: classData.trainerId,
+          DersGunleri: classData.days.map((day: string) => ({
+            Gun: day,
+            BaslangicSaati: parseTimeToTimeSpan(classData.startTime),
+            BitisSaati: parseTimeToTimeSpan(classData.endTime),
+          })),
+        };
+        await groupLessonService.updateGroupLesson(classData.id, updateDto);
         Alert.alert("Başarılı", "Grup dersi güncellendi");
       } else {
         // Yeni ekleme

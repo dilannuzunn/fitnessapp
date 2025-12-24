@@ -22,7 +22,8 @@ export default function TumUyelerScreen() {
   const [editingMember, setEditingMember] = useState<any>(null);
 
   // Zustand store
-  const { members, loading, loadMembers } = useMemberStore();
+  const { members, loading, loadMembers, updateMemberLocally } =
+    useMemberStore();
 
   // Sayfa yüklendiğinde üyeleri getir
   useEffect(() => {
@@ -61,6 +62,32 @@ export default function TumUyelerScreen() {
       // Paket bilgisini aktif listeden al (daha güncel)
       let packageInfo = member.PaketAdi || "Paket Yok";
 
+      const rawGender =
+        memberDetails.Cinsiyet !== undefined
+          ? memberDetails.Cinsiyet
+          : (memberDetails as any).cinsiyet;
+      console.log(
+        "DEBUG GENDER - Ham Veri:",
+        rawGender,
+        "Tipi:",
+        typeof rawGender
+      );
+      let genderString = "Erkek"; // Varsayılan
+
+      // Kontrol 1: Sayısal 1 veya String "1" gelirse -> Kadın
+      if (Number(rawGender) === 1) {
+        genderString = "Kadın";
+      }
+      // Kontrol 2: Direkt yazı olarak "Kadın" veya "Kadin" gelirse
+      else if (
+        typeof rawGender === "string" &&
+        (rawGender.toLowerCase() === "kadın" ||
+          rawGender.toLowerCase() === "kadin")
+      ) {
+        genderString = "Kadın";
+      }
+      console.log("DEBUG GENDER - Sonuç:", genderString);
+
       // Frontend formatına çevir
       const editMemberData = {
         id: memberDetails.Id,
@@ -71,9 +98,10 @@ export default function TumUyelerScreen() {
         birthDate: memberDetails.DogumTarihi
           ? formatDateForDisplay(memberDetails.DogumTarihi)
           : "",
-        gender: memberDetails.Cinsiyet === 1 ? "Kadın" : "Erkek",
+        gender: genderString,
         emergencyContact: memberDetails.AcilDurumTel || "",
         notes: memberDetails.Notlar || "",
+        fotograf: memberDetails.Fotograf || null,
       };
 
       console.log("Edit member data for modal:", editMemberData);
@@ -98,66 +126,81 @@ export default function TumUyelerScreen() {
   const handleSaveMember = useCallback(
     async (memberData: any) => {
       try {
-        console.log("Received member data:", memberData);
-        console.log(
-          "Member ID check (id):",
-          memberData.id,
-          "Type:",
-          typeof memberData.id
-        );
-        console.log(
-          "Member ID check (Id):",
-          memberData.Id,
-          "Type:",
-          typeof memberData.Id
-        );
+        console.log("Saving member data:", memberData);
 
         // Backend formatından gelen Id'yi kontrol et
-        const memberId = memberData.Id || memberData.id;
+        const memberId = memberData.id || memberData.Id;
 
-        if (memberId && memberId !== null && memberId !== 0) {
-          // Mevcut üyeyi güncelle
-          console.log("Updating existing member with ID:", memberId);
+        if (memberId) {
+          console.log("Updating member ID:", memberId);
+          const existingMember = members.find(
+            (m) =>
+              m.Id === memberId ||
+              m.Telefon === (memberData.phone || memberData.Telefon)
+          );
+          const oldPhotoUrl = existingMember?.Fotograf;
+
+          // 1. Backend'e gönder (Arka planda çalışsın)
           await memberService.updateMember(memberId, memberData);
-          Alert.alert("Başarılı", "Üye bilgileri güncellendi");
-        } else {
-          // Yeni üye ekle - id'leri kaldır
-          const { id, Id, ...newMemberData } = memberData;
+          const finalPhoto =
+            memberData.fotograf?.uri || memberData.Fotograf || oldPhotoUrl;
+          // 2. EKRANI ANINDA GÜNCELLE (Service'i bekleme, tekrar load yapma)
+          // Modal'dan gelen veriyi, listedeki kartın formatına çeviriyoruz.
+          const updatedListItem = {
+            Id: memberId,
+            // Modal 'Ad' ve 'Soyad'ı ayrı gönderiyor (EditMemberModal'da yapmıştık)
+            Ad: memberData.Ad || memberData.name.split(" ")[0],
+            Soyad:
+              memberData.Soyad || memberData.name.split(" ").slice(1).join(" "),
+            // Modal 'phone' diyor, Liste 'Telefon' bekliyor
+            Telefon: memberData.phone || memberData.Telefon,
+            // Modal 'package' diyor, Liste 'PaketAdi' bekliyor
+            PaketAdi: memberData.package || memberData.PaketAdi,
+            // Fotoğraf varsa onu da güncelle
+            Fotograf: finalPhoto,
+            Cinsiyet: memberData.Cinsiyet,
+          };
 
-          // Email alanının dolu olmasını sağla - benzersiz email oluştur
-          console.log("Original email:", newMemberData.Email);
-          if (!newMemberData.Email || newMemberData.Email.trim() === "") {
-            const timestamp = Date.now();
-            newMemberData.Email = `uye.${timestamp}@fitness.com`;
-            console.log("Generated email:", newMemberData.Email);
+          // Store'daki özel fonksiyonu tetikle (Listeyi yeniden çekmeden RAM'de günceller)
+          if (updateMemberLocally) {
+            updateMemberLocally(updatedListItem);
           } else {
-            console.log("Using provided email:", newMemberData.Email);
+            // Eğer store güncellenmediyse mecburen loadMembers (Yedek)
+            await loadMembers();
           }
 
-          console.log("Adding new member with email:", newMemberData.Email);
-          console.log("Full member data:", newMemberData);
+          Alert.alert("Başarılı", "Üye bilgileri güncellendi");
+        } else {
+          // ============================================================
+          // EKLEME İŞLEMİ (ADD)
+          // ============================================================
+
+          // Yeni üye için ID'leri temizle
+          const { id, Id, ...newMemberData } = memberData;
+
+          // Otomatik Email Oluşturma (Eğer boşsa)
+          if (!newMemberData.Email && !newMemberData.email) {
+            const timestamp = Date.now();
+            newMemberData.Email = `uye.${timestamp}@fitness.com`;
+          }
+
+          console.log("Adding new member:", newMemberData);
           await memberService.addMember(newMemberData);
-          Alert.alert(
-            "Başarılı",
-            `${newMemberData.Ad} ${newMemberData.Soyad} başarıyla sisteme eklendi ve ${newMemberData.PaketAdi} paketine abone oldu.`
-          );
+
+          // Yeni eklenen üyenin ID'sini bilmediğimiz için burada mecburen listeyi yeniliyoruz
+          await loadMembers();
+
+          Alert.alert("Başarılı", "Yeni üye sisteme eklendi.");
         }
 
-        // Abonelik işleminin tamamlanması için bekleme
-        console.log("Waiting for subscription to be processed...");
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-
-        // Listeyi yenile
-        await loadMembers();
-
-        // Modal'ı kapat
+        // Her durumda modalı kapat
         handleCloseModal();
       } catch (error) {
         console.error("Save member error:", error);
-        Alert.alert("Hata", "Üye kaydedilirken bir hata oluştu");
+        Alert.alert("Hata", "İşlem sırasında bir hata oluştu.");
       }
     },
-    [loadMembers, handleCloseModal]
+    [loadMembers, handleCloseModal, updateMemberLocally] // updateMemberLocally dependency eklemeyi unutma
   );
 
   const handleDeleteMember = useCallback(async (memberId: number) => {

@@ -15,6 +15,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
+import { useAuthStore } from "@/store/authStore";
+
 export default function TrainerScreen() {
   // Modal state'i
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
@@ -25,6 +27,11 @@ export default function TrainerScreen() {
     weight: "65",
     age: "22",
   });
+  const { clearAuth } = useAuthStore();
+  const handleLogout = async () => {
+    await clearAuth();
+    router.replace("/(auth)/otp");
+  };
 
   const menuItems = [
     { title: "Salon\nDetayları", icon: "card-outline" },
@@ -76,7 +83,19 @@ export default function TrainerScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader title="DIDPOOLFIT" showBackButton={true} />
+      <PageHeader
+        title="DIDPOOLFIT"
+        showBackButton={false}
+        showMenuButton={false}
+      />
+
+      {/* Çıkış Butonu */}
+      <TouchableOpacity
+        onPress={handleLogout}
+        className="absolute top-16 right-6 z-50 px-4 py-4"
+      >
+        <Text className="text-[#21BBD5] font-semibold text-base">Çıkış</Text>
+      </TouchableOpacity>
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Kullanıcı Profil Kartı */}

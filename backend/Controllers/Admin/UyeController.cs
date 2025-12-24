@@ -27,10 +27,12 @@ namespace FitnessApp.Controllers
                 .Where(k => k.rol == rol_tipi.uye)
                 .Select(k => new
                 {
+                    k.kullanici_id,
                     k.ad,
                     k.soyad,
                     k.telefon,
                     k.Fotograf,
+                    k.cinsiyet,
                     AktifAbonelik = k.Abonelikler
                         .Where(a => a.durum == abonelik_durum_enum.aktif) // ✅ sadece aktif abonelik
                         .OrderByDescending(a => a.BaslangicTarihi)
@@ -46,10 +48,12 @@ namespace FitnessApp.Controllers
 
             var uyelerDto = uyelerRaw.Select(u => new UyeListeDto
             {
+                Id = u.kullanici_id,
                 Ad = u.ad,
                 Soyad = u.soyad,
                 Telefon = u.telefon,
                 Fotograf = u.Fotograf,
+                Cinsiyet = u.cinsiyet,
                 PaketAdi = u.AktifAbonelik?.paket_adi ?? "Paket Yok",
                 KalanGun = u.AktifAbonelik != null
                     ? Math.Max(0, (int)(u.AktifAbonelik.BitisTarihi - DateTime.Now).TotalDays)

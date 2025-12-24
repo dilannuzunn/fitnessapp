@@ -6,12 +6,8 @@ using Hangfire.PostgreSql;
 using System.Text.Json.Serialization;
 using static FitnessApp.Enums.Enums;
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
-var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.ConfigureKestrel(options =>
-{
-    options.ListenAnyIP(5000); 
-});
 
+var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -77,6 +73,7 @@ builder.Services.AddScoped<AuthHelper>();
 builder.Services.AddScoped<QrService>();
 builder.Services.AddScoped<MailService>();
 builder.Services.AddScoped<FirebaseUploader>();
+builder.Services.AddHttpClient<GroqService>();
 
 // 🔹 Hangfire
 builder.Services.AddHangfire(config =>

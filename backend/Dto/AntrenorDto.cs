@@ -73,7 +73,7 @@ namespace FitnessApp.Dto
     public string Telefon { get; set; }
     public string Email { get; set; }
     public DateTime? DogumTarihi { get; set; }
-    public cinsiyet_enum? Cinsiyet { get; set; }
+    public cinsiyet_enum Cinsiyet { get; set; }
     public izin_durumu_enum? İzinDurumu { get; set; }
     public decimal? SaatlikUcret { get; set; }
     public int? DeneyimYili { get; set; }
@@ -96,6 +96,7 @@ namespace FitnessApp.Dto
         public cinsiyet_enum Cinsiyet { get; set; }
 
         public IFormFile? Fotograf { get; set; }
+        public IFormFile sertifikaYolu { get; set; }
         public AntrenorBilgiCreateDto AntrenorBilgi { get; set; }
     }
 

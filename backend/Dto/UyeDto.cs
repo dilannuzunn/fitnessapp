@@ -7,12 +7,15 @@ namespace FitnessApp.Dto
 {
     public class UyeListeDto
     {
+        public int Id { get; set; }
         public string Ad { get; set; } = null!;
         public string Soyad { get; set; } = null!;
         public string Telefon { get; set; } = null!;
         public string? PaketAdi { get; set; }
         public string? Fotograf { get; set; }
         public int KalanGun { get; set; }
+        public cinsiyet_enum Cinsiyet { get; set; }
+
     }
 
     public class UyeDetayDto

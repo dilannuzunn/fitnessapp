@@ -29,6 +29,7 @@ public class GrupDersController : Controller
                 Tarih = d.Tarih,
                 MaxKatilimci = d.MaxKatilimci,
                 Aciklama = d.Aciklama,
+                AntrenorId = d.DersAntrenor?.FirstOrDefault()?.AntrenorId,
                 KatilimciSayisi = _context.DersKatilim.Count(k => k.DersId == d.GrupDersId),
                 DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
                 {
@@ -57,6 +58,7 @@ public class GrupDersController : Controller
             Tarih = ders.Tarih,
             MaxKatilimci = ders.MaxKatilimci,
             Aciklama = ders.Aciklama,
+            AntrenorId = ders.DersAntrenor?.FirstOrDefault()?.AntrenorId,
             KatilimciSayisi = _context.DersKatilim.Count(k => k.DersId == ders.GrupDersId),
             DersGunleri = ders.DersGunleri.Select(g => new DersGunleriDto
             {
@@ -74,10 +76,33 @@ public class GrupDersController : Controller
     {
         var ders = await _context.GrupDersleri
             .Include(g => g.DersGunleri)
+            .Include(g => g.DersAntrenor)
             .FirstOrDefaultAsync(g => g.GrupDersId == id);
 
         if (ders == null)
             return NotFound(new { success = false, message = "Ders bulunamadı." });
+
+        // Antrenör güncellemesi sadece AntrenorId gönderildiğinde yapılır
+        if (dto.AntrenorId.HasValue && dto.AntrenorId.Value > 0)
+        {
+            var mevcutAntrenor = ders.DersAntrenor?.FirstOrDefault();
+            if (mevcutAntrenor == null || mevcutAntrenor.AntrenorId != dto.AntrenorId.Value)
+            {
+                // Eski antrenör ilişkisini kaldır
+                if (mevcutAntrenor != null)
+                {
+                    _context.DersAntrenor.Remove(mevcutAntrenor);
+                }
+
+                // Yeni antrenör ilişkisini ekle
+                var yeniDersAntrenor = new DersAntrenor
+                {
+                    DersId = id,
+                    AntrenorId = dto.AntrenorId.Value
+                };
+                _context.DersAntrenor.Add(yeniDersAntrenor);
+            }
+        }
 
         ders.DersIsmi=dto.DersIsmi;
         ders.Tarih = dto.Tarih;

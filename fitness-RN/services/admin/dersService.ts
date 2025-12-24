@@ -22,6 +22,7 @@ export interface GroupLesson {
   Saat: string;
   MaxKatilimci: number;
   Aciklama?: string;
+  AntrenorId?: number;
   DersGunleri: Array<{
     Id: number;
     Gun: string;
@@ -104,32 +105,47 @@ export const mapGroupLessonToFrontend = (lesson: GroupLesson): GroupClass => {
     days: lesson.DersGunleri ? lesson.DersGunleri.map((g) => g.Gun) : [],
     capacity: lesson.MaxKatilimci || 0,
     currentCapacity: Math.floor(Math.random() * (lesson.MaxKatilimci || 10)),
-    instructor: "Antrenör",
-    trainerId: 0,
+    instructor: "Antrenör", // Bu bilgi backend'den gelmiyor, trainer store'dan alınabilir
+    trainerId: lesson.AntrenorId || 0,
     status: "Düzenle" as const,
   };
 };
 
 // Frontend'den gelen GroupClass'ı backend formatına dönüştür
 export const mapGroupClassToBackend = (classData: any): GroupLessonDto => {
-  const timeParts = classData.time.includes("-")
-    ? classData.time.split("-")
-    : classData.time.split(" - ");
+  // startTime ve endTime direkt olarak geliyorsa kullan, yoksa time'dan parse et
+  let startTime = classData.startTime || "00:00";
+  let endTime = classData.endTime || "00:00";
 
-  const startTime = timeParts[0]?.trim() || "00:00";
-  const endTime = timeParts[1]?.trim() || "00:00";
+  if (!startTime || !endTime) {
+    const timeParts = (classData.time || "").includes("-")
+      ? classData.time.split("-")
+      : classData.time.split(" - ");
+    startTime = timeParts[0]?.trim() || "00:00";
+    endTime = timeParts[1]?.trim() || "00:00";
+  }
+
+  // TimeSpan formatına çevir (HH:mm -> HH:mm:ss formatında string)
+  const parseTimeToTimeSpan = (timeStr: string): string => {
+    const parts = timeStr.split(":");
+    const hours = parseInt(parts[0] || "0", 10);
+    const minutes = parseInt(parts[1] || "0", 10);
+    return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:00`;
+  };
 
   return {
-    DersAdi: classData.name,
-    BaslangicSaati: startTime,
-    BitisSaati: endTime,
-    AntrenorId: classData.trainerId || 0,
-    Gunler: (classData.days || []).map((gun: string) => ({
+    DersIsmi: classData.DersIsmi || classData.name,
+    Tarih: classData.Tarih || new Date(),
+    BaslangicSaati: parseTimeToTimeSpan(startTime),
+    BitisSaati: parseTimeToTimeSpan(endTime),
+    AntrenorId: classData.AntrenorId || classData.trainerId || 0,
+    Gunler: (classData.Gunler || classData.days || []).map((gun: string) => ({
       Gun: gun,
-      BaslangicSaati: startTime,
-      BitisSaati: endTime,
+      BaslangicSaati: parseTimeToTimeSpan(startTime),
+      BitisSaati: parseTimeToTimeSpan(endTime),
     })),
-    MaxKatilimci: classData.capacity || 0,
+    MaxKatilimci: classData.MaxKatilimci || classData.capacity || 0,
+    Aciklama: classData.Aciklama || "",
   };
 };
 

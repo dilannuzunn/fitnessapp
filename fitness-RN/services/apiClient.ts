@@ -32,6 +32,13 @@ class ApiClient {
 
     return headers;
   }
+  // Yardımcı Fonksiyon: Verinin FormData olup olmadığını anla
+  private isFormData(data: any): boolean {
+    return (
+      (data && typeof FormData !== "undefined" && data instanceof FormData) ||
+      (data && data.constructor && data.constructor.name === "FormData")
+    );
+  }
 
   async get<T>(endpoint: string, options?: RequestOptions): Promise<T> {
     try {
@@ -59,10 +66,22 @@ class ApiClient {
   ): Promise<T> {
     try {
       const headers = await this.getHeaders(options);
+      let body;
+
+      // GÜNCELLEME: Daha sağlam FormData kontrolü
+      if (this.isFormData(data)) {
+        console.log(
+          "Gönderilen veri FormData olarak algılandı. Content-Type siliniyor..."
+        );
+        body = data;
+        delete headers["Content-Type"];
+      } else {
+        body = data ? JSON.stringify(data) : undefined;
+      }
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
         method: "POST",
         headers,
-        body: data ? JSON.stringify(data) : undefined,
+        body,
       });
 
       if (!response.ok) {
@@ -72,7 +91,7 @@ class ApiClient {
 
       // Response boş olabilir
       const contentType = response.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
+      if (contentType) {
         return await response.json();
       }
       return (await response.text()) as any;
@@ -89,24 +108,28 @@ class ApiClient {
   ): Promise<T> {
     try {
       const headers = await this.getHeaders(options);
+      let body;
+
+      if (this.isFormData(data)) {
+        console.log("PUT: Veri FormData. Header temizleniyor.");
+        body = data;
+        delete headers["Content-Type"];
+      } else {
+        body = data ? JSON.stringify(data) : undefined;
+      }
+
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
         method: "PUT",
         headers,
-        body: JSON.stringify(data),
+        body,
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error(`PUT ${endpoint} failed:`);
-        console.error(`Status: ${response.status}`);
-        console.error(`Response: ${errorText}`);
-        console.error(`Request Body:`, JSON.stringify(data, null, 2));
-        throw new Error(
-          `HTTP error! status: ${response.status} - ${errorText}`
-        );
+        throw new Error(errorText || `HTTP error! status: ${response.status}`);
       }
 
-      // Response boş olabilir
+      // JSON dönüş kontrolü
       const contentType = response.headers.get("content-type");
       if (contentType && contentType.includes("application/json")) {
         return await response.json();
@@ -129,7 +152,6 @@ class ApiClient {
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-
       // Response boş olabilir
       const contentType = response.headers.get("content-type");
       if (contentType && contentType.includes("application/json")) {

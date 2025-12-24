@@ -24,9 +24,20 @@ export default function DateInput({
   // value değiştiğinde selectedDate'i güncelle
   const getSelectedDate = useCallback(() => {
     if (value) {
-      return parseDate(value);
+      const parsed = parseDate(value);
+      // Parse edilen tarih geçerli mi kontrol et (1970'ten sonra olmalı)
+      if (parsed && parsed.getFullYear() >= 1970) {
+        return parsed;
+      }
     }
-    return maxDate ? new Date() : new Date(Date.now() + 86400000); // İlerideki bir tarih
+    // Varsayılan tarih: maxDate true ise bugün, false ise gelecek bir tarih
+    // Her zaman 1970'ten sonra bir tarih döndür
+    const defaultDate = maxDate ? new Date() : new Date(Date.now() + 86400000);
+    // Eğer varsayılan tarih 1970'ten önceyse (olması gerekmez ama güvenlik için), bugünü kullan
+    if (defaultDate.getFullYear() < 1970) {
+      return new Date();
+    }
+    return defaultDate;
   }, [value, maxDate]);
 
   const [selectedDate, setSelectedDate] = useState(getSelectedDate());
@@ -36,26 +47,35 @@ export default function DateInput({
     setSelectedDate(getSelectedDate());
   }, [value, getSelectedDate]);
 
-  function parseDate(dateString: string): Date {
-    if (!dateString) return new Date();
+  function parseDate(dateString: string): Date | null {
+    if (!dateString || dateString.trim() === "") return null;
     const parts = dateString.split(".");
     if (parts.length === 3) {
       const day = parseInt(parts[0], 10);
       const month = parseInt(parts[1], 10);
       const year = parseInt(parts[2], 10);
-      
-      // Geçerli bir tarih mi kontrol et
-      if (!isNaN(day) && !isNaN(month) && !isNaN(year) && year > 1900) {
+
+      // Geçerli bir tarih mi kontrol et (1970'ten sonra olmalı)
+      if (
+        !isNaN(day) &&
+        !isNaN(month) &&
+        !isNaN(year) &&
+        year >= 1970 &&
+        year < 2100
+      ) {
         const date = new Date(year, month - 1, day);
         // Tarihin geçerli olduğunu doğrula
-        if (date.getFullYear() === year && 
-            date.getMonth() === month - 1 && 
-            date.getDate() === day) {
+        if (
+          date.getFullYear() === year &&
+          date.getMonth() === month - 1 &&
+          date.getDate() === day &&
+          date.getFullYear() >= 1970
+        ) {
           return date;
         }
       }
     }
-    return new Date();
+    return null;
   }
 
   function formatDateToString(date: Date): string {
@@ -116,6 +136,7 @@ export default function DateInput({
             display={Platform.OS === "ios" ? "spinner" : "default"}
             onChange={handleDateChange}
             maximumDate={maxDate ? new Date() : undefined}
+            minimumDate={new Date(1970, 0, 1)} // 1970'ten sonraki tarihleri seçebilmek için
             textColor="#FFFFFF"
           />
           {Platform.OS === "ios" && (

@@ -120,12 +120,24 @@ RecurringJob.AddOrUpdate<BildirimService>(
     service => service.SendBirthdayNotifications(),
     "0 8 * * *"
 );
+// Yeni abonelikleri her saat başı kontrol et ve hoş geldin mesajı gönder
+RecurringJob.AddOrUpdate<BildirimService>(
+    "yeni-abonelik-bildirimi",
+    service => service.SendNewSubscriptionWelcome(),
+    "0 * * * *" 
+);
 
 // Özel ders hatırlatmalarını her saat başı çalıştır
 RecurringJob.AddOrUpdate<BildirimService>(
     "ozel-ders-hatirlatma",
     service => service.SendPrivateLessonReminders(),
     "0 * * * *"
+);
+// Abonelik bitiş hatırlatmalarını her gün 09:00'da çalıştır
+RecurringJob.AddOrUpdate<BildirimService>(
+    "abonelik-bitis-15-gun",
+    service => service.SendSubscriptionExpiryReminders(),
+    "0 9 * * *"
 );
 
 // Grup ders hatırlatmalarını her saat başı çalıştır

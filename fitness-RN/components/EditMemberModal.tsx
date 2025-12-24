@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { Image, Alert } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import {
   View,
   ScrollView,
@@ -21,6 +23,7 @@ interface Member {
   gender?: string;
   emergencyContact?: string;
   notes?: string;
+  fotograf?: string;
 }
 
 interface EditMemberModalProps {
@@ -53,6 +56,33 @@ export default function EditMemberModal({
   const [packages, setPackages] = useState<Array<{ id: number; name: string }>>(
     []
   );
+  const [photo, setPhoto] = useState<string | null>(null);
+  // Fotoğraf seçme fonksiyonu
+  const pickImage = async () => {
+    try {
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (permission.status !== "granted") {
+        Alert.alert(
+          "İzin Gerekli",
+          "Fotoğraf seçmek için galeri izni gereklidir"
+        );
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setPhoto(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error("Fotoğraf seçme hatası:", error);
+      Alert.alert("Hata", "Fotoğraf seçilirken bir hata oluştu");
+    }
+  };
 
   const genders = ["Erkek", "Kadın"];
 
@@ -81,19 +111,63 @@ export default function EditMemberModal({
 
   useEffect(() => {
     if (member) {
+      console.log("[EditMemberModal] Gelen member:", member);
       const nameParts = (member.name || "").split(" ");
-      setFirstName(nameParts[0] || "");
-      setLastName(nameParts.slice(1).join(" ") || "");
-      setPhone(member.phone);
-      setEmail(member.email || "");
-      setSelectedPackage(member.package);
+      setFirstName(nameParts[0] || firstName);
+      setLastName(nameParts.slice(1).join(" ") || lastName);
+      setPhone(member.phone ?? phone);
+      setEmail(member.email ?? email);
+      setSelectedPackage(member.package ?? selectedPackage);
       // Paket ID'sini bulmaya çalış
       const foundPkg = packages.find((p) => p.name === member.package);
-      setSelectedPackageId(foundPkg?.id || null);
-      setBirthDate(member.birthDate || "");
-      setGender(member.gender || "");
-      setEmergencyContact(member.emergencyContact || "");
-      setNotes(member.notes || "");
+      setSelectedPackageId(foundPkg?.id ?? selectedPackageId);
+      setBirthDate(member.birthDate ?? birthDate);
+
+      const incomingGender = member.gender;
+      console.log("[EditMemberModal] Gelen Cinsiyet:", incomingGender);
+      let matchedGender = "Erkek";
+      if (incomingGender) {
+        const lowerGender = incomingGender.toString().toLowerCase();
+        if (
+          lowerGender === "kadın" ||
+          lowerGender === "kadin" ||
+          lowerGender === "female" ||
+          lowerGender === "1"
+        ) {
+          matchedGender = "Kadın"; // `genders` dizisindeki yazımla AYNI olmalı
+        }
+      } else if (
+        (member as any).Cinsiyet === 1 ||
+        (member as any).cinsiyet === 1
+      ) {
+        matchedGender = "Kadın";
+      }
+      console.log("[EditMemberModal] Eşleşen Cinsiyet:", matchedGender);
+      setGender(matchedGender);
+
+      setEmergencyContact(member.emergencyContact ?? emergencyContact);
+      setNotes(member.notes ?? notes);
+      const incomingPhoto =
+        (member as any).fotograf ||
+        (member as any).Fotograf ||
+        (member as any).photo;
+      setPhoto(incomingPhoto || null);
+      // State'leri logla
+      setTimeout(() => {
+        console.log("[EditMemberModal] State:", {
+          firstName: nameParts[0] || firstName,
+          lastName: nameParts.slice(1).join(" ") || lastName,
+          phone: member.phone ?? phone,
+          email: member.email ?? email,
+          selectedPackage: member.package ?? selectedPackage,
+          selectedPackageId: foundPkg?.id ?? selectedPackageId,
+          birthDate: member.birthDate ?? birthDate,
+          gender: member.gender ?? gender,
+          emergencyContact: member.emergencyContact ?? emergencyContact,
+          notes: member.notes ?? notes,
+          photo: (member as any)?.photo ?? photo,
+        });
+      }, 500);
     } else {
       // Yeni üye ekleme
       setFirstName("");
@@ -106,19 +180,33 @@ export default function EditMemberModal({
       setGender("");
       setEmergencyContact("");
       setNotes("");
+      setPhoto(null);
     }
   }, [member, packages]);
 
   const handleSave = useCallback(() => {
+    // Zorunlu alanlar kontrolü (notlar hariç hepsi dolu olmalı)
+    if (
+      !firstName.trim() ||
+      !lastName.trim() ||
+      !phone.trim() ||
+      !email.trim() ||
+      !selectedPackage ||
+      !birthDate.trim() ||
+      !gender ||
+      !emergencyContact.trim()
+    ) {
+      Alert.alert("BİLGİLERİ EKSİKSİZ DOLDURUNUZ");
+      return;
+    }
+
     // Doğum tarihini düzgün formata çevir
     let formattedBirthDate = null;
     if (birthDate) {
       try {
-        // "GG.AA.YYYY" formatından Date objesine çevir
         const parts = birthDate.split(".");
         if (parts.length === 3) {
           const [day, month, year] = parts;
-          // UTC Date objesi oluştur ve ISO string'e çevir
           const dateObj = new Date(
             Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day))
           );
@@ -128,58 +216,54 @@ export default function EditMemberModal({
         console.error("Date parsing error:", error);
       }
     }
+    // Fotoğraf objesini hazırla
+    let photoData = null;
+    if (photo && photo.startsWith("file://")) {
+      const filename = photo.split("/").pop() || "profile.jpg";
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image/jpeg`;
 
-    console.log("=== EDIT MEMBER MODAL SAVE ===");
-    console.log("firstName:", firstName);
-    console.log("lastName:", lastName);
-    console.log("phone:", phone);
-    console.log("email:", email);
-    console.log("selectedPackage:", selectedPackage);
-    console.log("birthDate:", birthDate);
-    console.log("formattedBirthDate:", formattedBirthDate);
-    console.log("gender:", gender);
-    console.log("emergencyContact:", emergencyContact);
-    console.log("notes:", notes);
-
-    // Backend'e uygun format için UyeDetayDto formatını kullan (PascalCase)
-    const memberData: any = {
-      Ad: firstName.trim() || "",
-      Soyad: lastName.trim() || "",
-      Email: email.trim() || "",
-      Telefon: phone.trim() || "",
-      Rol: 0, // Backend'te rol_tipi.uye enum değeri (0=uye, 1=antrenor, 2=admin)
-      DogumTarihi: formattedBirthDate,
-      Cinsiyet: gender === "Erkek" ? 0 : gender === "Kadın" ? 1 : 0, // 0=erkek, 1=kadin enum değerleri
-      AcilDurumTel: emergencyContact.trim() || "",
-      Notlar: notes.trim() || "",
-      PaketId: selectedPackageId, // Paket ID'si gönder
-      PaketAdi: selectedPackage || "", // Paket adını da ekleyelim (opsiyonel)
-      KalanGun: 0, // Default değer
-      Token: "00000000-0000-0000-0000-000000000000", // Default GUID
-    };
-
-    // Sadece düzenleme modunda Id ekle (yeni üye eklerken Id gönderme)
-    if (member?.id) {
-      memberData.Id = member.id;
+      photoData = {
+        uri: photo,
+        name: filename,
+        type: type,
+      };
     }
-
-    console.log("Final member data to save:", memberData);
-    console.log("=== EDIT MEMBER MODAL SAVE END ===");
-
-    console.log("Saving member data:", memberData);
-    onSave(memberData);
+    const cinsiyetEnum = gender === "Kadın" ? 1 : 0;
+    // 4. FormData YERİNE Düz Obje Gönderiyoruz (Service bunu işleyecek)
+    const rawData = {
+      id: member?.id,
+      name: `${firstName.trim()} ${lastName.trim()}`, // İsimleri birleştirip gönderiyoruz, service ayıracak
+      Ad: firstName.trim(), // Yedek olarak ayrı ayrı da gönderelim
+      Soyad: lastName.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      birthDate: formattedBirthDate,
+      gender: gender, // "Erkek" veya "Kadın" string olarak gidiyor
+      Cinsiyet: cinsiyetEnum,
+      emergencyContact: emergencyContact.trim(),
+      notes: notes.trim(),
+      package: selectedPackage,
+      selectedPackageId: selectedPackageId,
+      fotograf: photoData, // Hazırladığımız dosya objesi
+    };
+    console.log("Modal'dan çıkan veri (Cinsiyet Kontrol):", rawData.Cinsiyet); // Log ile kontrol et
+    console.log("Modal'dan çıkan veri:", rawData);
+    onSave(rawData);
     onClose();
   }, [
     firstName,
     lastName,
     phone,
     email,
-    selectedPackage, // Paket seçimini dependency'e ekledik
+    selectedPackage,
+    selectedPackageId,
     birthDate,
     gender,
     emergencyContact,
     notes,
     member,
+    photo,
     onSave,
     onClose,
   ]);
@@ -214,6 +298,39 @@ export default function EditMemberModal({
         </View>
 
         <ScrollView className="flex-1 p-6" showsVerticalScrollIndicator={false}>
+          {/* Profil Fotoğrafı Alanı */}
+          <View className="mb-8">
+            <Text className="text-white text-lg font-bold mb-4">
+              Profil Fotoğrafı
+            </Text>
+            <TouchableOpacity
+              onPress={pickImage}
+              className="bg-[#3A4857] rounded-2xl p-8 items-center justify-center border-2 border-dashed border-[#21BBD5]"
+            >
+              {photo ? (
+                <View className="items-center">
+                  <Image
+                    source={{ uri: photo }}
+                    style={{ width: 120, height: 120, borderRadius: 60 }}
+                  />
+                  <Text className="text-[#21BBD5] text-sm mt-4 font-medium">
+                    Fotoğrafı Değiştir
+                  </Text>
+                </View>
+              ) : (
+                <View className="items-center">
+                  <Ionicons name="camera-outline" size={48} color="#21BBD5" />
+                  <Text className="text-white text-base font-semibold mt-3">
+                    Fotoğraf Yükle
+                  </Text>
+                  <Text className="text-gray-400 text-xs mt-1 text-center">
+                    Galeriden fotoğraf seçmek için dokunun
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          </View>
+
           {/* Temel Bilgiler */}
           <View className="mb-6">
             <Text className="text-white text-lg font-bold mb-4">
@@ -221,19 +338,21 @@ export default function EditMemberModal({
             </Text>
 
             <View className="mb-6">
-              <Text className="text-white text-base font-medium mb-2">Ad</Text>
+              <Text className="text-white text-base font-medium mb-2">
+                Ad *
+              </Text>
               <RNTextInput
                 className="bg-[#3A4857] text-white p-4 rounded-xl"
                 value={firstName}
                 onChangeText={setFirstName}
-                placeholder="Üye adı"
+                placeholder="Üye adı "
                 placeholderTextColor="#9CA3AF"
               />
             </View>
 
             <View className="mb-6">
               <Text className="text-white text-base font-medium mb-2">
-                Soyad
+                Soyad *
               </Text>
               <RNTextInput
                 className="bg-[#3A4857] text-white p-4 rounded-xl"
@@ -247,13 +366,13 @@ export default function EditMemberModal({
             <PhoneNumberInput
               value={phone}
               onChangeText={setPhone}
-              label="Telefon"
+              label="Telefon *"
               showIcon={true}
             />
 
             <View className="mb-6">
               <Text className="text-white text-base font-medium mb-2">
-                Cinsiyet
+                Cinsiyet *
               </Text>
               <View className="flex-row bg-[#3A4857] rounded-xl p-1">
                 {genders.map((g) => (
@@ -278,7 +397,7 @@ export default function EditMemberModal({
 
             <View className="mb-6">
               <Text className="text-white text-base font-medium mb-2">
-                E-mail
+                E-mail *
               </Text>
               <RNTextInput
                 className="bg-[#3A4857] text-white p-4 rounded-xl"
@@ -293,7 +412,7 @@ export default function EditMemberModal({
             <BirthDateInput
               value={birthDate}
               onChangeText={setBirthDate}
-              label="Doğum Tarihi"
+              label="Doğum Tarihi *"
               placeholder="GG.AA.YYYY"
             />
           </View>
@@ -332,24 +451,17 @@ export default function EditMemberModal({
           </View>
 
           {/* Acil Durum İletişim */}
-          <View className="mb-6">
-            <Text className="text-white text-base font-medium mb-2">
-              Acil Durum İletişim
-            </Text>
-            <RNTextInput
-              className="bg-[#3A4857] text-white p-4 rounded-xl"
-              value={emergencyContact}
-              onChangeText={setEmergencyContact}
-              placeholder="Acil durum telefon"
-              keyboardType="phone-pad"
-              placeholderTextColor="#9CA3AF"
-            />
-          </View>
+          <PhoneNumberInput
+            value={emergencyContact}
+            onChangeText={setEmergencyContact}
+            label="Acil Durum İletişim *"
+            showIcon={true}
+          />
 
           {/* Notlar */}
           <View className="mb-6">
             <Text className="text-white text-base font-medium mb-2">
-              Notlar
+              Notlar (isteğe bağlı)
             </Text>
             <RNTextInput
               className="bg-[#3A4857] text-white p-4 rounded-xl"

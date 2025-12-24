@@ -50,21 +50,15 @@ export default function TumAntrenorlerScreen() {
   }, []);
 
   const handleSaveTrainer = useCallback(
-    async (trainerData: any) => {
+    async (data: { id?: number; formData: FormData }) => {
       try {
-        // Frontend formatından backend formatına dönüştür
-        const backendTrainerData = mapTrainerFrontendToBackend(trainerData);
-
-        if (trainerData.id) {
+        if (data.id) {
           // Mevcut antrenörü güncelle
-          const result = await trainerService.updateTrainer(
-            trainerData.id,
-            backendTrainerData
-          );
+          await trainerService.updateTrainer(data.id, data.formData);
           Alert.alert("Başarılı", "Antrenör bilgileri güncellendi");
         } else {
-          // Yeni antrenör ekle
-          const result = await trainerService.addTrainer(backendTrainerData);
+          // Yeni antrenör ekle - FormData'yı direkt gönder
+          const result = await trainerService.addTrainer(data.formData);
           console.log("Add trainer result:", result);
           Alert.alert("Başarılı", "Yeni antrenör eklendi");
         }

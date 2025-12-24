@@ -66,6 +66,25 @@ namespace FitnessApp.Dto
         public IFormFile? FotografYolu { get; set; }
         public List<String> CalismaGunleri { get; set; } = new();
     }
+    public class AdminAntrenorProfilUpdateDto
+{
+    public string Ad { get; set; }
+    public string Soyad { get; set; }
+    public string Telefon { get; set; }
+    public string Email { get; set; }
+    public DateTime? DogumTarihi { get; set; }
+    public cinsiyet_enum? Cinsiyet { get; set; }
+    public izin_durumu_enum? İzinDurumu { get; set; }
+    public decimal? SaatlikUcret { get; set; }
+    public int? DeneyimYili { get; set; }
+
+    public List<string>? Uzmanlik { get; set; }
+    public IFormFile? SertifikaYolu { get; set; }
+    public IFormFile? FotografYolu { get; set; }
+    public List<AntrenorGunleriDto> CalismaGunleri { get; set; } = new();
+
+}
+
 
     public class AntrenorCreateDto
     {

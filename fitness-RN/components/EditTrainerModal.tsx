@@ -20,7 +20,7 @@ interface EditTrainerModalProps {
   visible: boolean;
   trainer: Trainer | null;
   onClose: () => void;
-  onSave: (trainerData: Trainer) => void;
+  onSave: (data: { id?: number; formData: FormData }) => Promise<void>;
   onDelete?: (trainerId: number) => void;
 }
 
@@ -53,9 +53,16 @@ export default function EditTrainerModal({
     useState("");
   const [capacity, setCapacity] = useState<number>(0);
 
-  const [availableSpecialties, setAvailableSpecialties] = useState<string[]>(
-    []
-  );
+  const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([
+    "Kilo Verme",
+    "Kas Yapımı",
+    "Kardio",
+    "Yoga",
+    "Pilates",
+    "Fonksiyonel Antrenman",
+    "Crossfit",
+    "Beslenme Koçluğu",
+  ]);
 
   const days = [
     "Pazartesi",
@@ -80,19 +87,18 @@ export default function EditTrainerModal({
       setExperience(trainer.experience || "");
       setCertification(trainer.certification || "");
       setHourlyRate(trainer.hourlyRate || "");
-      setAvailability(trainer.availability || []);
       setBio(trainer.bio || "");
       setGender(trainer.gender || "");
       setOnLeave(trainer.onLeave || false);
-      setLeaveStartDate(""); // İzin tarihleri backend'den gelmiyor, boş bırak
-      setLeaveEndDate(""); // İzin tarihleri backend'den gelmiyor, boş bırak
+      setLeaveStartDate("");
+      setLeaveEndDate("");
       setPhoto(trainer.photo || null);
       setCapacity(typeof trainer.capacity === "number" ? trainer.capacity : 0);
-      setOffersPrivateLessons(false); // Backend'den gelmiyor
-      setOffersGroupLessons(false); // Backend'den gelmiyor
-      setMonthlyPrivateLessonHours(""); // Backend'den gelmiyor
+      setAvailability(trainer.availability || []); // Müsaitlik günlerini set et
+      setOffersPrivateLessons(false);
+      setOffersGroupLessons(false);
+      setMonthlyPrivateLessonHours("");
     } else {
-      // Yeni antrenör ekleme
       setFirstName("");
       setLastName("");
       setPhone("");
@@ -138,7 +144,6 @@ export default function EditTrainerModal({
 
   const pickImage = async () => {
     try {
-      // Galeriye erişim izni iste
       const permission =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (permission.status !== "granted") {
@@ -149,7 +154,6 @@ export default function EditTrainerModal({
         return;
       }
 
-      // Galeriyi aç
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -167,33 +171,130 @@ export default function EditTrainerModal({
   };
 
   const handleSave = useCallback(async () => {
-    if (!trainer?.id) return;
+    // Validation
+    if (!firstName.trim() || !lastName.trim()) {
+      Alert.alert("Hata", "Ad ve soyad zorunludur");
+      return;
+    }
 
-    const fullName = `${firstName.trim()} ${lastName.trim()}`;
+    if (!email.trim()) {
+      Alert.alert("Hata", "Email adresi zorunludur");
+      return;
+    }
 
-    const trainerData: any = {
-      id: trainer.id,
-      name: fullName,
-      phone,
-      email,
-      birthDate,
-      specialties: selectedSpecialties,
-      experience,
-      certification,
-      hourlyRate,
-      bio,
-      gender: gender || undefined,
-      onLeave,
-      photo: photo || undefined,
-      capacity,
-    };
-    // 1️⃣ Antrenör bilgilerini güncelle
-    await onSave(trainerData);
+    if (selectedSpecialties.length === 0) {
+      Alert.alert("Hata", "En az bir uzmanlık seçmelisiniz");
+      return;
+    }
 
-    // 2️⃣ ÇALIŞMA GÜNLERİNİ GÜNCELLE (KRİTİK)
-    await trainerService.updateTrainerWorkingDays(trainer.id, availability);
+    if (availability.length === 0) {
+      Alert.alert("Hata", "En az bir çalışma günü seçmelisiniz");
+      return;
+    }
 
-    onClose();
+    const formData = new FormData();
+
+    // Temel bilgiler
+    formData.append("Ad", firstName.trim());
+    formData.append("Soyad", lastName.trim());
+    formData.append("Email", email.trim());
+    formData.append("Telefon", phone.trim());
+    formData.append("Cinsiyet", gender === "Erkek" ? "0" : "1");
+
+    // Doğum tarihini ISO formatına çevir (DD.MM.YYYY -> YYYY-MM-DD)
+    if (birthDate) {
+      const parts = birthDate.split(".");
+      if (parts.length === 3) {
+        const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        formData.append("DogumTarihi", formattedDate);
+      }
+    }
+
+    if (trainer?.id) {
+      // GÜNCELLEME - AdminAntrenorProfilUpdateDto formatı (flat structure)
+      if (hourlyRate) {
+        formData.append("SaatlikUcret", hourlyRate.toString());
+      }
+      if (experience) {
+        formData.append("DeneyimYili", experience.toString());
+      }
+
+      // İzin Durumu (0 = izinli, 1 = calisiyor)
+      formData.append("İzinDurumu", onLeave ? "0" : "1");
+
+      // Uzmanlıklar
+      selectedSpecialties.forEach((spec, index) => {
+        formData.append(`Uzmanlik[${index}]`, spec);
+      });
+
+      // Çalışma Günleri (Admin için)
+      availability.forEach((day, index) => {
+        formData.append(`CalismaGunleri[${index}].Gun`, day);
+        formData.append(`CalismaGunleri[${index}].Dolu`, "false");
+      });
+
+      // FOTOĞRAF - Sadece yeni fotoğraf seçildiyse
+      if (photo && photo.startsWith("file://")) {
+        const filename = photo.split("/").pop() || "profile.jpg";
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : `image/jpeg`;
+
+        formData.append("FotografYolu", {
+          uri: photo,
+          name: filename,
+          type: type,
+        } as any);
+      }
+    } else {
+      // YENİ EKLEME - AntrenorCreateDto formatı (nested structure)
+      formData.append("AntrenorBilgi.SaatlikUcret", hourlyRate || "0");
+      formData.append("AntrenorBilgi.DeneyimYili", experience || "0");
+      formData.append("AntrenorBilgi.İzinDurumu", onLeave ? "0" : "1");
+      formData.append("AntrenorBilgi.SalonId", "1");
+      formData.append(
+        "AntrenorBilgi.AylikUyeKapasitesi",
+        capacity.toString() || "0"
+      );
+
+      // Uzmanlıklar
+      selectedSpecialties.forEach((spec, index) => {
+        formData.append(`AntrenorBilgi.Uzmanliklar[${index}]`, spec);
+      });
+
+      // Çalışma Günleri (nested structure için)
+      availability.forEach((day, index) => {
+        formData.append(`CalismaGunleri[${index}].Gun`, day);
+        formData.append(`CalismaGunleri[${index}].Dolu`, "false");
+      });
+
+      // FOTOĞRAF
+      if (photo && photo.startsWith("file://")) {
+        const filename = photo.split("/").pop() || "profile.jpg";
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : `image/jpeg`;
+
+        formData.append("Fotograf", {
+          uri: photo,
+          name: filename,
+          type: type,
+        } as any);
+      }
+    }
+
+    // Debug: FormData içeriğini logla
+    console.log("FormData içeriği:");
+    console.log("- Availability:", availability);
+    console.log("- Trainer ID:", trainer?.id);
+
+    // onSave'e doğru formatta gönder
+    try {
+      await onSave({
+        id: trainer?.id, // undefined ise ekleme, dolu ise güncelleme
+        formData: formData,
+      });
+    } catch (error) {
+      console.error("Error saving trainer:", error);
+    }
   }, [
     firstName,
     lastName,
@@ -202,7 +303,6 @@ export default function EditTrainerModal({
     birthDate,
     selectedSpecialties,
     experience,
-    certification,
     hourlyRate,
     availability,
     gender,
@@ -211,15 +311,24 @@ export default function EditTrainerModal({
     capacity,
     trainer,
     onSave,
-    onClose,
   ]);
 
   const handleDelete = useCallback(() => {
     if (trainer?.id && onDelete) {
-      onDelete(trainer.id);
-      onClose();
+      Alert.alert(
+        "Antrenörü Sil",
+        "Bu antrenörü silmek istediğinizden emin misiniz?",
+        [
+          { text: "İptal", style: "cancel" },
+          {
+            text: "Sil",
+            style: "destructive",
+            onPress: () => onDelete(trainer.id),
+          },
+        ]
+      );
     }
-  }, [trainer, onDelete, onClose]);
+  }, [trainer, onDelete]);
 
   if (!visible) return null;
 

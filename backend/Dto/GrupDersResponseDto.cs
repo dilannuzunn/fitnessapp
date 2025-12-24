@@ -22,6 +22,7 @@ namespace FitnessApp.Dto
         public DateTime Tarih { get; set; }
         public int MaxKatilimci { get; set; }
         public string? Aciklama { get; set; }
+        public int? AntrenorId { get; set; }
         public List<DersGunleriDto>? DersGunleri { get; set; }
     }
     public class GrupDersUpdateDto
@@ -30,7 +31,7 @@ namespace FitnessApp.Dto
         public DateTime Tarih { get; set; }
         public int MaxKatilimci { get; set; }
         public string? Aciklama { get; set; }
-
+        public int? AntrenorId { get; set; } // Nullable - güncelleme yapılmayabilir
         public List<DersGunleriDto>? DersGunleri { get; set; } = new();
     }
 

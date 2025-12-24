@@ -8,17 +8,38 @@ interface BackendMemberCardProps {
   member: MemberResponse;
   onEdit: (member: MemberResponse) => void;
 }
+const manImage = require("@/assets/images/man.png");
+const womanImage = require("@/assets/images/woman.png");
 
 export default function BackendMemberCard({
   member,
   onEdit,
 }: BackendMemberCardProps) {
+  // Resim Kaynağını Belirle
+  let imageSource;
+
+  if (member.Fotograf) {
+    // 1. Profil fotosu varsa onu kullan
+    imageSource = { uri: member.Fotograf };
+  } else {
+    // 2. Yoksa Cinsiyete bak (0: Erkek, 1: Kadın)
+    // Not: Service'de string "Kadın" yaptıysan ona göre kontrol et
+    if (member.Cinsiyet === "1" || member.gender === "Kadın") {
+      imageSource = womanImage;
+    } else {
+      imageSource = manImage; // Varsayılan Erkek
+    }
+  }
   return (
     <View className="bg-[#3A4857] rounded-2xl p-4 mb-3 flex-row items-center">
       {/* Profile Circle */}
       <View className="w-12 h-12 rounded-full mr-4 overflow-hidden">
         <Image
-          source={require("@/assets/images/man.png")} // Default image since we don't have gender in MemberResponse
+          source={{
+            uri: member.Fotograf // Backend'den gelen URL
+              ? member.Fotograf
+              : imageSource,
+          }}
           className="w-12 h-12 rounded-full"
           resizeMode="cover"
         />
@@ -39,7 +60,6 @@ export default function BackendMemberCard({
           </Text>
         </View>
       </View>
-
       {/* Actions */}
       <View className="items-end">
         <TouchableOpacity

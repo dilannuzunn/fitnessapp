@@ -2,6 +2,8 @@ import { apiClient } from "@/services/apiClient";
 
 // Frontend format için Trainer interface
 export interface Trainer {
+  Soyad: any;
+  Ad: any;
   id: number;
   name: string;
   specialty: string;
@@ -30,35 +32,16 @@ export interface TrainerResponse {
   Telefon?: string;
   Cinsiyet?: number;
   DogumTarihi?: string;
+  Fotograf?: string; // Fotoğraf kullanıcı seviyesinde
   AntrenorBilgi?: {
     SaatlikUcret?: number;
-    Fotograf?: string;
     İzinDurumu: number;
     SalonId: number;
     DeneyimYili: number;
     SertifikaYolu?: string;
     AylikUyeKapasitesi: number;
     Uzmanliklar: string[];
-  };
-}
-
-export interface TrainerRequest {
-  Ad: string;
-  Soyad: string;
-  Email: string;
-  Telefon?: string;
-  Cinsiyet: number; // 0 = erkek, 1 = kadin
-  DogumTarihi?: string; // ISO format: YYYY-MM-DD
-  availability?: string[]; // Çalışma günleri
-  AntrenorBilgi?: {
-    SaatlikUcret?: number;
-    Fotograf?: string;
-    İzinDurumu: number; // 0 = izinli, 1 = calisiyor
-    SalonId: number;
-    DeneyimYili: number;
-    SertifikaYolu?: string;
-    AylikUyeKapasitesi: number;
-    Uzmanliklar: string[];
+    CalismaGunleri?: { Gun: string; Dolu: boolean }[]; // Çalışma günleri
   };
 }
 
@@ -66,6 +49,42 @@ export interface TrainerRequest {
 export const mapTrainerResponseToFrontend = (
   trainer: TrainerResponse
 ): Trainer => {
+  // Doğum tarihini DD.MM.YYYY formatına çevir
+  let formattedBirthDate: string | undefined = undefined;
+  if (trainer.DogumTarihi) {
+    try {
+      // ISO formatı (YYYY-MM-DD) veya DateTime string formatını parse et
+      const date = new Date(trainer.DogumTarihi);
+      if (!isNaN(date.getTime())) {
+        const day = String(date.getUTCDate()).padStart(2, "0");
+        const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+        const year = date.getUTCFullYear();
+        formattedBirthDate = `${day}.${month}.${year}`;
+      } else {
+        // Eğer zaten DD.MM.YYYY formatındaysa olduğu gibi kullan
+        formattedBirthDate = trainer.DogumTarihi;
+      }
+    } catch (error) {
+      // Parse edilemezse olduğu gibi kullan
+      formattedBirthDate = trainer.DogumTarihi;
+    }
+  }
+  let availability: string[] = [];
+  if (
+    trainer.AntrenorBilgi?.CalismaGunleri &&
+    Array.isArray(trainer.AntrenorBilgi.CalismaGunleri)
+  ) {
+    availability = trainer.AntrenorBilgi.CalismaGunleri.filter(
+      (g) => g && g.Gun && g.Gun.trim() !== "" && !g.Dolu
+    ).map((g) => g.Gun!.trim());
+  }
+
+  console.log("Mapping trainer:", {
+    id: trainer.Id,
+    rawAvailability: trainer.AntrenorBilgi?.CalismaGunleri,
+    mappedAvailability: availability,
+  });
+
   return {
     id: trainer.Id || 0,
     name: `${trainer.Ad} ${trainer.Soyad}`,
@@ -76,22 +95,47 @@ export const mapTrainerResponseToFrontend = (
     status: trainer.AntrenorBilgi?.İzinDurumu === 0 ? "İzinli" : "Aktif",
     onLeave: trainer.AntrenorBilgi?.İzinDurumu === 0,
     gender: trainer.Cinsiyet === 0 ? "Erkek" : "Kadın",
-    photo: trainer.AntrenorBilgi?.Fotograf,
+    photo: trainer.Fotograf, // Fotoğraf kullanıcı seviyesinde
     phone: trainer.Telefon,
     email: trainer.Email,
-    birthDate: trainer.DogumTarihi,
+    birthDate: formattedBirthDate,
     specialties: trainer.AntrenorBilgi?.Uzmanliklar || [],
     hourlyRate: trainer.AntrenorBilgi?.SaatlikUcret?.toString() || "0",
     certification: trainer.AntrenorBilgi?.SertifikaYolu,
     capacity: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
+    availability: availability,
+    Soyad: undefined,
+    Ad: undefined,
   };
 };
 
-// Frontend'den gelen trainer'ı backend formatına dönüştür
+// Backend'e gönderilecek trainer formatı
+export interface TrainerRequest {
+  Ad: string;
+  Soyad: string;
+  Email: string;
+  Telefon?: string;
+  Cinsiyet?: number;
+  DogumTarihi?: string;
+  availability?: string[];
+  AntrenorBilgi: {
+    SaatlikUcret?: number;
+    Fotograf?: string | null;
+    İzinDurumu: number;
+    SalonId: number;
+    DeneyimYili: number;
+    SertifikaYolu?: string | null;
+    AylikUyeKapasitesi: number;
+    Uzmanliklar: string[];
+  };
+}
+
 export const mapTrainerFrontendToBackend = (
   trainerData: any
 ): TrainerRequest => {
-  const nameParts = trainerData.name.split(" ");
+  const nameParts = trainerData.name.trim().split(" ");
+  const firstName = nameParts[0];
+  const lastName = nameParts.slice(1).join(" ");
 
   // Doğum tarihini ISO formatına çevir (DD.MM.YYYY -> YYYY-MM-DD)
   let formattedBirthDate: string | undefined = undefined;
@@ -105,8 +149,8 @@ export const mapTrainerFrontendToBackend = (
   }
 
   return {
-    Ad: nameParts[0],
-    Soyad: nameParts.slice(1).join(" "),
+    Ad: firstName,
+    Soyad: lastName,
     Email: trainerData.email,
     Telefon: trainerData.phone,
     Cinsiyet: trainerData.gender === "Erkek" ? 0 : 1,
@@ -115,8 +159,8 @@ export const mapTrainerFrontendToBackend = (
     AntrenorBilgi: {
       SaatlikUcret: parseFloat(trainerData.hourlyRate) || 0,
       Fotograf: trainerData.photo || null,
-      İzinDurumu: trainerData.onLeave ? 0 : 1, // 0 = izinli, 1 = calisiyor
-      SalonId: 1, // Default salon ID
+      İzinDurumu: trainerData.onLeave ? 0 : 1,
+      SalonId: 1,
       DeneyimYili: parseInt(trainerData.experience) || 0,
       SertifikaYolu: trainerData.certification || null,
       AylikUyeKapasitesi: trainerData.capacity || 0,
@@ -136,12 +180,12 @@ export const trainerService = {
     return await apiClient.get<TrainerResponse[]>("/admin/Antrenor/izinli");
   },
 
-  // Antrenör ekle
-  async addTrainer(
-    trainer: TrainerRequest
-  ): Promise<{ kullanici_id: number; success: boolean }> {
-    return await apiClient.post("/admin/Antrenor", trainer);
+  // Antrenör ekle - FormData alır
+  async addTrainer(formData: FormData): Promise<any> {
+    return await apiClient.post("/admin/Antrenor", formData);
   },
+
+  // A
 
   // Antrenör ID'ye göre getir
   async getTrainerById(id: number): Promise<TrainerResponse> {
@@ -149,11 +193,8 @@ export const trainerService = {
   },
 
   // Antrenör güncelle
-  async updateTrainer(
-    id: number,
-    trainer: TrainerRequest
-  ): Promise<{ success: boolean; message: string }> {
-    return await apiClient.put(`/admin/Antrenor/${id}`, trainer);
+  async updateTrainer(id: number, formData: FormData): Promise<any> {
+    return await apiClient.put(`/admin/Antrenor/${id}`, formData);
   },
 
   // Antrenör sil
@@ -170,33 +211,43 @@ export const trainerService = {
     );
   },
 
-  // Antrenörün çalışma günlerini getir
+  // Antrenörün müsait günlerini getir
   async getTrainerDays(
     trainerId: number,
-    availability: string[]
+    excludeDays: string[] = []
   ): Promise<string[]> {
-    const res = await apiClient.get<{
-      antrenorId: number;
-      gunler: string[];
-    }>(`/admin/Antrenor/${trainerId}/CalismaGunleri`);
+    try {
+      console.log("getTrainerDays called with trainerId:", trainerId);
+      const trainer = await this.getTrainerById(trainerId);
+      console.log("Trainer data:", JSON.stringify(trainer, null, 2));
+      console.log("CalismaGunleri:", trainer.AntrenorBilgi?.CalismaGunleri);
 
-    return res.gunler;
-  },
+      if (
+        !trainer.AntrenorBilgi?.CalismaGunleri ||
+        trainer.AntrenorBilgi.CalismaGunleri.length === 0
+      ) {
+        console.log("No CalismaGunleri found");
+        return [];
+      }
 
-  async saveTrainerWorkingDays(trainerId: number, days: string[]) {
-    return await apiClient.post("/admin/Antrenor/CalismaGunleriEkle", {
-      AntrenorId: trainerId,
-      Gunler: days,
-    });
-  },
+      // Müsait günleri filtrele (Dolu = false olanlar ve Gun boş değilse)
+      const availableDays = trainer.AntrenorBilgi.CalismaGunleri.filter((g) => {
+        const isAvailable = !g.Dolu && g.Gun && g.Gun.trim() !== "";
+        console.log(
+          `Day: ${g.Gun}, Dolu: ${g.Dolu}, Available: ${isAvailable}`
+        );
+        return isAvailable;
+      })
+        .map((g) => g.Gun!)
+        .filter(
+          (day) => day && day.trim() !== "" && !excludeDays.includes(day)
+        );
 
-  async updateTrainerWorkingDays(
-    antrenorId: number,
-    gunler: string[]
-  ): Promise<void> {
-    return await apiClient.put("/admin/Antrenor/CalismaGunleriGuncelle", {
-      AntrenorId: antrenorId,
-      Gunler: gunler,
-    });
+      console.log("Available days:", availableDays);
+      return availableDays;
+    } catch (error) {
+      console.error("Error getting trainer days:", error);
+      return [];
+    }
   },
 };

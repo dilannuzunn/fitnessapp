@@ -7,8 +7,9 @@ namespace FitnessApp.Models
     public class AntrenorBilgi
     {
         [Key, ForeignKey("kullanici")]
-        
+
         public int antrenor_id { get; set; }
+        public virtual ICollection<AntrenorCalismaGunleri> AntrenorCalismaGunleri { get; set; } = new List<AntrenorCalismaGunleri>();
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal? saatlik_ucret { get; set; }
@@ -23,7 +24,7 @@ namespace FitnessApp.Models
         public Kullanici kullanici { get; set; }
 
         public ICollection<AntrenorUzmanlik>? AntrenorUzmanliklar { get; set; }
+
         
-        public ICollection<AntrenorCalismaGunleri> AntrenorCalismaGunleri { get; set; } = new List<AntrenorCalismaGunleri>();
     }
 }

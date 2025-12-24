@@ -59,7 +59,6 @@ public class AntrenorController : ControllerBase
                         .Select(cg => new AntrenorGunleriDto
                         {
                             Gun = cg.Gun,
-                            Dolu = cg.Dolu
                         })
                         .ToList()
                 }
@@ -129,7 +128,6 @@ public class AntrenorController : ControllerBase
                         .Select(g => new AntrenorGunleriDto
                         {
                             Gun = g.Gun,
-                            Dolu = g.Dolu
                         })
                         .ToList()
                 }
@@ -143,7 +141,7 @@ public class AntrenorController : ControllerBase
     }
 
 
-    [HttpPost]
+    [HttpPost("CreateAntrenor")]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> CreateAntrenor([FromForm] AntrenorCreateDto dto)
     {
@@ -197,6 +195,20 @@ public class AntrenorController : ControllerBase
 
             _context.AntrenorBilgiler.Add(antrenorBilgi);
             await _context.SaveChangesAsync();
+
+            if (dto.AntrenorBilgi.CalismaGunleri != null && dto.AntrenorBilgi.CalismaGunleri.Any())
+            {
+                foreach (var gunAdi in dto.AntrenorBilgi.CalismaGunleri)
+                {
+                    _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
+                    {
+                        AntrenorId = kullanici.kullanici_id,
+                        Gun = gunAdi, 
+                        Dolu = false
+                    });
+                }
+            }
+
 
             var uzmanliklar = new List<Uzmanlik>();
 
@@ -382,6 +394,23 @@ public class AntrenorController : ControllerBase
                     });
                 }
             }
+            if (dto.CalismaGunleri != null)
+        {
+            // 1. Eskileri Sil
+            var eskiGunler = kullanici.antrenorbilgi.AntrenorCalismaGunleri.ToList();
+            _context.AntrenorCalismaGunleri.RemoveRange(eskiGunler);
+
+            // 2. Yenileri Ekle
+            foreach (var gunAdi in dto.CalismaGunleri)
+            {
+                _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
+                {
+                    AntrenorId = kullanici.kullanici_id,
+                    Gun = gunAdi,
+                    Dolu = false
+                });
+            }
+        }
         }
 
         // 💾 TEK KAYIT

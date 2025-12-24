@@ -64,6 +64,7 @@ namespace FitnessApp.Dto
         public List<String>? Uzmanlik { get; set; }
         public IFormFile? SertifikaYolu { get; set; }
         public IFormFile? FotografYolu { get; set; }
+        public List<String> CalismaGunleri { get; set; } = new();
     }
 
     public class AntrenorCreateDto
@@ -89,7 +90,7 @@ namespace FitnessApp.Dto
         public string? SertifikaYolu { get; set; }
         public int AylikUyeKapasitesi { get; set; }
         public List<string> Uzmanliklar { get; set; } = new List<string>();
-        public List<AntrenorGunleriDto> CalismaGunleri { get; set; } = new();
+        public List<string> CalismaGunleri { get; set; } = new();
     }
 
 

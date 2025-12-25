@@ -17,6 +17,10 @@ export interface MemberTrainerResponse {
     SertifikaYolu?: string;
     AylikUyeKapasitesi: number;
     Uzmanliklar: string[];
+    CalismaGunleri?: Array<{
+      Gun: string;
+      Dolu: boolean;
+    }>;
   };
 }
 
@@ -28,6 +32,10 @@ interface BackendTrainerResponse {
   Fotograf?: string;
   AylikUyeKapasitesi: number;
   Uzmanliklar: string[];
+  CalismaGunleri?: Array<{
+    Gun: string;
+    Dolu: boolean;
+  }>;
 }
 
 export const memberTrainerService = {
@@ -42,22 +50,38 @@ export const memberTrainerService = {
 
       // Backend response'unu frontend formatına dönüştür
       const mappedTrainers: MemberTrainerResponse[] = response.map(
-        (trainer) => ({
-          Id: trainer.AntrenorId,
-          Ad: trainer.Ad,
-          Soyad: trainer.Soyad,
-          Email: "",
-          Telefon: "",
-          Cinsiyet: "",
-          AntrenorBilgi: {
-            Fotograf: trainer.Fotograf,
-            İzinDurumu: "calisiyor",
-            SalonId: 0,
-            DeneyimYili: 0,
-            AylikUyeKapasitesi: trainer.AylikUyeKapasitesi,
-            Uzmanliklar: trainer.Uzmanliklar || [],
-          },
-        })
+        (trainer) => {
+          // MOCK: Backend'den gelene kadar varsayılan çalışma günleri
+          const mockCalismaGunleri = trainer.CalismaGunleri && trainer.CalismaGunleri.length > 0
+            ? trainer.CalismaGunleri
+            : [
+                { Gun: "Pazartesi", Dolu: false },
+                { Gun: "Salı", Dolu: false },
+                { Gun: "Çarşamba", Dolu: false },
+                { Gun: "Perşembe", Dolu: false },
+                { Gun: "Cuma", Dolu: false },
+                { Gun: "Cumartesi", Dolu: false },
+                // Pazar için Dolu: true - izinli gün
+              ];
+
+          return {
+            Id: trainer.AntrenorId,
+            Ad: trainer.Ad,
+            Soyad: trainer.Soyad,
+            Email: "",
+            Telefon: "",
+            Cinsiyet: "",
+            AntrenorBilgi: {
+              Fotograf: trainer.Fotograf,
+              İzinDurumu: "calisiyor",
+              SalonId: 0,
+              DeneyimYili: 0,
+              AylikUyeKapasitesi: trainer.AylikUyeKapasitesi,
+              Uzmanliklar: trainer.Uzmanliklar || [],
+              CalismaGunleri: mockCalismaGunleri,
+            },
+          };
+        }
       );
 
       console.log("Mapped trainers:", mappedTrainers.length);

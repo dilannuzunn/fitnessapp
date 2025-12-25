@@ -299,10 +299,6 @@ export default function RandevularimScreen() {
                 <Text className="text-gray-400 text-lg mt-6 mb-3 text-center">
                   Özel dersiniz bulunmuyor
                 </Text>
-                <Text className="text-gray-500 text-sm text-center px-8 leading-6">
-                  Özel ders rezervasyonu yapmak için{"\n"}antrenörler sayfasını
-                  ziyaret edebilirsiniz
-                </Text>
               </View>
             )}
           </View>
@@ -319,7 +315,7 @@ export default function RandevularimScreen() {
               <Text className="text-gray-300 text-sm leading-6">
                 {activeTab === "grup"
                   ? "Grup derslerinden çıkmak için resepsiyonla iletişime geçiniz. Ders saatinden 2 saat önce iptal edebilirsiniz."
-                  : "Özel ders iptal işlemleri için antrenörünüzle veya resepsiyonla iletişime geçiniz. 24 saat önceden haber verilmelidir."}
+                  : 'Özel ders iptal işlemleri için antrenörünüzle veya resepsiyonla iletişime geçiniz. 24 saat önceden haber verilmelidir. \n \n Özel ders rezervasyonu yapmak için yan menüden "ANTRENÖRLER" sayfasını ziyaret edebilirsiniz.'}
               </Text>
             </View>
           </View>

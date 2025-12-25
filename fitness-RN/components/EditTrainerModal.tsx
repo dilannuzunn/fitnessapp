@@ -192,109 +192,56 @@ export default function EditTrainerModal({
       return;
     }
 
-    const formData = new FormData();
+    let photoData = null;
+    if (photo && photo.startsWith("file://")) {
+      const filename = photo.split("/").pop() || "profile.jpg";
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image/jpeg`;
 
-    // Temel bilgiler
-    formData.append("Ad", firstName.trim());
-    formData.append("Soyad", lastName.trim());
-    formData.append("Email", email.trim());
-    formData.append("Telefon", phone.trim());
-    formData.append("Cinsiyet", gender === "Erkek" ? "0" : "1");
-
-    // Doğum tarihini ISO formatına çevir (DD.MM.YYYY -> YYYY-MM-DD)
+      photoData = {
+        uri: photo,
+        name: filename,
+        type: type,
+      };
+    }
+    let formattedDate = null;
     if (birthDate) {
       const parts = birthDate.split(".");
       if (parts.length === 3) {
-        const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
-        formData.append("DogumTarihi", formattedDate);
+        formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+      } else {
+        formattedDate = birthDate;
       }
     }
 
-    if (trainer?.id) {
-      // GÜNCELLEME - AdminAntrenorProfilUpdateDto formatı (flat structure)
-      if (hourlyRate) {
-        formData.append("SaatlikUcret", hourlyRate.toString());
-      }
-      if (experience) {
-        formData.append("DeneyimYili", experience.toString());
-      }
+    const rawData = {
+      id: trainer?.id, // ID varsa güncelleme, yoksa ekleme
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      gender: gender, // "Erkek" veya "Kadın" string
+      birthDate: formattedDate,
 
-      // İzin Durumu (0 = izinli, 1 = calisiyor)
-      formData.append("İzinDurumu", onLeave ? "0" : "1");
+      // Antrenör Bilgileri
+      hourlyRate: hourlyRate,
+      experience: experience,
+      onLeave: onLeave, // boolean
+      capacity: capacity,
+      certification: certification,
 
-      // Uzmanlıklar
-      selectedSpecialties.forEach((spec, index) => {
-        formData.append(`Uzmanlik[${index}]`, spec);
-      });
+      // Diziler
+      specialties: selectedSpecialties, // string[]
+      availability: availability, // string[]
 
-      // Çalışma Günleri (Admin için)
-      availability.forEach((day, index) => {
-        formData.append(`CalismaGunleri[${index}].Gun`, day);
-        formData.append(`CalismaGunleri[${index}].Dolu`, "false");
-      });
+      // Fotoğraf
+      photo: photoData, // Obje veya null
+      photoUrl: !photoData ? photo : null, // Eğer yeni yükleme yoksa eski URL
+    };
 
-      // FOTOĞRAF - Sadece yeni fotoğraf seçildiyse
-      if (photo && photo.startsWith("file://")) {
-        const filename = photo.split("/").pop() || "profile.jpg";
-        const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : `image/jpeg`;
-
-        formData.append("FotografYolu", {
-          uri: photo,
-          name: filename,
-          type: type,
-        } as any);
-      }
-    } else {
-      // YENİ EKLEME - AntrenorCreateDto formatı (nested structure)
-      formData.append("AntrenorBilgi.SaatlikUcret", hourlyRate || "0");
-      formData.append("AntrenorBilgi.DeneyimYili", experience || "0");
-      formData.append("AntrenorBilgi.İzinDurumu", onLeave ? "0" : "1");
-      formData.append("AntrenorBilgi.SalonId", "1");
-      formData.append(
-        "AntrenorBilgi.AylikUyeKapasitesi",
-        capacity.toString() || "0"
-      );
-
-      // Uzmanlıklar
-      selectedSpecialties.forEach((spec, index) => {
-        formData.append(`AntrenorBilgi.Uzmanliklar[${index}]`, spec);
-      });
-
-      // Çalışma Günleri (nested structure için)
-      availability.forEach((day, index) => {
-        formData.append(`CalismaGunleri[${index}].Gun`, day);
-        formData.append(`CalismaGunleri[${index}].Dolu`, "false");
-      });
-
-      // FOTOĞRAF
-      if (photo && photo.startsWith("file://")) {
-        const filename = photo.split("/").pop() || "profile.jpg";
-        const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : `image/jpeg`;
-
-        formData.append("Fotograf", {
-          uri: photo,
-          name: filename,
-          type: type,
-        } as any);
-      }
-    }
-
-    // Debug: FormData içeriğini logla
-    console.log("FormData içeriği:");
-    console.log("- Availability:", availability);
-    console.log("- Trainer ID:", trainer?.id);
-
-    // onSave'e doğru formatta gönder
-    try {
-      await onSave({
-        id: trainer?.id, // undefined ise ekleme, dolu ise güncelleme
-        formData: formData,
-      });
-    } catch (error) {
-      console.error("Error saving trainer:", error);
-    }
+    console.log("Modal'dan çıkan veri:", rawData);
+    await onSave(rawData as any);
+    onClose();
   }, [
     firstName,
     lastName,
@@ -311,6 +258,7 @@ export default function EditTrainerModal({
     capacity,
     trainer,
     onSave,
+    certification,
   ]);
 
   const handleDelete = useCallback(() => {
@@ -558,94 +506,6 @@ export default function EditTrainerModal({
                       maxDate={false}
                     />
                   </View>
-                </View>
-              )}
-
-              {/* Ders Türleri */}
-              <View className="mb-6 mt-6">
-                <Text className="text-white text-base font-medium mb-3">
-                  Ders Türleri
-                </Text>
-                <View className="gap-3">
-                  <TouchableOpacity
-                    className={`p-4 rounded-lg border-2 flex-row items-center ${
-                      offersPrivateLessons
-                        ? "bg-[#21BBD5]/20 border-[#21BBD5]"
-                        : "bg-[#3A4857] border-[#3A4857]"
-                    }`}
-                    onPress={() =>
-                      setOffersPrivateLessons(!offersPrivateLessons)
-                    }
-                  >
-                    <View
-                      className={`w-6 h-6 rounded border-2 mr-3 items-center justify-center ${
-                        offersPrivateLessons
-                          ? "bg-[#21BBD5] border-[#21BBD5]"
-                          : "border-gray-400"
-                      }`}
-                    >
-                      {offersPrivateLessons && (
-                        <Ionicons name="checkmark" size={16} color="white" />
-                      )}
-                    </View>
-                    <Text
-                      className={`font-semibold ${
-                        offersPrivateLessons
-                          ? "text-[#21BBD5]"
-                          : "text-gray-400"
-                      }`}
-                    >
-                      Özel Ders Verir
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    className={`p-4 rounded-lg border-2 flex-row items-center ${
-                      offersGroupLessons
-                        ? "bg-[#21BBD5]/20 border-[#21BBD5]"
-                        : "bg-[#3A4857] border-[#3A4857]"
-                    }`}
-                    onPress={() => setOffersGroupLessons(!offersGroupLessons)}
-                  >
-                    <View
-                      className={`w-6 h-6 rounded border-2 mr-3 items-center justify-center ${
-                        offersGroupLessons
-                          ? "bg-[#21BBD5] border-[#21BBD5]"
-                          : "border-gray-400"
-                      }`}
-                    >
-                      {offersGroupLessons && (
-                        <Ionicons name="checkmark" size={16} color="white" />
-                      )}
-                    </View>
-                    <Text
-                      className={`font-semibold ${
-                        offersGroupLessons ? "text-[#21BBD5]" : "text-gray-400"
-                      }`}
-                    >
-                      Grup Ders Verir
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Aylık Özel Ders Saati - Only show if offers private lessons */}
-              {offersPrivateLessons && (
-                <View className="mb-6 p-4 bg-[#21BBD5]/10 rounded-lg border border-[#21BBD5]/30">
-                  <Text className="text-white text-base font-medium mb-2">
-                    Aylık Özel Ders Saati
-                  </Text>
-                  <RNTextInput
-                    className="bg-[#3A4857] text-white p-4 rounded-xl"
-                    value={monthlyPrivateLessonHours}
-                    onChangeText={setMonthlyPrivateLessonHours}
-                    placeholder="8"
-                    keyboardType="numeric"
-                    placeholderTextColor="#9CA3AF"
-                  />
-                  <Text className="text-gray-400 text-xs mt-2">
-                    Antrenörün ayda kaç saatlik özel ders vereceğini belirtin
-                  </Text>
                 </View>
               )}
             </View>

@@ -39,6 +39,9 @@ export const salonService = {
   async getAllSalons(): Promise<SalonResponse[]> {
     return await apiClient.get<SalonResponse[]>("/Salon");
   },
+  async getSalonById(id: number): Promise<SalonResponse> {
+    return await apiClient.get<SalonResponse>(`/Salon/${id}`);
+  },
 
   // Salon güncelle
   async updateSalon(id: number, salon: SalonRequest): Promise<void> {

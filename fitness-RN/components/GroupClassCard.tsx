@@ -3,6 +3,7 @@ import { View, TouchableOpacity } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { type GroupClass } from "@/services/admin/dersService";
+import { useTrainerStore } from "@/store/trainerStore";
 
 interface GroupClassCardProps {
   groupClass: GroupClass;
@@ -13,6 +14,12 @@ export default function GroupClassCard({
   groupClass,
   onEdit,
 }: GroupClassCardProps) {
+  const { trainers } = useTrainerStore();
+  const trainerName = groupClass.trainerId
+    ? trainers.find((t) => t.id === groupClass.trainerId)?.name ||
+      "Belirtilmemiş"
+    : "Belirtilmemiş";
+
   return (
     <View className="bg-[#3A4857] rounded-2xl p-5 mb-4">
       {/* Header with Class Name and Edit Button */}
@@ -54,7 +61,7 @@ export default function GroupClassCard({
         <Ionicons name="person" size={16} color="#21BBD5" />
         <Text className="text-gray-300 text-sm ml-2">Eğitmen:</Text>
         <Text className="text-white text-sm font-medium ml-1">
-          {groupClass.instructor}
+          {trainerName}
         </Text>
       </View>
     </View>

@@ -68,7 +68,7 @@ public class AntrenorController : ControllerBase
         return Ok(list);
     }
     [HttpGet("izinli")]
-   public async Task<IActionResult> GetAntrenorİzinliList()
+    public async Task<IActionResult> GetAntrenorİzinliList()
     {
         var list = await _context.kullanici
             .Where(k => k.rol == rol_tipi.antrenor && k.antrenorbilgi != null && k.antrenorbilgi.izin_durumu == izin_durumu_enum.izinli)
@@ -142,84 +142,93 @@ public class AntrenorController : ControllerBase
 
 
     [HttpPost("CreateAntrenor")]
-[Consumes("multipart/form-data")]
-public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUpdateDto dto)
-{
-    // 1. Önce Kullanıcıyı (User) Oluştur (ID almak için)
-    var yeniKullanici = new Kullanici
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUpdateDto dto)
     {
-        ad = dto.Ad,
-        soyad = dto.Soyad,
-        email = dto.Email,
-        telefon = dto.Telefon,
-        cinsiyet = dto.Cinsiyet,
-        dogum_tarihi = dto.DogumTarihi?.ToUniversalTime(),
-        kayit_tarihi = DateTime.UtcNow,
-        rol = rol_tipi.antrenor,
-        token = Guid.NewGuid()
-    };
-
-    _context.kullanici.Add(yeniKullanici);
-    await _context.SaveChangesAsync(); // DB'den kullanici_id gelmiş oldu
-
-    // 2. Fotoğraf Yükleme (Eski silme işlemi Create'de olmaz)
-    if (dto.FotografYolu != null && dto.FotografYolu.Length > 0)
-    {
-        using var stream = dto.FotografYolu.OpenReadStream();
-        string extension = Path.GetExtension(dto.FotografYolu.FileName);
-        string fileName = $"antrenor_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
-
-        yeniKullanici.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_fotolar");
-        // Fotoğraf URL'sini güncellemek için tekrar kaydet
-        await _context.SaveChangesAsync();
-    }
-
-    // 3. Antrenör Bilgisi ve Sertifika Oluşturma
-    var yeniAntBilgi = new AntrenorBilgi
-    {
-        antrenor_id = yeniKullanici.kullanici_id,
-        saatlik_ucret = dto.SaatlikUcret ?? 0,
-        deneyim_yili = dto.DeneyimYili ?? 0,
-        izin_durumu = izin_durumu_enum.calisiyor // Varsayılan
-    };
-
-    // Sertifika Dosyası Varsa Yükle
-    if (dto.SertifikaYolu != null && dto.SertifikaYolu.Length > 0)
-    {
-        using var stream = dto.SertifikaYolu.OpenReadStream();
-        string extension = Path.GetExtension(dto.SertifikaYolu.FileName);
-        string fileName = $"sertifika_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
-
-        yeniAntBilgi.sertifika_yolu = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_sertifikalar");
-    }
-
-    _context.AntrenorBilgiler.Add(yeniAntBilgi);
-
-    // 4. Uzmanlıkları Ekle
-    if (dto.Uzmanlik != null && dto.Uzmanlik.Count > 0)
-    {
-        foreach (var strId in dto.Uzmanlik)
+        // 1. Önce Kullanıcıyı (User) Oluştur (ID almak için)
+        var yeniKullanici = new Kullanici
         {
-            if (int.TryParse(strId, out int id))
+            ad = dto.Ad,
+            soyad = dto.Soyad,
+            email = dto.Email,
+            telefon = dto.Telefon,
+            cinsiyet = dto.Cinsiyet,
+            dogum_tarihi = dto.DogumTarihi?.ToUniversalTime(),
+            kayit_tarihi = DateTime.UtcNow,
+            rol = rol_tipi.antrenor,
+            token = Guid.NewGuid()
+        };
+
+        _context.kullanici.Add(yeniKullanici);
+        await _context.SaveChangesAsync(); // DB'den kullanici_id gelmiş oldu
+
+        // 2. Fotoğraf Yükleme (Eski silme işlemi Create'de olmaz)
+        if (dto.FotografYolu != null && dto.FotografYolu.Length > 0)
+        {
+            using var stream = dto.FotografYolu.OpenReadStream();
+            string extension = Path.GetExtension(dto.FotografYolu.FileName);
+            string fileName = $"antrenor_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
+
+            yeniKullanici.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_fotolar");
+            // Fotoğraf URL'sini güncellemek için tekrar kaydet
+            await _context.SaveChangesAsync();
+        }
+
+        // 3. Antrenör Bilgisi ve Sertifika Oluşturma
+        var yeniAntBilgi = new AntrenorBilgi
+        {
+            antrenor_id = yeniKullanici.kullanici_id,
+            saatlik_ucret = dto.SaatlikUcret ?? 0,
+            deneyim_yili = dto.DeneyimYili ?? 0,
+            izin_durumu = izin_durumu_enum.calisiyor // Varsayılan
+        };
+
+        // Sertifika Dosyası Varsa Yükle
+        if (dto.SertifikaYolu != null && dto.SertifikaYolu.Length > 0)
+        {
+            using var stream = dto.SertifikaYolu.OpenReadStream();
+            string extension = Path.GetExtension(dto.SertifikaYolu.FileName);
+            string fileName = $"sertifika_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
+
+            yeniAntBilgi.sertifika_yolu = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_sertifikalar");
+        }
+
+        _context.AntrenorBilgiler.Add(yeniAntBilgi);
+
+        // 4. Uzmanlıkları Ekle
+        if (dto.Uzmanlik != null && dto.Uzmanlik.Count > 0)
+        {
+            foreach (var strId in dto.Uzmanlik)
             {
-                _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
+                if (int.TryParse(strId, out int id))
                 {
-                    AntrenorId = yeniKullanici.kullanici_id,
-                    UzmanlikId = id
-                });
+                    _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
+                    {
+                        AntrenorId = yeniKullanici.kullanici_id,
+                        UzmanlikId = id
+                    });
+                }
             }
         }
+        foreach (var gunAdi in dto.CalismaGunleri)
+        {
+            _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
+            {
+                AntrenorId = yeniKullanici.kullanici_id,
+                Gun = gunAdi,
+                Dolu = false
+            });
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = "Antrenör başarıyla oluşturuldu.",
+            id = yeniKullanici.kullanici_id,
+            fotoUrl = yeniKullanici.Fotograf
+        });
     }
-
-    await _context.SaveChangesAsync();
-
-    return Ok(new 
-    { 
-        message = "Antrenör başarıyla oluşturuldu.", 
-        id = yeniKullanici.kullanici_id,
-        fotoUrl = yeniKullanici.Fotograf 
-    });
-}
 
 
     [AdminAuthorize]
@@ -251,7 +260,7 @@ public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUp
 
         if (kullanici == null)
             return NotFound(new { message = "Antrenor bulunamadı." });
-            
+
         // Eğer antrenor bilgisi varsa sil
         if (kullanici.antrenorbilgi != null)
         {
@@ -270,7 +279,7 @@ public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUp
 
 
         await _context.SaveChangesAsync();
-        
+
 
         return Ok(new { message = "Antrenor başarıyla silindi." });
     }
@@ -279,7 +288,7 @@ public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUp
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UpdateAntrenor(
     int id,
-    [FromForm] AntrenorProfilUpdateDto dto)
+    [FromForm] AdminAntrenorProfilUpdateDto dto)
     {
         var kullanici = await _context.kullanici
             .Include(k => k.antrenorbilgi)
@@ -403,7 +412,7 @@ public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUp
                 }
             }
 
-        
+
         }
 
         // 💾 TEK KAYIT
@@ -418,7 +427,7 @@ public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUp
     }
 
 
-    
+
 
     [HttpGet("antrenorlerlistesi")]
     public IActionResult GetAntrenorList()
@@ -432,6 +441,10 @@ public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUp
             {
                 x.kullanici_id,
                 AdSoyad = x.ad + " " + x.soyad,
+                CalismaGunleri = x.antrenorbilgi.AntrenorCalismaGunleri
+                                        .Where(cg => !cg.Dolu)
+                                        .Select(cg => cg.Gun)
+                                        .ToList(),
                 KalanKapasite = x.antrenorbilgi.aylik_uye_kapasitesi
                     - _context.randevular
                         .Where(r => r.AntrenorId == x.kullanici_id
@@ -440,6 +453,7 @@ public async Task<IActionResult> CreateAntrenor([FromForm] AdminAntrenorProfilUp
                                     && r.BaslangicZamani.Month == ay
                                     && r.BaslangicZamani.Year == yil)
                         .Count()
+
             })
             .ToList();
 

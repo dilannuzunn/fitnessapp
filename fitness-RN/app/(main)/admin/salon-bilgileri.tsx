@@ -18,6 +18,7 @@ import {
   mapSalonToBackend,
   type SalonResponse,
 } from "@/services/admin/salonService";
+import { useSalonStore } from "@/store/salonStore";
 
 export default function SalonBilgileriScreen() {
   const { role = "admin" } = useLocalSearchParams<{ role?: string }>();
@@ -27,7 +28,7 @@ export default function SalonBilgileriScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
-
+  const { updateSalonLocally, loadSalons } = useSalonStore();
   // Backend'den salon bilgilerini yükle
   const loadSalonData = async () => {
     try {
@@ -57,6 +58,10 @@ export default function SalonBilgileriScreen() {
 
   const handleSaveSalon = async (salonData: any) => {
     try {
+      setSalon(salonData);
+      if (updateSalonLocally) {
+        updateSalonLocally(salonData.id, salonData);
+      }
       const backendData = mapSalonToBackend(salonData.id, salonData);
       await salonService.updateSalon(salonData.id, backendData);
       Alert.alert("Başarılı", "Salon bilgileri güncellendi");
@@ -64,6 +69,7 @@ export default function SalonBilgileriScreen() {
     } catch (error) {
       console.error("Failed to update salon:", error);
       Alert.alert("Hata", "Salon güncellenirken hata oluştu");
+      loadSalons();
     }
   };
 
@@ -170,38 +176,27 @@ export default function SalonBilgileriScreen() {
           </View>
         )}
 
-        <View className="flex-row mb-4 gap-3">
-          {salon.features &&
-            salon.features.slice(0, 2).map((feature: string, index: number) => (
+        <View className="flex-row flex-wrap gap-3">
+          {salon.features && salon.features.length > 0 ? (
+            salon.features.map((feature: string, index: number) => (
               <View
-                key={index}
-                className="flex-1 bg-[#3A4857] rounded-xl p-4 flex-row items-center"
+                key={`feature-${index}`}
+                className="bg-[#3A4857] rounded-xl px-4 py-3 flex-row items-center self-start"
+                // self-start: İçerik kadar genişlik kaplamasını sağlar
               >
                 <Ionicons name="checkmark-circle" size={20} color="#21BBD5" />
                 <Text className="text-white text-sm font-medium ml-2">
                   {feature}
                 </Text>
               </View>
-            ))}
-        </View>
-
-        <View className="flex-row mb-4 gap-3">
-          {salon.features &&
-            salon.features.slice(2, 4).map((feature: string, index: number) => (
-              <View
-                key={index}
-                className="flex-1 bg-[#3A4857] rounded-xl p-4 flex-row items-center"
-              >
-                <Ionicons name="checkmark-circle" size={20} color="#21BBD5" />
-                <Text className="text-white text-sm font-medium ml-2">
-                  {feature}
-                </Text>
-              </View>
-            ))}
+            ))
+          ) : (
+            <Text className="text-gray-500 italic">Özellik belirtilmemiş.</Text>
+          )}
         </View>
 
         {/* Kapasite Card */}
-        <View className="bg-[#3A4857] rounded-2xl p-6 mb-4">
+        <View className="bg-[#3A4857] rounded-2xl p-6 mb-4 mt-4">
           <Text className="text-gray-400 font-semibold text-lg mb-2">
             Kapasite
           </Text>

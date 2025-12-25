@@ -82,12 +82,14 @@ export default function GrupDersleriScreen() {
           const parts = timeStr.split(":");
           const hours = parseInt(parts[0] || "0", 10);
           const minutes = parseInt(parts[1] || "0", 10);
-          return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:00`;
+          return `${hours.toString().padStart(2, "0")}:${minutes
+            .toString()
+            .padStart(2, "0")}:00`;
         };
 
-        const updateDto = {
+        const updateDto: any = {
           DersIsmi: classData.name,
-          Tarih: new Date(),
+          Tarih: new Date().toISOString(),
           MaxKatilimci: classData.capacity,
           Aciklama: "",
           AntrenorId: classData.trainerId,
@@ -114,6 +116,19 @@ export default function GrupDersleriScreen() {
         "Hata",
         error.message || "İşlem gerçekleştirilirken bir hata oluştu."
       );
+    }
+  };
+
+  const handleDeleteClass = async (id: number) => {
+    try {
+      await groupLessonService.deleteGroupLesson(id);
+      Alert.alert("Başarılı", "Grup dersi silindi");
+      setModalVisible(false);
+      setEditingClass(null);
+      await loadGroupLessons();
+    } catch (error: any) {
+      console.error("Delete class error:", error);
+      Alert.alert("Hata", error.message || "Ders silinirken bir hata oluştu.");
     }
   };
 
@@ -165,6 +180,7 @@ export default function GrupDersleriScreen() {
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
         onSave={handleSaveClass}
+        onDelete={handleDeleteClass}
         editingClass={editingClass}
       />
     </View>

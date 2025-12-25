@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Text } from "@/components/Text";
 import PhoneNumberInput from "@/components/PhoneNumberInput";
+import TimeInput from "@/components/TimeInput";
 import { Ionicons } from "@expo/vector-icons";
 
 interface Salon {
@@ -257,23 +258,19 @@ export default function EditSalonModal({
               </Text>
               <View className="flex-row gap-3">
                 <View className="flex-1">
-                  <Text className="text-gray-400 text-sm mb-2">Başlangıç</Text>
-                  <RNTextInput
-                    className="bg-[#3A4857] text-white p-4 rounded-xl text-center"
+                  <TimeInput
+                    label="Başlangıç"
                     value={workingHoursStart}
                     onChangeText={setWorkingHoursStart}
                     placeholder="09:00"
-                    placeholderTextColor="#9CA3AF"
                   />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-gray-400 text-sm mb-2">Bitiş</Text>
-                  <RNTextInput
-                    className="bg-[#3A4857] text-white p-4 rounded-xl text-center"
+                  <TimeInput
+                    label="Bitiş"
                     value={workingHoursEnd}
                     onChangeText={setWorkingHoursEnd}
                     placeholder="22:00"
-                    placeholderTextColor="#9CA3AF"
                   />
                 </View>
               </View>

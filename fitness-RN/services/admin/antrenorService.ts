@@ -45,6 +45,83 @@ export interface TrainerResponse {
   };
 }
 
+const createTrainerFormData = (data: any, isUpdate: boolean) => {
+  const formData = new FormData();
+  formData.append("Ad", data.firstName);
+  formData.append("Soyad", data.lastName);
+  formData.append("Email", data.email);
+  if (data.phone) formData.append("Telefon", data.phone);
+  if (data.birthDate) formData.append("DogumTarihi", data.birthDate);
+  // Cinsiyet (0: Erkek, 1: Kadın)
+  const cinsiyetVal = data.gender === "Kadın" ? "1" : "0";
+  formData.append("Cinsiyet", cinsiyetVal);
+  const photoKey = isUpdate ? "FotografYolu" : "Fotograf";
+
+  if (data.photo && typeof data.photo === "object") {
+    // @ts-ignore
+    formData.append(photoKey, data.photo);
+  }
+  if (isUpdate) {
+    // === GÜNCELLEME (Update) - DÜZ YAPI (Flat Structure) ===
+    // DTO: AntrenorProfilUpdateDto
+    if (data.hourlyRate)
+      formData.append("SaatlikUcret", data.hourlyRate.toString());
+    if (data.experience)
+      formData.append("DeneyimYili", data.experience.toString());
+
+    // İzin Durumu (Enum: 0=İzinli, 1=Aktif)
+    // Backend enum bekliyor olabilir, string gönderiyoruz ama controller bunu parse etmeli.
+    // Garanti olsun diye sayı stringi gönderelim.
+    formData.append("İzinDurumu", data.onLeave ? "0" : "1");
+
+    // Uzmanlıklar (Liste) -> Controller: List<string> Uzmanlik
+    if (data.specialties && Array.isArray(data.specialties)) {
+      data.specialties.forEach((spec: string, index: number) => {
+        // Indexli gönderim ASP.NET Core list binding için en güvenlisidir
+        formData.append(`Uzmanlik[${index}]`, spec);
+      });
+    }
+
+    // Çalışma Günleri -> Controller: List<string> CalismaGunleri
+    if (data.availability && Array.isArray(data.availability)) {
+      data.availability.forEach((day: string, index: number) => {
+        formData.append(`CalismaGunleri[${index}]`, day);
+      });
+    }
+  } else {
+    // === EKLEME (Create) - İÇ İÇE YAPI (Nested Structure) ===
+    // DTO: AntrenorCreateDto -> AntrenorBilgi objesi
+    formData.append("AntrenorBilgi.SaatlikUcret", data.hourlyRate || "0");
+    formData.append("AntrenorBilgi.DeneyimYili", data.experience || "0");
+    formData.append("AntrenorBilgi.İzinDurumu", data.onLeave ? "0" : "1");
+    formData.append("AntrenorBilgi.SalonId", "1"); // Varsayılan Salon ID
+    formData.append(
+      "AntrenorBilgi.AylikUyeKapasitesi",
+      data.capacity?.toString() || "0"
+    );
+    if (data.certification)
+      formData.append("AntrenorBilgi.SertifikaYolu", data.certification);
+
+    // Uzmanlıklar -> AntrenorBilgi.Uzmanliklar
+    if (data.specialties && Array.isArray(data.specialties)) {
+      data.specialties.forEach((spec: string, index: number) => {
+        formData.append(`AntrenorBilgi.Uzmanliklar[${index}]`, spec);
+      });
+    }
+
+    // Çalışma Günleri -> AntrenorBilgi.CalismaGunleri (Dto'da List<string> ise)
+    // Controller koduna baktım: "foreach (var gunAdi in dto.AntrenorBilgi.CalismaGunleri)"
+    // Demek ki Create DTO içinde bu da string listesi.
+    if (data.availability && Array.isArray(data.availability)) {
+      data.availability.forEach((day: string, index: number) => {
+        formData.append(`AntrenorBilgi.CalismaGunleri[${index}]`, day);
+      });
+    }
+  }
+
+  return formData;
+};
+
 // Backend'den gelen trainer'ı frontend formatına dönüştür
 export const mapTrainerResponseToFrontend = (
   trainer: TrainerResponse
@@ -181,8 +258,12 @@ export const trainerService = {
   },
 
   // Antrenör ekle - FormData alır
-  async addTrainer(formData: FormData): Promise<any> {
-    return await apiClient.post("/admin/Antrenor", formData);
+  async addTrainer(data: any): Promise<any> {
+    console.log("Service: Adding Trainer Data:", data);
+    // Create modu için (isUpdate = false)
+    const formData = createTrainerFormData(data, false);
+    return await apiClient.post("/admin/Antrenor/CreateAntrenor", formData);
+    // Not: Controller'daki endpoint adın "CreateAntrenor" olarak görünüyor, dikkat et.
   },
 
   // A
@@ -193,14 +274,15 @@ export const trainerService = {
   },
 
   // Antrenör güncelle
-  async updateTrainer(id: number, formData: FormData): Promise<any> {
+  async updateTrainer(id: number, data: any): Promise<any> {
+    console.log("Service: Updating Trainer ID:", id, data);
+    // Update modu için (isUpdate = true)
+    const formData = createTrainerFormData(data, true);
     return await apiClient.put(`/admin/Antrenor/${id}`, formData);
   },
 
   // Antrenör sil
-  async deleteTrainer(
-    id: number
-  ): Promise<{ success: boolean; message: string }> {
+  async deleteTrainer(id: number): Promise<any> {
     return await apiClient.delete(`/admin/Antrenor/${id}`);
   },
 

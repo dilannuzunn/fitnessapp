@@ -17,6 +17,7 @@ export interface UyeAbonelikDetayRaw {
   GelmeSayisi: number;
   Ozellikler: string[];
   PopulerMi?: boolean;
+  AylikOzelDersSaati?: number;
 }
 
 // Frontend'de kullanacağımız format
@@ -33,10 +34,24 @@ export interface UyeAbonelikDetay {
   status: string;
   features: string[];
   isPopular: boolean;
+  monthlyPrivateLessonHours: number;
 }
 
 // Backend verisini Frontend formatına çevir
 function mapBackendToFrontend(rawData: UyeAbonelikDetayRaw): UyeAbonelikDetay {
+  // MOCK: Backend'den gelene kadar paket adına göre mock değer
+  let mockMonthlyHours = 0;
+  if (rawData.PaketAdi) {
+    const paketAdi = rawData.PaketAdi.toLowerCase();
+    if (paketAdi.includes("premium") || paketAdi.includes("özel")) {
+      mockMonthlyHours = 8; // Premium paketler için 8 saat
+    } else if (paketAdi.includes("standart") || paketAdi.includes("orta")) {
+      mockMonthlyHours = 4; // Standart paketler için 4 saat
+    } else if (paketAdi.includes("temel") || paketAdi.includes("basic")) {
+      mockMonthlyHours = 2; // Temel paketler için 2 saat
+    }
+  }
+
   return {
     fullName: `${rawData.Ad} ${rawData.Soyad}`,
     visitCount: rawData.GelmeSayisi,
@@ -50,6 +65,7 @@ function mapBackendToFrontend(rawData: UyeAbonelikDetayRaw): UyeAbonelikDetay {
     status: rawData.Durum,
     features: rawData.Ozellikler || [],
     isPopular: rawData.PopulerMi || false,
+    monthlyPrivateLessonHours: rawData.AylikOzelDersSaati || mockMonthlyHours,
   };
 }
 

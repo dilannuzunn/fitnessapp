@@ -19,6 +19,7 @@ interface GroupClassModalProps {
   visible: boolean;
   onClose: () => void;
   onSave: (groupClass: Omit<GroupClass, "id"> | GroupClass) => void;
+  onDelete?: (id: number) => void;
   editingClass?: GroupClass | null;
 }
 
@@ -36,6 +37,7 @@ export default function GroupClassModal({
   visible,
   onClose,
   onSave,
+  onDelete,
   editingClass,
 }: GroupClassModalProps) {
   const { trainers } = useTrainerStore();
@@ -45,7 +47,6 @@ export default function GroupClassModal({
   const [endTime, setEndTime] = useState("");
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [capacity, setCapacity] = useState("");
-  const [currentCapacity, setCurrentCapacity] = useState("");
   const [instructor, setInstructor] = useState("");
   const [trainerId, setTrainerId] = useState<number | null>(null);
   const [availableDays, setAvailableDays] = useState<string[]>([]);
@@ -57,8 +58,7 @@ export default function GroupClassModal({
       setEndTime(editingClass.endTime);
       setSelectedDays(editingClass.days || []);
       setCapacity(editingClass.capacity.toString());
-      setCurrentCapacity(editingClass.currentCapacity.toString());
-      
+
       // Antrenör bilgisini yükle
       const trainerId = editingClass.trainerId;
       if (trainerId) {
@@ -68,11 +68,17 @@ export default function GroupClassModal({
         if (trainer) {
           setInstructor(trainer.name);
         }
-        
+
         // Antrenörün müsait günlerini yükle - önce store'dan kontrol et
         const trainerFromStore = trainers.find((t) => t.id === trainerId);
-        if (trainerFromStore?.availability && trainerFromStore.availability.length > 0) {
-          console.log("Using trainer days from store (edit mode):", trainerFromStore.availability);
+        if (
+          trainerFromStore?.availability &&
+          trainerFromStore.availability.length > 0
+        ) {
+          console.log(
+            "Using trainer days from store (edit mode):",
+            trainerFromStore.availability
+          );
           setAvailableDays(trainerFromStore.availability);
         } else {
           trainerService
@@ -98,7 +104,6 @@ export default function GroupClassModal({
       setEndTime("");
       setSelectedDays([]);
       setCapacity("");
-      setCurrentCapacity("");
       setInstructor("");
       setTrainerId(null);
       setAvailableDays([]);
@@ -119,19 +124,43 @@ export default function GroupClassModal({
       return;
     }
 
-    // Frontend formatı
+    // Frontend formatı - GroupClass interface'ine uygun
     const classData = {
       name,
       startTime,
       endTime,
+      time: `${startTime} - ${endTime}`,
       days: selectedDays,
       capacity: parseInt(capacity),
+      currentCapacity: editingClass?.currentCapacity || 0,
+      instructor,
       trainerId,
+      status: "Düzenle" as const,
       ...(editingClass && { id: editingClass.id }),
     };
 
-    onSave(classData);
+    onSave(classData as any);
     onClose();
+  };
+
+  const handleDelete = () => {
+    if (!editingClass?.id || !onDelete) return;
+
+    Alert.alert(
+      "Dersi Sil",
+      "Bu grup dersini silmek istediğinizden emin misiniz?",
+      [
+        { text: "İptal", style: "cancel" },
+        {
+          text: "Sil",
+          style: "destructive",
+          onPress: () => {
+            onDelete(editingClass.id);
+            onClose();
+          },
+        },
+      ]
+    );
   };
 
   useEffect(() => {
@@ -213,12 +242,21 @@ export default function GroupClassModal({
                 try {
                   // Önce store'dan kontrol et
                   const trainerFromStore = trainers.find((t) => t.id === id);
-                  if (trainerFromStore?.availability && trainerFromStore.availability.length > 0) {
-                    console.log("Using trainer days from store:", trainerFromStore.availability);
+                  if (
+                    trainerFromStore?.availability &&
+                    trainerFromStore.availability.length > 0
+                  ) {
+                    console.log(
+                      "Using trainer days from store:",
+                      trainerFromStore.availability
+                    );
                     setAvailableDays(trainerFromStore.availability);
                   } else {
                     // Store'da yoksa backend'den çek
-                    console.log("Fetching trainer days from backend for trainerId:", id);
+                    console.log(
+                      "Fetching trainer days from backend for trainerId:",
+                      id
+                    );
                     const days = await trainerService.getTrainerDays(id, []);
                     console.log("Got days from backend:", days);
                     setAvailableDays(days);
@@ -296,6 +334,19 @@ export default function GroupClassModal({
               keyboardType="numeric"
             />
           </View>
+
+          {/* Delete Button - only show if editing */}
+          {editingClass && onDelete && (
+            <TouchableOpacity
+              className="bg-red-500 rounded-xl py-4 mb-6"
+              onPress={handleDelete}
+            >
+              <Text className="text-white text-center font-semibold">
+                Dersi Sil
+              </Text>
+            </TouchableOpacity>
+          )}
+
           {/* Spacer to push dropdown below visible content */}
           <View className="h-16" />
         </ScrollView>

@@ -34,23 +34,10 @@ export default function OTPScreen() {
     setIsLoading(true);
     try {
       // Backend'e doğrulama kodu gönder
-      console.log(
-        "📡 API çağrısı yapılıyor: http://10.0.2.2:5000/api/DogrulamaKodlari/kod-gonder"
-      );
-      const response = await fetch(
-        "http://10.0.2.2:5000/api/DogrulamaKodlari/kod-gonder",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email }),
-        }
-      );
-
-      console.log("📡 Response status:", response.status);
-      const data = await response.json();
+      const data = await authService.sendCode(email);
       console.log("📦 Response data:", data);
 
-      if (!response.ok) {
+      if (!data.success) {
         Alert.alert("Hata", data.message || "Kod gönderimi başarısız");
         setIsLoading(false);
         return;
@@ -104,18 +91,7 @@ export default function OTPScreen() {
           Code: otpCode,
         });
 
-        const response = await fetch(
-          "http://10.0.2.2:5000/api/DogrulamaKodlari/kod-dogrula",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ Email: email, Code: otpCode }),
-          }
-        );
-
-        console.log("📡 Response status:", response.status);
-
-        const data = await response.json();
+        const data = await authService.verifyCode(email, otpCode);
         console.log("📦 Response data:", data);
 
         if (!data.success) {

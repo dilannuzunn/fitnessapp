@@ -45,7 +45,6 @@ export default function OzelDerslerScreen() {
       // const data = await privateLessonService.getAllPrivateLessons();
       // setPrivateLessons(data);
       setPrivateLessons([]);
-      setError("Özel dersleri listelemek için backend endpoint'i eklenmeli. Backend ekibine GET /api/admin/Randevular endpoint'ini özel ders filtreleme ile eklemeyi isteyin.");
     } catch (err) {
       console.error("Error loading private lessons:", err);
       setError("Özel dersler yüklenirken hata oluştu");

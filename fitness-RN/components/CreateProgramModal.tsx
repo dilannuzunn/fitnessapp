@@ -189,11 +189,7 @@ export default function CreateProgramModal({
               <Text className="text-[#21BBD5] text-sm font-semibold">
                 Seçilen: {selectedExercises.length} hareket
               </Text>
-              {selectedExercises.length > 0 && (
-                <Text className="text-gray-400 text-xs">
-                  {selectedExercises.length * 3} dakika
-                </Text>
-              )}
+              {selectedExercises.length > 0}
             </View>
           </View>
 

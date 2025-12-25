@@ -19,7 +19,7 @@ public class Kullanici
 
     [Required, MaxLength(50)]
     public string soyad { get; set; } 
-    public cinsiyet_enum cinsiyet { get; set; }
+    public cinsiyet_enum? cinsiyet { get; set; }
     public DateTime? dogum_tarihi { get; set; }
     public string? telefon { get; set; } 
     [Column("acil_durum_telefon")]

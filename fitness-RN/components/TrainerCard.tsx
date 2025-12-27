@@ -154,6 +154,19 @@ export default function TrainerCard({ trainer, onEdit }: TrainerCardProps) {
               </Text>
             </View>
 
+            {/* Monthly Private Lesson Hours */}
+            {trainer.monthlyPrivateLessonHours && (
+              <View className="flex-row items-center mb-2">
+                <Ionicons name="calendar-outline" size={16} color="#21BBD5" />
+                <Text className="text-gray-300 text-sm ml-2 mr-2">
+                  Aylık Özel Ders:
+                </Text>
+                <Text className="text-white text-sm">
+                  {trainer.monthlyPrivateLessonHours} saat
+                </Text>
+              </View>
+            )}
+
             {/* Status */}
             <View className="flex-row items-center mb-2">
               <Ionicons

@@ -31,7 +31,7 @@ export default function KuponlarımScreen() {
   const memberId = useMemo(() => {
     if (!profile.phone) return 0;
     const member = getMemberByPhone(profile.phone);
-    return member?.UyeId || 0;
+    return member?.Id || 0;
   }, [profile.phone, members]);
 
   // Get user's earned coupons (unredeemed)

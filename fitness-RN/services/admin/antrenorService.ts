@@ -22,6 +22,7 @@ export interface Trainer {
   capacity?: number;
   availability?: string[];
   bio?: string;
+  monthlyPrivateLessonHours?: number;
 }
 
 export interface TrainerResponse {

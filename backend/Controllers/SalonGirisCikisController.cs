@@ -37,6 +37,83 @@ namespace FitnessApp.Controllers
 
             return Ok(list);
         }
+
+        [HttpGet("benim-kayitlarim")]
+        public IActionResult GetMyEntries()
+        {
+            var kullanici = HttpContext.Items["User"] as Kullanici;
+
+            if (kullanici == null)
+                return Unauthorized("Geçersiz veya eksik token.");
+
+            var list = _context.SalonGirisCikislar
+                .Where(x => x.KullaniciId == kullanici.kullanici_id)
+                .OrderByDescending(x => x.GirisZamani)
+                .Select(x => new
+                {
+                    x.GirisZamani,
+                    x.CikisZamani,
+                    Durum = x.Durum.ToString()
+                })
+                .ToList();
+
+            return Ok(list);
+        }
+
+        [HttpGet("tum-uyeler-kayitlari")]
+        public IActionResult GetAllMembersEntries()
+        {
+            var list = _context.SalonGirisCikislar
+                .Include(x => x.Kullanici)
+                .Where(x => x.Kullanici.rol == rol_tipi.uye)
+                .OrderByDescending(x => x.GirisZamani)
+                .Select(x => new
+                {
+                    KullaniciAdi = x.Kullanici.ad + " " + x.Kullanici.soyad,
+                    x.GirisZamani,
+                    x.CikisZamani,
+                    Durum = x.Durum.ToString()
+                })
+                .ToList();
+
+            return Ok(list);
+        }
+
+        [HttpGet("tum-antrenorler-kayitlari")]
+        public IActionResult GetAllTrainersEntries()
+        {
+            var list = _context.SalonGirisCikislar
+                .Include(x => x.Kullanici)
+                .Where(x => x.Kullanici.rol == rol_tipi.antrenor)
+                .OrderByDescending(x => x.GirisZamani)
+                .Select(x => new
+                {
+                    KullaniciAdi = x.Kullanici.ad + " " + x.Kullanici.soyad,
+                    x.GirisZamani,
+                    x.CikisZamani,
+                    Durum = x.Durum.ToString()
+                })
+                .ToList();
+
+            return Ok(list);
+        }
+
+        [HttpGet("kullanici-kayitlari/{kullaniciId}")]
+        public IActionResult GetUserEntries(int kullaniciId)
+        {
+            var list = _context.SalonGirisCikislar
+                .Where(x => x.KullaniciId == kullaniciId)
+                .OrderByDescending(x => x.GirisZamani)
+                .Select(x => new
+                {
+                    x.GirisZamani,
+                    x.CikisZamani,
+                    Durum = x.Durum.ToString()
+                })
+                .ToList();
+
+            return Ok(list);
+        }
         [HttpGet("tum-kayitlar")]
         public async Task<IActionResult> GetAllEntries()
         {
@@ -98,9 +175,10 @@ namespace FitnessApp.Controllers
             if (kullanici == null)
                 return Unauthorized("Geçersiz veya eksik token.");
 
-            var salon = _context.Salonlar.FirstOrDefault(s => s.Qr_kod == request.QrToken);
+            // İlk salonu kullan
+            var salon = _context.Salonlar.FirstOrDefault();
             if (salon == null)
-                return NotFound("Salon bulunamadı.");
+                return NotFound("Sistemde salon bulunamadı.");
 
             var lastEntry = _context.SalonGirisCikislar
                 .Where(x => x.KullaniciId == kullanici.kullanici_id && x.SalonId == salon.salon_id)

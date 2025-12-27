@@ -97,7 +97,9 @@ export default function EditTrainerModal({
       setAvailability(trainer.availability || []); // Müsaitlik günlerini set et
       setOffersPrivateLessons(false);
       setOffersGroupLessons(false);
-      setMonthlyPrivateLessonHours("");
+      setMonthlyPrivateLessonHours(
+        trainer.monthlyPrivateLessonHours?.toString() || ""
+      );
     } else {
       setFirstName("");
       setLastName("");
@@ -229,6 +231,9 @@ export default function EditTrainerModal({
       onLeave: onLeave, // boolean
       capacity: capacity,
       certification: certification,
+      monthlyPrivateLessonHours: monthlyPrivateLessonHours
+        ? parseInt(monthlyPrivateLessonHours)
+        : 0,
 
       // Diziler
       specialties: selectedSpecialties, // string[]
@@ -259,6 +264,7 @@ export default function EditTrainerModal({
     trainer,
     onSave,
     certification,
+    monthlyPrivateLessonHours,
   ]);
 
   const handleDelete = useCallback(() => {
@@ -573,6 +579,28 @@ export default function EditTrainerModal({
                   keyboardType="numeric"
                   placeholderTextColor="#9CA3AF"
                 />
+              </View>
+
+              {/* Aylık Özel Ders Saati */}
+              <View className="mb-6">
+                <Text className="text-white text-base font-medium mb-2">
+                  Aylık Özel Ders Saati
+                </Text>
+                <View className="flex-row items-center bg-[#3A4857] rounded-xl p-4">
+                  <Ionicons name="calendar-outline" size={20} color="#21BBD5" />
+                  <RNTextInput
+                    className="flex-1 text-white ml-3"
+                    value={monthlyPrivateLessonHours}
+                    onChangeText={setMonthlyPrivateLessonHours}
+                    placeholder="8"
+                    keyboardType="numeric"
+                    placeholderTextColor="#9CA3AF"
+                  />
+                  <Text className="text-gray-400 text-sm">saat/ay</Text>
+                </View>
+                <Text className="text-gray-400 text-xs mt-2">
+                  Antrenörün ayda vereceği özel ders saatini belirleyin
+                </Text>
               </View>
             </View>
 

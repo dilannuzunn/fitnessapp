@@ -1,78 +1,113 @@
 import React, { useState, useRef, useEffect } from "react";
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { qrService } from "@/services/shared/qrService";
+import { useAuthStore } from "@/store/authStore";
 
 export default function QRScannerScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [loading, setLoading] = useState(false);
   const cameraRef = useRef<CameraView>(null);
+  const { role } = useAuthStore();
+
+  const navigateToHome = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      // Geri gidecek sayfa yoksa, role göre ana sayfaya yönlendir
+      if (role === "admin") {
+        router.replace("/(main)/(tabs)/admin");
+      } else if (role === "antrenor") {
+        router.replace("/(main)/(tabs)/trainer");
+      } else {
+        router.replace("/(main)/(tabs)/member");
+      }
+    }
+  };
 
   useEffect(() => {
-    if (permission && !permission.granted) {
-      requestPermission();
-    }
+    (async () => {
+      if (!permission) {
+        console.log("Kamera izni bekleniyor...");
+        return;
+      }
+
+      if (!permission.granted) {
+        console.log("Kamera izni isteniyor...");
+        const { status } = await requestPermission();
+        console.log("Kamera izni durumu:", status);
+      } else {
+        console.log("Kamera izni zaten verilmiş");
+      }
+    })();
   }, [permission]);
 
   const handleBarCodeScanned = async ({ data }: { data: string }) => {
     if (scanned || loading) return;
-    
+
     setScanned(true);
     setLoading(true);
     console.log("QR Code Scanned:", data);
 
     try {
       const response = await qrService.checkInOut(data);
-      
-      Alert.alert(
-        "Başarılı",
-        response.message,
-        [
-          {
-            text: "Tamam",
-            onPress: () => {
-              router.back();
-            },
+
+      Alert.alert("Başarılı", response.message || "Başarıyla giriş yaptınız!", [
+        {
+          text: "Tamam",
+          onPress: () => {
+            navigateToHome();
           },
-        ]
-      );
+        },
+      ]);
     } catch (error: any) {
       console.error("QR check-in/out error:", error);
-      
-      const errorMessage = error.response?.data?.message || 
-                          error.message || 
-                          "Giriş/çıkış işlemi başarısız oldu";
-      
-      Alert.alert(
-        "Hata",
-        errorMessage,
-        [
-          {
-            text: "Tekrar Dene",
-            onPress: () => {
-              setScanned(false);
-              setLoading(false);
-            },
+
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Giriş/çıkış işlemi başarısız oldu";
+
+      Alert.alert("Hata", errorMessage, [
+        {
+          text: "Tekrar Dene",
+          onPress: () => {
+            setScanned(false);
+            setLoading(false);
           },
-          {
-            text: "Kapat",
-            onPress: () => {
-              router.back();
-            },
+        },
+        {
+          text: "Kapat",
+          onPress: () => {
+            navigateToHome();
           },
-        ]
-      );
+        },
+      ]);
     }
   };
 
   if (!permission) {
     return (
-      <View className="flex-1 bg-[#2A2C38] justify-center items-center">
-        <Text className="text-white text-center mb-4">
-          Kamera izni isteniyor...
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#2A2C38",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <ActivityIndicator size="large" color="#21BBD5" />
+        <Text style={{ color: "white", textAlign: "center", marginTop: 16 }}>
+          Kamera izni kontrol ediliyor...
         </Text>
       </View>
     );
@@ -80,68 +115,176 @@ export default function QRScannerScreen() {
 
   if (!permission.granted) {
     return (
-      <View className="flex-1 bg-[#2A2C38] justify-center items-center px-4">
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#2A2C38",
+          justifyContent: "center",
+          alignItems: "center",
+          paddingHorizontal: 16,
+        }}
+      >
         <Ionicons name="camera-outline" size={64} color="#FF6B6B" />
-        <Text className="text-white text-center text-lg font-bold mt-4 mb-2">
+        <Text
+          style={{
+            color: "white",
+            textAlign: "center",
+            fontSize: 18,
+            fontWeight: "bold",
+            marginTop: 16,
+            marginBottom: 8,
+          }}
+        >
           Kamera İzni Gerekli
         </Text>
-        <Text className="text-white/60 text-center mb-6">
+        <Text
+          style={{
+            color: "rgba(255,255,255,0.6)",
+            textAlign: "center",
+            marginBottom: 24,
+          }}
+        >
           QR kod taramak için kamera izni vermeniz gerekiyor
         </Text>
         <TouchableOpacity
           onPress={requestPermission}
-          className="bg-[#FF6B6B] rounded-lg px-6 py-3"
+          style={{
+            backgroundColor: "#FF6B6B",
+            borderRadius: 8,
+            paddingHorizontal: 24,
+            paddingVertical: 12,
+          }}
         >
-          <Text className="text-white font-bold">İzin Ver</Text>
+          <Text style={{ color: "white", fontWeight: "bold" }}>İzin Ver</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-[#2A2C38]">
+    <View style={{ flex: 1, backgroundColor: "#2A2C38" }}>
       {/* Header */}
-      <View className="flex-row items-center justify-between px-4 pt-4 pb-2 bg-[#1F2129]">
-        <TouchableOpacity onPress={() => router.back()} className="p-2">
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 8,
+          backgroundColor: "#1F2129",
+          zIndex: 10,
+        }}
+      >
+        <TouchableOpacity onPress={navigateToHome} style={{ padding: 8 }}>
           <Ionicons name="chevron-back" size={28} color="#21BBD5" />
         </TouchableOpacity>
-        <Text className="text-white text-lg font-bold">QR Kodu Tara</Text>
-        <View className="w-10" />
+        <Text style={{ color: "white", fontSize: 18, fontWeight: "bold" }}>
+          QR Kodu Tara
+        </Text>
+        <View style={{ width: 40 }} />
       </View>
 
-      {/* Camera */}
-      <CameraView
-        ref={cameraRef}
-        onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
-        barcodeScannerSettings={{
-          barcodeTypes: ["qr"],
-        }}
-        className="flex-1"
-      />
+      {/* Camera - Full screen */}
+      <View style={{ flex: 1, overflow: "hidden" }}>
+        <CameraView
+          ref={cameraRef}
+          facing="back"
+          onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
+          barcodeScannerSettings={{
+            barcodeTypes: ["qr"],
+          }}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            width: "100%",
+            height: "100%",
+          }}
+        />
 
-      {/* Overlay */}
-      <View className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <View className="w-96 h-96 border-2 border-[#21BBD5] rounded-2xl" />
-        <View className="absolute bottom-20 bg-black/60 rounded-lg px-4 py-2">
-          <Text className="text-white text-center text-sm">
-            {loading ? "İşleniyor..." : "QR kodu kamera içindeki kutu içine yerleştirin"}
-          </Text>
-        </View>
-        {loading && (
-          <View className="absolute bg-black/80 rounded-full p-4">
-            <ActivityIndicator size="large" color="#21BBD5" />
+        {/* Overlay */}
+        <View
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            alignItems: "center",
+            justifyContent: "center",
+            pointerEvents: "none",
+          }}
+        >
+          <View
+            style={{
+              width: 250,
+              height: 250,
+              borderWidth: 2,
+              borderColor: "#21BBD5",
+              borderRadius: 16,
+            }}
+          />
+          <View
+            style={{
+              position: "absolute",
+              bottom: 80,
+              backgroundColor: "rgba(0,0,0,0.6)",
+              borderRadius: 8,
+              paddingHorizontal: 16,
+              paddingVertical: 8,
+            }}
+          >
+            <Text style={{ color: "white", textAlign: "center", fontSize: 14 }}>
+              {loading
+                ? "İşleniyor..."
+                : "QR kodu kamera içindeki kutu içine yerleştirin"}
+            </Text>
           </View>
-        )}
+          {loading && (
+            <View
+              style={{
+                position: "absolute",
+                backgroundColor: "rgba(0,0,0,0.8)",
+                borderRadius: 999,
+                padding: 16,
+              }}
+            >
+              <ActivityIndicator size="large" color="#21BBD5" />
+            </View>
+          )}
+        </View>
       </View>
 
       {/* Bottom Controls */}
-      <View className="bg-[#1F2129] px-4 py-4 flex-row items-center justify-around">
+      <View
+        style={{
+          backgroundColor: "#1F2129",
+          paddingHorizontal: 16,
+          paddingVertical: 16,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 10,
+        }}
+      >
         <TouchableOpacity
-          onPress={() => router.back()}
-          className="bg-[#FF6B6B] rounded-full px-6 py-3 flex-row items-center"
+          onPress={navigateToHome}
+          style={{
+            backgroundColor: "#FF6B6B",
+            borderRadius: 999,
+            paddingHorizontal: 24,
+            paddingVertical: 12,
+            flexDirection: "row",
+            alignItems: "center",
+          }}
         >
           <Ionicons name="close" size={20} color="white" />
-          <Text className="text-white font-bold ml-2">Kapat</Text>
+          <Text style={{ color: "white", fontWeight: "bold", marginLeft: 8 }}>
+            Kapat
+          </Text>
         </TouchableOpacity>
       </View>
     </View>

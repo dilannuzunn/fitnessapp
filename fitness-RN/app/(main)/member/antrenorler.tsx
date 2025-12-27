@@ -36,11 +36,18 @@ export default function AntrenerlerScreen() {
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [notes, setNotes] = useState("");
-  const [monthlyLessonHours, setMonthlyLessonHours] = useState(8); // MOCK: 8 saat
+  const [monthlyLessonHours, setMonthlyLessonHours] = useState(16); // MOCK: 16 saat
   const [lessonSchedule, setLessonSchedule] = useState<LessonSchedule[]>([]);
   const [trainerBusySlots, setTrainerBusySlots] = useState<
     { date: Date; times: string[] }[]
   >([]);
+
+  // MOCK: Antrenörün kalan özel ders kotası
+  const [trainerQuota] = useState({
+    totalHours: 16,
+    usedHours: 6,
+    remainingHours: 10,
+  });
 
   useEffect(() => {
     loadTrainers();
@@ -106,8 +113,8 @@ export default function AntrenerlerScreen() {
     setNotes("");
     setLessonSchedule([]);
 
-    // MOCK: 8 saatlik paket hakkı var gibi davran
-    setMonthlyLessonHours(8);
+    // MOCK: 16 saatlik paket hakkı var gibi davran
+    setMonthlyLessonHours(16);
 
     // MOCK: Antrenörün dolu saatleri
     const mockBusySlots = [
@@ -324,7 +331,7 @@ export default function AntrenerlerScreen() {
                     onPress={() => handleTestModal(trainer)}
                   >
                     <Text className="text-white text-xs font-semibold text-center">
-                      🧪 Test: 8 Saatlik Paket
+                      🧪 Test: 16 Saatlik Paket
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -379,6 +386,39 @@ export default function AntrenerlerScreen() {
                 <Text className="text-gray-400 text-sm mt-1">
                   {selectedTrainer.AntrenorBilgi?.Uzmanliklar?.join(", ") ||
                     "Genel Antrenör"}
+                </Text>
+              </View>
+            )}
+
+            {/* Antrenör Kota Bilgisi */}
+            {selectedTrainer && (
+              <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/30 rounded-2xl p-4 mb-6">
+                <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                  Antrenörün Kalan Özel Ders Kotası
+                </Text>
+                <View className="flex-row items-baseline">
+                  <Text className="text-white text-3xl font-bold">
+                    {trainerQuota.remainingHours}
+                  </Text>
+                  <Text className="text-gray-300 text-base ml-2">
+                    / {trainerQuota.totalHours} saat
+                  </Text>
+                </View>
+                <View className="bg-gray-700 h-2 rounded-full mt-3 overflow-hidden">
+                  <View
+                    className="bg-[#21BBD5] h-full"
+                    style={{
+                      width: `${
+                        (trainerQuota.remainingHours /
+                          trainerQuota.totalHours) *
+                        100
+                      }%`,
+                    }}
+                  />
+                </View>
+                <Text className="text-gray-400 text-xs mt-2">
+                  Kullanılan: {trainerQuota.usedHours} saat • Kalan:{" "}
+                  {trainerQuota.remainingHours} saat
                 </Text>
               </View>
             )}

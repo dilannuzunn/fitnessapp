@@ -295,7 +295,7 @@ export default function OTPScreen() {
         </Text>
         <Text className="text-white text-sm font-medium mb-2">
           admin mail: demir.taha13@outlook.com {"\n"} üye mail:
-          dilarakahramnn@gmail.com {"\n"} antrenör mail: dilan2@example.com
+          dilarakahramnn@gmail.com {"\n"} antrenör mail: dilan3@example.com
         </Text>
       </View>
     </View>

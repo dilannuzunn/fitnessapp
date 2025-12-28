@@ -21,8 +21,18 @@ namespace FitnessApp.Controllers.Antrenor
     [HttpGet("grup-ders")]
 public async Task<IActionResult> GetAll()
 {
+    var user = HttpContext.Items["User"] as Kullanici;
+
+    if (user == null)
+        return Unauthorized(new { message = "Kullanıcı doğrulanamadı." });
+
+    if (user.rol != rol_tipi.antrenor)
+        return Forbid("Bu işlem için antrenör olmalısınız.");
+
+    // Sadece bu antrenöre ait dersleri getir
     var dersler = await _context.GrupDersleri
         .Include(g => g.DersGunleri)
+        .Where(g => g.DersAntrenor.Any(da => da.AntrenorId == user.kullanici_id))
         .Select(g => new GrupDersResponseUyeDto
         {
             GrupDersId = g.GrupDersId,

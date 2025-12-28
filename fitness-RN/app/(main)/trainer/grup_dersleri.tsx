@@ -11,65 +11,8 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-/* ================= TYPES ================= */
-
-interface ApiGrupDers {
-  GrupDersId: number;
-  DersIsmi: string | null;
-  Tarih: string;
-  MaxKatilimci: number;
-  Aciklama: string | null;
-  KatilimTarihi: string;
-  DersGunleri: {
-    Gun: string;
-    BaslangicSaati: string;
-    BitisSaati: string;
-  }[];
-}
-
-interface GroupClass {
-  id: string;
-  name: string;
-  time: string;
-  date: string;
-  capacity: number;
-  currentStudents: number;
-  description: string;
-  participants: string[];
-}
-
-/* ================= API ================= */
-
-import { apiClient } from "../../../services/apiClient";
-const API_URL = "/antrenor/GrupDers/grup-ders/antrenor";
-
-// Katılımcıları çekme fonksiyonu
-const fetchKatilimcilar = async (dersId: string) => {
-  try {
-    const data = await apiClient.get<any[]>(
-      `/antrenor/GrupDers/${dersId}/son-5-katilimci`
-    );
-    return data.map((k: any) => `${k.ad} ${k.soyad}`) || [];
-  } catch (error) {
-    console.error("Katılımcılar çekilemedi:", error);
-    return [];
-  }
-};
-
-// Katılımcı sayısını çekme fonksiyonu
-const fetchKatilimciSayisi = async (dersId: string): Promise<number> => {
-  try {
-    const data = await apiClient.get<any[]>(
-      `/antrenor/GrupDers/${dersId}/son-5-katilimci`
-    );
-    return data.length || 0; // Son 5 katılımcı sayısı (gerçek sayı daha fazla olabilir)
-  } catch (error) {
-    console.error("Katılımcı sayısı çekilemedi:", error);
-    return 0;
-  }
-};
+import { useTrainerGroupClassStore } from "@/store/trainer/trainerGroupClassStore";
+import type { TrainerGroupClass } from "@/services/trainer/trainerGroupClassService";
 
 /* ================= ACCORDION COMPONENT ================= */
 
@@ -78,13 +21,11 @@ const AccordionItem = ({
   isExpanded,
   onToggle,
 }: {
-  item: GroupClass;
+  item: TrainerGroupClass;
   isExpanded: boolean;
   onToggle: () => void;
 }) => {
   const [animation] = useState(new Animated.Value(0));
-  const [participants, setParticipants] = useState<string[]>([]);
-  const [loadingParticipants, setLoadingParticipants] = useState(false);
 
   React.useEffect(() => {
     Animated.timing(animation, {
@@ -92,20 +33,11 @@ const AccordionItem = ({
       duration: 300,
       useNativeDriver: false,
     }).start();
-
-    // Expand olduğunda katılımcıları yükle
-    if (isExpanded && participants.length === 0 && !loadingParticipants) {
-      setLoadingParticipants(true);
-      fetchKatilimcilar(item.id).then((katilimcilar) => {
-        setParticipants(katilimcilar);
-        setLoadingParticipants(false);
-      });
-    }
   }, [isExpanded]);
 
   const heightInterpolate = animation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, Math.max(participants.length * 50 + 80, 120)], // Dinamik yükseklik
+    outputRange: [0, Math.max(item.participants.length * 50 + 80, 120)],
   });
 
   const rotateInterpolate = animation.interpolate({
@@ -153,19 +85,12 @@ const AccordionItem = ({
               Katılan Öğrenciler (Son 5)
             </Text>
           </View>
-          {loadingParticipants ? (
-            <View className="flex-row items-center justify-center py-4">
-              <ActivityIndicator size="small" color="#21BBD5" />
-              <Text className="text-gray-400 text-sm ml-2">
-                Katılımcılar yükleniyor...
-              </Text>
-            </View>
-          ) : participants.length > 0 ? (
-            participants.map((participant, index) => (
+          {item.participants.length > 0 ? (
+            item.participants.map((participant, index) => (
               <View
                 key={index}
                 className={`flex-row items-center py-2 ${
-                  index === participants.length - 1
+                  index === item.participants.length - 1
                     ? ""
                     : "border-b border-[#4A5568]"
                 }`}
@@ -193,112 +118,18 @@ const AccordionItem = ({
 /* ================= SCREEN ================= */
 
 export default function GrupDersleriScreen() {
-  const [dersler, setDersler] = useState<GroupClass[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const {
+    groupClasses,
+    loading,
+    error,
+    expandedItems,
+    loadGroupClasses,
+    toggleExpanded,
+  } = useTrainerGroupClassStore();
 
   useEffect(() => {
-    fetchDersler();
+    loadGroupClasses();
   }, []);
-
-  const fetchDersler = async () => {
-    try {
-      setLoading(true);
-
-      // Token'i AsyncStorage'dan al
-      const authToken = await AsyncStorage.getItem("authToken");
-      if (!authToken) {
-        throw new Error("Authentication token bulunamadı");
-      }
-
-      console.log("🔍 Fetching group classes from:", API_URL);
-      const res = await fetch(API_URL, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Authorization: `Bearer ${authToken}`,
-        },
-      });
-
-      console.log("📊 API Response status:", res.status);
-
-      if (!res.ok) {
-        const errorText = await res.text();
-        console.error("❌ API Error details:", {
-          status: res.status,
-          statusText: res.statusText,
-          url: API_URL,
-          errorText: errorText.substring(0, 500),
-        });
-        throw new Error(`API error: ${res.status} - ${res.statusText}`);
-      }
-
-      const json = await res.json();
-      console.log("✅ Group classes data received:", json);
-
-      // Backend'den array bekleyelim
-      const dataArray: ApiGrupDers[] = Array.isArray(json) ? json : [];
-
-      // İlk önce basic mapping yap, sonra katılımcı sayılarını güncelle
-      const basicMapped: GroupClass[] = dataArray.map((d) => ({
-        id: String(d.GrupDersId || 0),
-        name: d.DersIsmi || "İsimsiz Ders",
-        description: d.Aciklama || "Açıklama yok",
-        capacity: d.MaxKatilimci || 0,
-        currentStudents: 0, // Başlangıçta 0, sonra güncelleyeceğiz
-        date: d.Tarih ? new Date(d.Tarih).toLocaleDateString("tr-TR") : "-",
-        time:
-          d.DersGunleri && d.DersGunleri.length > 0
-            ? d.DersGunleri.map((g) => {
-                const gun = g.Gun || "-";
-                // TimeSpan formatından saat:dakika formatına çevirme
-                const bas = g.BaslangicSaati || "00:00:00";
-                const bit = g.BitisSaati || "00:00:00";
-                // "HH:mm:ss" formatından "HH:mm" formatına
-                const baslamaSaati = bas.slice(0, 5);
-                const bitisSaati = bit.slice(0, 5);
-                return `${gun} ${baslamaSaati}-${bitisSaati}`;
-              }).join(", ")
-            : "Zaman belirtilmemiş",
-        participants: [],
-      }));
-
-      // Her ders için katılımcı sayısını paralel olarak çek
-      const derslerWithKatilimciSayisi = await Promise.all(
-        basicMapped.map(async (ders) => {
-          const katilimciSayisi = await fetchKatilimciSayisi(ders.id);
-          return {
-            ...ders,
-            currentStudents: katilimciSayisi,
-          };
-        })
-      );
-
-      console.log(
-        "🔄 Mapped data with real participant counts:",
-        derslerWithKatilimciSayisi
-      );
-      setDersler(derslerWithKatilimciSayisi);
-    } catch (e) {
-      console.error("❌ Grup dersleri alınamadı", e);
-      const errorMessage = e instanceof Error ? e.message : "Bilinmeyen hata";
-      Alert.alert("Hata", `Grup dersleri alınamadı: ${errorMessage}`);
-      setDersler([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleExpanded = (itemId: string) => {
-    const newExpanded = new Set(expandedItems);
-    if (newExpanded.has(itemId)) {
-      newExpanded.delete(itemId);
-    } else {
-      newExpanded.add(itemId);
-    }
-    setExpandedItems(newExpanded);
-  };
 
   if (loading) {
     return (
@@ -307,6 +138,26 @@ export default function GrupDersleriScreen() {
         <Text className="text-gray-400 mt-4 text-center">
           Grup dersleri yükleniyor...
         </Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View className="flex-1 bg-[#2A2C38] items-center justify-center">
+        <Ionicons name="alert-circle-outline" size={64} color="#EF4444" />
+        <Text className="text-red-400 text-lg mt-6 mb-3 text-center">
+          Bir hata oluştu
+        </Text>
+        <Text className="text-gray-500 text-sm text-center px-8 mb-4">
+          {error}
+        </Text>
+        <TouchableOpacity
+          className="bg-[#21BBD5] px-6 py-3 rounded-lg"
+          onPress={loadGroupClasses}
+        >
+          <Text className="text-white font-medium">Tekrar Dene</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -326,7 +177,7 @@ export default function GrupDersleriScreen() {
             <View className="flex-row items-center justify-between">
               <View>
                 <Text className="text-cyan-400 text-2xl font-bold">
-                  {dersler.length}
+                  {groupClasses.length}
                 </Text>
                 <Text className="text-gray-400 text-xs">Aktif Ders</Text>
               </View>
@@ -338,7 +189,7 @@ export default function GrupDersleriScreen() {
             <View className="flex-row items-center justify-between">
               <View>
                 <Text className="text-green-500 text-2xl font-bold">
-                  {dersler.reduce(
+                  {groupClasses.reduce(
                     (total, cls) => total + cls.currentStudents,
                     0
                   )}
@@ -355,8 +206,8 @@ export default function GrupDersleriScreen() {
           <Text className="text-white text-lg font-semibold mb-4">
             Aktif Dersler
           </Text>
-          {dersler.length > 0 ? (
-            dersler.map((item) => (
+          {groupClasses.length > 0 ? (
+            groupClasses.map((item) => (
               <AccordionItem
                 key={item.id}
                 item={item}

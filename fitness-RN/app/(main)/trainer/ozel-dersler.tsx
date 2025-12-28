@@ -14,24 +14,15 @@ import TrainerAvailabilityScheduler from "@/components/TrainerAvailabilitySchedu
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { apiClient } from "../../../services/apiClient";
-
-interface PrivateLesson {
-  id: string;
-  studentName: string;
-  time: string;
-  date: string;
-  goal: string;
-  status: "scheduled" | "completed" | "cancelled";
-  duration: string;
-}
+import { useTrainerPrivateLessonStore } from "@/store/trainer/trainerPrivateLessonStore";
+import type { TrainerPrivateLesson } from "@/services/trainer/trainerPrivateLessonService";
 
 export default function OzelDerslerScreen() {
   const [selectedFilter, setSelectedFilter] = useState<
     "all" | "scheduled" | "completed"
   >("all");
-  const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { privateLessons, loading: isLoading, loadPrivateLessons } =
+    useTrainerPrivateLessonStore();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
   const [availabilitySchedule, setAvailabilitySchedule] = useState<any[]>([]);
 
@@ -50,54 +41,8 @@ export default function OzelDerslerScreen() {
   ]);
 
   useEffect(() => {
-    fetchPrivateLessons();
+    loadPrivateLessons();
   }, []);
-
-  const fetchPrivateLessons = async () => {
-    try {
-      setIsLoading(true);
-
-      const data = await apiClient.get<any[]>(
-        "/antrenor/OzelDers/ozel-derslerim"
-      );
-      console.log("✅ Private lessons data received:", data);
-
-      // Backend'den gelen veri formatını kontrol et ve frontend formatına çevir
-      const mappedLessons: PrivateLesson[] = data.map((item: any) => {
-        // Backend'den gelen format: { RandevuId, Baslangic, Bitis, Antrenor, Uye, Durum }
-        const startDate = new Date(item.Baslangic);
-        const endDate = new Date(item.Bitis);
-
-        return {
-          id: item.RandevuId?.toString() || Math.random().toString(),
-          studentName: item.Uye || "Bilinmiyor",
-          time: startDate.toLocaleTimeString("tr-TR", {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-          date: startDate.toLocaleDateString("tr-TR"),
-          goal: "Özel antrenman", // Backend'de hedef alanı yok
-          status:
-            item.Durum === 0 || item.Durum === "beklemede"
-              ? "scheduled"
-              : item.Durum === 1 || item.Durum === "onaylandi"
-              ? "completed"
-              : "cancelled",
-          duration:
-            Math.round(
-              (endDate.getTime() - startDate.getTime()) / (1000 * 60)
-            ) + " dk",
-        };
-      });
-
-      setPrivateLessons(mappedLessons);
-    } catch (error) {
-      console.error("❌ Fetch private lessons error:", error);
-      Alert.alert("Hata", `Özel dersler yüklenemedi: ${error}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleSaveAvailability = () => {
     // MOCK: Backend'e kaydet
@@ -140,7 +85,7 @@ export default function OzelDerslerScreen() {
     }
   };
 
-  const renderLessonCard = ({ item }: { item: PrivateLesson }) => (
+  const renderLessonCard = ({ item }: { item: TrainerPrivateLesson }) => (
     <View
       style={{
         borderRadius: 16,

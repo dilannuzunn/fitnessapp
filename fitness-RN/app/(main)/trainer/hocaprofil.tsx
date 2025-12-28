@@ -7,145 +7,105 @@ import {
   Modal,
   TextInput,
   Alert,
+  Platform,
 } from "react-native";
-import { apiClient } from "../../../services/apiClient";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useUserProfileStore } from "@/store/userProfileStore";
+import { useTrainerProfileStore } from "@/store/trainer/trainerProfileStore";
 
 /* ================== SABİTLER ================== */
 
 export default function HocaProfilScreen() {
   /* ================== STATE TANIMLARI (FONKSİYON İÇİNDE OLMALI) ================== */
 
-  // UserProfileStore hook'u
-  const { updateProfile } = useUserProfileStore();
-
-  // Debug için token durumunu kontrol et
-  useEffect(() => {
-    const checkTokens = async () => {
-      const token1 = await AsyncStorage.getItem("token");
-      const token2 = await AsyncStorage.getItem("authToken");
-      const user = await AsyncStorage.getItem("authUser");
-      console.log("🔍 DEBUG - token:", token1);
-      console.log("🔍 DEBUG - authToken:", token2);
-      console.log("🔍 DEBUG - authUser:", user);
-    };
-    checkTokens();
-  }, []);
-
-  // Profil State
-  const [trainerProfile, setTrainerProfile] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    experience: "",
-    gender: "",
-    birthDate: "",
-    hourlyRate: "0",
-    activeMembers: "0",
-    experienceYears: "0",
-    profileImage: null as string | null,
-    specialties: [] as string[],
-    certificates: "",
-  });
+  // Store hooks
+  const { updateProfile: updateUserProfile } = useUserProfileStore();
+  const {
+    profile: trainerProfile,
+    loading,
+    loadProfile,
+    updateProfile: updateTrainerProfile,
+    uploadProfileImage: uploadImage,
+  } = useTrainerProfileStore();
 
   // Modal Görünürlük State
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
 
   // Edit Form Type
-  type EditFormKeys =
-    | "Ad"
-    | "Soyad"
-    | "Email"
-    | "Telefon"
-    | "Cinsiyet"
-    | "SertifikaYolu"
-    | "Uzmanliklar";
+  type EditFormFields = {
+    Ad: string;
+    Soyad: string;
+    Email: string;
+    Telefon: string;
+    Cinsiyet: string;
+    SertifikaYolu: string;
+  };
 
   // Edit Form State
-  const [editForm, setEditForm] = useState<Record<EditFormKeys, string>>({
+  const [editForm, setEditForm] = useState<EditFormFields>({
     Ad: "",
     Soyad: "",
     Email: "",
     Telefon: "",
     Cinsiyet: "erkek",
     SertifikaYolu: "",
-    Uzmanliklar: "",
   });
+
+  // Uzmanlıklar için ayrı state (array)
+  const [uzmanliklar, setUzmanliklar] = useState<string[]>([]);
+  
+  // Önceden tanımlı uzmanlık listesi (Admin paneli ile aynı)
+  const availableSpecialties = [
+    "Kilo Verme",
+    "Kas Yapımı",
+    "Kardio",
+    "Yoga",
+    "Pilates",
+    "Fonksiyonel Antrenman",
+    "Crossfit",
+    "Beslenme Koçluğu",
+    "Rehabilitasyon",
+    "Esneklik ve Mobilite",
+    "Yüksek Yoğunluklu Antrenman (HIIT)",
+    "Güç Antrenmanı",
+    "Aerobik",
+    "Zumba",
+    "Spinning",
+    "TRX",
+    "Kettlebell",
+    "Boks",
+    "Kickboks",
+    "Muay Thai",
+    "Yüzme Antrenmanı",
+    "Koşu Koçluğu",
+    "Triatlon Antrenmanı",
+    "Hamilelik ve Postpartum",
+    "Yaşlılar için Antrenman",
+    "Çocuklar için Antrenman",
+    "Spor Performansı",
+    "Yaralanma Sonrası İyileşme",
+    "Duruş Düzeltme",
+    "Ağırlık Kaldırma (Weightlifting)",
+  ];
+
+  // Sertifika PDF için state
+  const [selectedPdfUri, setSelectedPdfUri] = useState<string | null>(null);
+  const [selectedPdfName, setSelectedPdfName] = useState<string>("");
 
   /* ================== BACKEND BAĞLANTISI ================== */
 
   useEffect(() => {
-    fetchTrainerProfile();
+    loadProfile();
   }, []);
-
-  const fetchTrainerProfile = async () => {
-    try {
-      // Doğru token key'ini kullan
-      // Giriş yapan kullanıcının ID'sini al
-      const userStr = await AsyncStorage.getItem("authUser");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.kullanici_id || "17"; // fallback
-
-      const data = await apiClient.get<any>(`/admin/Antrenor/${userId}`);
-      console.log("✅ Profile data received:", data);
-      mapBackendData(data);
-    } catch (error) {
-      console.error("❌ Fetch error:", error);
-      Alert.alert("Hata", `Antrenör bilgileri yüklenemedi: ${error}`);
-    }
-  };
-
-  const mapBackendData = (data: any) => {
-    const profileData = {
-      name: `${data.Ad} ${data.Soyad}`,
-      email: data.Email,
-      phone: data.Telefon,
-      gender: data.Cinsiyet === "erkek" ? "Erkek" : "Kadın",
-      birthDate: formatBackendDate(data.DogumTarihi),
-      experience: `${data.AntrenorBilgi?.DeneyimYili || 0} yıl`,
-      experienceYears: data.AntrenorBilgi?.DeneyimYili?.toString() || "0",
-      hourlyRate: data.AntrenorBilgi?.SaatlikUcret?.toString() || "0",
-      activeMembers: data.AntrenorBilgi?.AylikUyeKapasitesi?.toString() || "0",
-      profileImage: data.Fotograf || null,
-      specialties: data.AntrenorBilgi?.Uzmanliklar || [],
-      certificates: data.AntrenorBilgi?.SertifikaYolu || "",
-    };
-
-    setTrainerProfile(profileData);
-
-    // UserProfileStore'ı da güncelle
-    updateProfile({
-      name: profileData.name,
-      email: profileData.email,
-      gender: profileData.gender,
-      birthDate: profileData.birthDate,
-    });
-  };
-
-  const formatBackendDate = (isoDate: string) => {
-    if (!isoDate) return "";
-    const date = new Date(isoDate);
-    return `${date.getDate().toString().padStart(2, "0")}/${(
-      date.getMonth() + 1
-    )
-      .toString()
-      .padStart(2, "0")}/${date.getFullYear()}`;
-  };
-
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return "-";
-    return dateStr;
-  };
 
   // Profil yüklendiğinde formu doldur
   useEffect(() => {
-    if (trainerProfile.name) {
+    if (trainerProfile) {
       const [ad, soyad] = trainerProfile.name.split(" ");
       setEditForm({
         Ad: ad || "",
@@ -154,22 +114,17 @@ export default function HocaProfilScreen() {
         Telefon: trainerProfile.phone,
         Cinsiyet: trainerProfile.gender === "Erkek" ? "erkek" : "kadin",
         SertifikaYolu: trainerProfile.certificates,
-        Uzmanliklar: trainerProfile.specialties.join(", "),
       });
+      // Uzmanlıkları array olarak set et
+      setUzmanliklar(trainerProfile.specialties || []);
     }
   }, [trainerProfile]);
 
-  const updateTrainerProfile = async () => {
+  /* ================== SAVE HANDLERs ================== */
+
+  const handleUpdateProfile = async () => {
     try {
-      // Doğru token key'ini kullan
-      const token = await AsyncStorage.getItem("authToken");
-
-      // User ID'yi al
-      const userStr = await AsyncStorage.getItem("authUser");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.kullanici_id || "17";
-
-      // FormData ile multipart form data gönder
+      // FormData oluştur
       const formData = new FormData();
       formData.append("Ad", editForm.Ad);
       formData.append("Soyad", editForm.Soyad);
@@ -177,42 +132,48 @@ export default function HocaProfilScreen() {
       formData.append("Telefon", editForm.Telefon);
       formData.append("Cinsiyet", editForm.Cinsiyet);
       formData.append("DogumTarihi", new Date().toISOString());
-
-      // Uzmanlikları array olarak gönder (DTO'da List<String> bekliyor)
-      const uzmanliklar = editForm.Uzmanliklar.split(",")
-        .map((x) => x.trim())
-        .filter((x) => x);
+      
+      // Uzmanlıkları array olarak ekle
       uzmanliklar.forEach((uzmanlik, index) => {
         formData.append(`Uzmanlik[${index}]`, uzmanlik);
       });
+      
+      // PDF sertifika varsa ekle
+      if (selectedPdfUri) {
+        const pdfFile = {
+          uri: selectedPdfUri,
+          name: selectedPdfName || "sertifika.pdf",
+          type: "application/pdf",
+        };
+        formData.append("SertifikaYolu", pdfFile as any);
+      }
 
-      console.log("📤 Sending update request for user:", userId);
-
-      const result = await apiClient.put<any>(
-        `/admin/Antrenor/${userId}`,
-        formData
-      );
-      console.log("✅ Profile updated:", result);
+      await updateTrainerProfile(formData);
 
       // UserProfileStore'ı da güncelle
-      updateProfile({
+      updateUserProfile({
         name: `${editForm.Ad} ${editForm.Soyad}`,
         email: editForm.Email,
+        gender: editForm.Cinsiyet === "erkek" ? "Erkek" : "Kadın",
+        birthDate: trainerProfile?.birthDate || "",
       });
 
-      Alert.alert("Başarılı", "Profil güncellendi");
       setIsEditModalVisible(false);
-      fetchTrainerProfile();
-    } catch (error) {
-      console.error("❌ Update profile error:", error);
-      Alert.alert(
-        "Hata",
-        `Profil güncellenemedi: ${error.message || "Bilinmeyen hata"}`
-      );
+      setSelectedPdfUri(null);
+      setSelectedPdfName("");
+      Alert.alert("Başarılı", "Profil güncellendi!");
+    } catch (error: any) {
+      Alert.alert("Hata", error.message || "Profil güncellenemedi");
     }
   };
 
-  // Profil resmi seçme fonksiyonu
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return "-";
+    return dateStr;
+  };
+
+  /* ================== IMAGE PICKER ================== */
+
   const pickImage = async () => {
     try {
       const { status } =
@@ -230,54 +191,54 @@ export default function HocaProfilScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        await uploadProfileImage(result.assets[0].uri);
+        await handleUploadProfileImage(result.assets[0].uri);
       }
     } catch (error) {
       Alert.alert("Hata", "Resim seçiminde hata oluştu");
     }
   };
 
-  // Profil resmini backend'e upload etme fonksiyonu
-  const uploadProfileImage = async (imageUri: string) => {
+  const handleUploadProfileImage = async (imageUri: string) => {
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      const userStr = await AsyncStorage.getItem("authUser");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.kullanici_id || "17";
-
-      console.log("📸 Uploading image for user:", userId);
-
-      // FormData ile resmi gönder - mevcut profil bilgileriyle birlikte
-      const formData = new FormData();
-      formData.append("Ad", editForm.Ad || trainerProfile.name.split(" ")[0]);
-      formData.append(
-        "Soyad",
-        editForm.Soyad || trainerProfile.name.split(" ")[1]
-      );
-      formData.append("Email", editForm.Email || trainerProfile.email);
-      formData.append("Telefon", editForm.Telefon || trainerProfile.phone);
-      formData.append(
-        "Cinsiyet",
-        editForm.Cinsiyet ||
-          (trainerProfile.gender === "Erkek" ? "erkek" : "kadin")
-      );
-      formData.append("DogumTarihi", new Date().toISOString());
-      formData.append("FotografYolu", {
-        uri: imageUri,
-        type: "image/jpeg",
-        name: "profile.jpg",
-      } as any);
-
-      const result = await apiClient.put<any>(
-        `/admin/Antrenor/${userId}`,
-        formData
-      );
-      console.log("✅ Image uploaded:", result);
-      await fetchTrainerProfile();
+      await uploadImage(imageUri);
       Alert.alert("Başarılı", "Profil resmi güncellendi!");
+    } catch (error: any) {
+      Alert.alert("Hata", error.message || "Profil resmi yüklenemedi");
+    }
+  };
+
+  /* ================== PDF PICKER ================== */
+
+  const pickPdf = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "application/pdf",
+        copyToCacheDirectory: true,
+      });
+
+      if (result.canceled) {
+        return;
+      }
+
+      if (result.assets && result.assets.length > 0) {
+        const file = result.assets[0];
+        setSelectedPdfUri(file.uri);
+        setSelectedPdfName(file.name);
+        Alert.alert("Başarılı", `Sertifika seçildi: ${file.name}`);
+      }
     } catch (error) {
-      console.error("❌ Image upload error:", error);
-      Alert.alert("Hata", "Profil resmi yüklenemedi");
+      console.error("PDF seçim hatası:", error);
+      Alert.alert("Hata", "PDF seçiminde hata oluştu");
+    }
+  };
+
+  /* ================== UZMANLIK YÖNETİMİ ================== */
+
+  const toggleUzmanlik = (uzmanlik: string) => {
+    if (uzmanliklar.includes(uzmanlik)) {
+      setUzmanliklar(uzmanliklar.filter((u) => u !== uzmanlik));
+    } else {
+      setUzmanliklar([...uzmanliklar, uzmanlik]);
     }
   };
 
@@ -307,46 +268,58 @@ export default function HocaProfilScreen() {
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="Profil" showBackButton showMenuButton={false} />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Profile Header */}
-        <View className="items-center py-8 px-6">
-          <View className="mb-4">
-            <ProfileAvatar profile={trainerProfile} />
-          </View>
-
-          <Text className="text-white text-xl font-bold mb-1">
-            {trainerProfile.name}
-          </Text>
-          <Text className="text-[#21BBD5] text-sm mb-1">Kişisel Antrenör</Text>
-          <Text className="text-gray-400 text-xs">
-            Başlangıç: 12.03.2019 • {trainerProfile.experience} deneyim
-          </Text>
-
-          <TouchableOpacity
-            className="bg-[#21BBD5] px-6 py-2 rounded-full mt-4"
-            onPress={() => setIsEditModalVisible(true)}
-          >
-            <Text className="text-white text-sm font-medium">Düzenle</Text>
-          </TouchableOpacity>
+      {loading && !trainerProfile ? (
+        <View className="flex-1 justify-center items-center">
+          <Text className="text-white">Yükleniyor...</Text>
         </View>
+      ) : !trainerProfile ? (
+        <View className="flex-1 justify-center items-center">
+          <Text className="text-white">Profil bilgisi bulunamadı</Text>
+        </View>
+      ) : (
+        <>
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+            {/* Profile Header */}
+            <View className="items-center py-8 px-6">
+              <View className="mb-4">
+                <ProfileAvatar profile={trainerProfile} />
+              </View>
 
-        {/* Stats */}
-        <View className="flex-row px-6 mb-8">
-          <View className="flex-1 items-center">
-            <Text className="text-white text-2xl font-bold">
-              ₺{trainerProfile.hourlyRate}
-            </Text>
-            <Text className="text-gray-400 text-sm">Saatlik</Text>
-          </View>
-          <View className="flex-1 items-center">
-            <Text className="text-white text-2xl font-bold">
-              {trainerProfile.activeMembers}
-            </Text>
-            <Text className="text-gray-400 text-sm">Aktif Üye</Text>
-          </View>
-          <View className="flex-1 items-center">
-            <Text className="text-white text-2xl font-bold">
-              {trainerProfile.experienceYears}yo
+              <Text className="text-white text-xl font-bold mb-1">
+                {trainerProfile.name}
+              </Text>
+              <Text className="text-[#21BBD5] text-sm mb-1">
+                Kişisel Antrenör
+              </Text>
+              <Text className="text-gray-400 text-xs">
+                Başlangıç: 12.03.2019 • {trainerProfile.experience} deneyim
+              </Text>
+
+              <TouchableOpacity
+                className="bg-[#21BBD5] px-6 py-2 rounded-full mt-4"
+                onPress={() => setIsEditModalVisible(true)}
+              >
+                <Text className="text-white text-sm font-medium">Düzenle</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Stats */}
+            <View className="flex-row px-6 mb-8">
+              <View className="flex-1 items-center">
+                <Text className="text-white text-2xl font-bold">
+                  ₺{trainerProfile.hourlyRate}
+                </Text>
+                <Text className="text-gray-400 text-sm">Saatlik</Text>
+              </View>
+              <View className="flex-1 items-center">
+                <Text className="text-white text-2xl font-bold">
+                  {trainerProfile.activeMembers}
+                </Text>
+                <Text className="text-gray-400 text-sm">Aktif Üye</Text>
+              </View>
+              <View className="flex-1 items-center">
+                <Text className="text-white text-2xl font-bold">
+                  {trainerProfile.experienceYears}yo
             </Text>
             <Text className="text-gray-400 text-sm">Deneyim</Text>
           </View>
@@ -440,11 +413,30 @@ export default function HocaProfilScreen() {
             <Ionicons name="school" size={20} color="#21BBD5" />
             <View className="ml-4 flex-1">
               <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Sertifikalar
+                Sertifika Belgesi
               </Text>
-              <Text className="text-white text-base">
-                {trainerProfile.certificates || "-"}
-              </Text>
+              {trainerProfile.certificates ? (
+                <TouchableOpacity
+                  className="flex-row items-center"
+                  onPress={() => {
+                    // PDF'i açma işlemi - gelecekte eklenebilir
+                    Alert.alert(
+                      "Sertifika",
+                      "Sertifika belgesi mevcut",
+                      [{ text: "Tamam" }]
+                    );
+                  }}
+                >
+                  <Ionicons name="document-text" size={16} color="#21BBD5" />
+                  <Text className="text-white text-sm ml-2">
+                    Sertifika Görüntüle
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <Text className="text-gray-500 text-sm">
+                  Sertifika yüklenmemiş
+                </Text>
+              )}
             </View>
           </View>
 
@@ -481,7 +473,7 @@ export default function HocaProfilScreen() {
             <Text className="text-white text-lg font-semibold">
               Profili Düzenle
             </Text>
-            <TouchableOpacity onPress={updateTrainerProfile}>
+            <TouchableOpacity onPress={handleUpdateProfile}>
               <Text className="text-[#21BBD5] text-base font-medium">
                 Kaydet
               </Text>
@@ -600,42 +592,97 @@ export default function HocaProfilScreen() {
               </View>
             </View>
 
+            {/* Sertifika PDF Yükleme */}
             <View className="mb-6">
               <Text className="text-white text-sm font-medium mb-2">
-                Sertifikalar
+                Sertifika Belgesi (PDF)
               </Text>
-              <TextInput
-                value={editForm.SertifikaYolu}
-                onChangeText={(t) =>
-                  setEditForm({ ...editForm, SertifikaYolu: t })
-                }
-                placeholder="Sertifikalarınızı giriniz"
-                placeholderTextColor="#9CA3AF"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-                multiline
-              />
+              <TouchableOpacity
+                onPress={pickPdf}
+                className="bg-[#3A4857] p-4 rounded-xl flex-row items-center justify-between"
+              >
+                <View className="flex-1">
+                  <Text className="text-white text-sm">
+                    {selectedPdfName || "PDF Seç"}
+                  </Text>
+                  {selectedPdfName && (
+                    <Text className="text-gray-400 text-xs mt-1">
+                      Dosya seçildi
+                    </Text>
+                  )}
+                </View>
+                <Ionicons name="document-attach" size={24} color="#21BBD5" />
+              </TouchableOpacity>
+              {editForm.SertifikaYolu && !selectedPdfName && (
+                <Text className="text-gray-400 text-xs mt-2">
+                  Mevcut: {editForm.SertifikaYolu.split("/").pop()}
+                </Text>
+              )}
             </View>
 
+            {/* Uzmanlıklar - Admin paneli gibi */}
             <View className="mb-6">
               <Text className="text-white text-sm font-medium mb-2">
-                Uzmanlıklar (virgülle ayırın)
+                Uzmanlık Alanları
               </Text>
-              <TextInput
-                value={editForm.Uzmanliklar}
-                onChangeText={(t) =>
-                  setEditForm({ ...editForm, Uzmanliklar: t })
-                }
-                placeholder="Uzmanlık alanlarınızı giriniz"
-                placeholderTextColor="#9CA3AF"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-                multiline
-              />
+              <Text className="text-gray-400 text-xs mb-3">
+                Uzmanlık alanlarınızı seçin (Birden fazla seçilebilir)
+              </Text>
+              
+              {/* Uzmanlık Seçim Listesi */}
+              <View className="flex-row flex-wrap gap-2">
+                {availableSpecialties.map((spec) => (
+                  <TouchableOpacity
+                    key={spec}
+                    className={`px-4 py-2 rounded-full mb-2 ${
+                      uzmanliklar.includes(spec)
+                        ? "bg-[#21BBD5]"
+                        : "bg-[#3A4857] border border-gray-600"
+                    }`}
+                    onPress={() => toggleUzmanlik(spec)}
+                  >
+                    <View className="flex-row items-center">
+                      {uzmanliklar.includes(spec) && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={16}
+                          color="white"
+                          style={{ marginRight: 6 }}
+                        />
+                      )}
+                      <Text
+                        className={`text-sm ${
+                          uzmanliklar.includes(spec)
+                            ? "text-white font-semibold"
+                            : "text-gray-300"
+                        }`}
+                      >
+                        {spec}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Seçili Uzmanlıklar Özeti */}
+              {uzmanliklar.length > 0 && (
+                <View className="mt-4 p-3 bg-[#21BBD5]/10 rounded-xl border border-[#21BBD5]/30">
+                  <Text className="text-[#21BBD5] text-xs font-medium mb-1">
+                    Seçili Uzmanlıklar ({uzmanliklar.length})
+                  </Text>
+                  <Text className="text-white text-sm">
+                    {uzmanliklar.join(", ")}
+                  </Text>
+                </View>
+              )}
             </View>
 
             {/* NOT: Saatlik Ücret, Deneyim Yılı ve Aylık Üye Kapasitesi alanları kaldırıldı */}
           </ScrollView>
         </View>
       </Modal>
+        </>
+      )}
 
       <RoleBasedBottomNav role="trainer" activeTab="profile" />
     </View>

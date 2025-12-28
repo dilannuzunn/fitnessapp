@@ -14,6 +14,7 @@ import EditTrainerModal from "@/components/EditTrainerModal";
 import TrainerCard from "@/components/TrainerCard";
 import { Ionicons } from "@expo/vector-icons";
 import { useTrainerStore } from "@/store/trainerStore";
+
 import {
   trainerService,
   type Trainer,
@@ -28,7 +29,8 @@ export default function TumAntrenorlerScreen() {
   const [editingTrainer, setEditingTrainer] = useState<Trainer | null>(null);
 
   // Zustand store
-  const { trainers, loading, error, loadTrainers } = useTrainerStore();
+  const { trainers, loading, error, loadTrainers, updateTrainerLocally } =
+    useTrainerStore();
 
   useEffect(() => {
     loadTrainers();
@@ -50,38 +52,31 @@ export default function TumAntrenorlerScreen() {
   }, []);
 
   const handleSaveTrainer = useCallback(
-    async (trainerData: any) => {
+    async (data: any) => {
       try {
-        // Frontend formatından backend formatına dönüştür
-        const backendTrainerData = mapTrainerFrontendToBackend(trainerData);
-
-        if (trainerData.id) {
+        if (data.id) {
           // Mevcut antrenörü güncelle
-          const result = await trainerService.updateTrainer(
-            trainerData.id,
-            backendTrainerData
-          );
+          await trainerService.updateTrainer(data.id, data);
+          if (updateTrainerLocally) {
+            updateTrainerLocally(data.id, data);
+          } else {
+            // Yedek plan
+            await loadTrainers();
+          }
+
           Alert.alert("Başarılı", "Antrenör bilgileri güncellendi");
         } else {
-          // Yeni antrenör ekle
-          const result = await trainerService.addTrainer(backendTrainerData);
-          console.log("Add trainer result:", result);
+          await trainerService.addTrainer(data);
+          await loadTrainers(); // Listeyi çek
           Alert.alert("Başarılı", "Yeni antrenör eklendi");
         }
-
-        // Modal'ı kapat
         handleCloseModal();
-
-        // Listeyi yeniden yükle - modal kapandıktan sonra
-        console.log("Reloading trainers after save...");
-        await loadTrainers();
-        console.log("Trainers reloaded successfully");
       } catch (error) {
         console.error("Error saving trainer:", error);
         Alert.alert("Hata", "Antrenör kaydedilirken hata oluştu");
       }
     },
-    [loadTrainers, handleCloseModal]
+    [loadTrainers, handleCloseModal, updateTrainerLocally]
   );
 
   const handleDeleteTrainer = useCallback(

@@ -7,9 +7,7 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import CreateProgramModal from "@/components/CreateProgramModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useProgramStore } from "@/store/programStore";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const API_BASE_URL = "http://10.0.2.2:5000";
+import { apiClient } from "../../../services/apiClient";
 
 // Backend'den gelen hareket verisi için interface
 interface BackendHareket {
@@ -30,7 +28,7 @@ interface ExerciseCategory {
 
 export default function AntrenmanTakibiScreen() {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
-  const [hazirProgramlar, setHazirProgramlar] = useState([]);
+  const [hazirProgramlar, setHazirProgramlar] = useState<any[]>([]);
   const [backendHareketler, setBackendHareketler] = useState<BackendHareket[]>(
     []
   );
@@ -42,34 +40,13 @@ export default function AntrenmanTakibiScreen() {
   // Backend'den hareketleri çek
   const fetchHareketler = async () => {
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      if (!token) {
-        console.warn("Token bulunamadı");
-        return;
-      }
-
-      const response = await fetch(`${API_BASE_URL}/api/uye/Hareket`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (response.ok) {
-        const data: BackendHareket[] = await response.json();
-        console.log("✅ Hareketler yüklendi:", data);
-        console.log(
-          "🔍 Backend hareket isimleri:",
-          data.map((h) => h.HareketAdi)
-        );
-        setBackendHareketler(data);
-        setTotalExercises(data.length);
-
-        // Hareketleri kategorilere göre grupla
-        groupHareketlerByCategory(data);
-      } else {
-        console.error("❌ Hareketler yüklenemedi:", response.status);
-      }
+      const data: BackendHareket[] = await apiClient.get<BackendHareket[]>(
+        "/uye/Hareket"
+      );
+      console.log("✅ Hareketler yüklendi:", data);
+      setBackendHareketler(data);
+      setTotalExercises(data.length);
+      groupHareketlerByCategory(data);
     } catch (error) {
       console.error("❌ Hareketler API hatası:", error);
     }
@@ -77,9 +54,7 @@ export default function AntrenmanTakibiScreen() {
 
   // Hareketleri kategoriye göre grupla
   const groupHareketlerByCategory = (hareketler: BackendHareket[]) => {
-    // Kategorileri topla
     const categoryMap: { [key: string]: BackendHareket[] } = {};
-
     hareketler.forEach((hareket) => {
       hareket.KategoriAdlari.forEach((kategori) => {
         if (!categoryMap[kategori]) {
@@ -88,8 +63,6 @@ export default function AntrenmanTakibiScreen() {
         categoryMap[kategori].push(hareket);
       });
     });
-
-    // Kategori renklerini ve ikonlarını belirle
     const categoryColors = [
       "#4F93FF",
       "#21BBD5",
@@ -106,8 +79,6 @@ export default function AntrenmanTakibiScreen() {
       "shield-outline",
       "ellipse-outline",
     ];
-
-    // ExerciseCategory formatında düzenle
     const categories: ExerciseCategory[] = Object.keys(categoryMap).map(
       (categoryName, index) => ({
         title: categoryName,
@@ -116,43 +87,20 @@ export default function AntrenmanTakibiScreen() {
         icon: categoryIcons[index % categoryIcons.length],
       })
     );
-
     setExerciseCategories(categories);
   };
 
   // Backend'den hazır programları çek
   const fetchHazirProgramlar = async () => {
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      if (!token) {
-        console.warn("Token bulunamadı");
-        return;
-      }
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/antrenor/HazirProgram`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
+      const data = await apiClient.get<any[]>("/antrenor/HazirProgram");
+      console.log("✅ Hazır programlar yüklendi:", data);
+      setHazirProgramlar(data);
+      const toplam = data.reduce(
+        (sum: number, program: any) => sum + (program.HareketSayisi || 0),
+        0
       );
-
-      if (response.ok) {
-        const data = await response.json();
-        console.log("✅ Hazır programlar yüklendi:", data);
-        setHazirProgramlar(data);
-
-        // Toplam hareket sayısını hesapla
-        const toplam = data.reduce(
-          (sum: number, program: any) => sum + (program.HareketSayisi || 0),
-          0
-        );
-        setTotalExercises(toplam || 36);
-      } else {
-        console.error("❌ Hazır programlar yüklenemedi:", response.status);
-      }
+      setTotalExercises(toplam || 36);
     } catch (error) {
       console.error("❌ Hazır programlar API hatası:", error);
     }
@@ -161,15 +109,6 @@ export default function AntrenmanTakibiScreen() {
   // Program oluşturma fonksiyonu - SUCCESS/FAILURE döndürür
   const handleCreateProgram = async (programData: any): Promise<boolean> => {
     try {
-      const token = await AsyncStorage.getItem("authToken");
-      if (!token) {
-        Alert.alert(
-          "Hata",
-          "Oturum açma bilgileri bulunamadı. Lütfen tekrar giriş yapın."
-        );
-        return false;
-      }
-
       console.log("🔍 Modal'dan gelen data:", programData);
       console.log(
         "🔍 Backend hareketler:",
@@ -178,7 +117,6 @@ export default function AntrenmanTakibiScreen() {
 
       // Seçilen hareket isimlerini ID'lere çevir
       const hareketIds: number[] = [];
-
       if (programData.selectedExercises) {
         for (const exerciseName of programData.selectedExercises) {
           const hareket = backendHareketler.find(
@@ -207,29 +145,13 @@ export default function AntrenmanTakibiScreen() {
 
       console.log("🔍 Backend'e gönderilen:", requestBody);
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/antrenor/HazirProgram`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestBody),
-        }
+      const result = await apiClient.post<any>(
+        "/antrenor/HazirProgram",
+        requestBody
       );
-
-      if (response.ok) {
-        const result = await response.json();
-        console.log("✅ Program oluşturuldu:", result);
-        fetchHazirProgramlar();
-        return true;
-      } else {
-        const errorText = await response.text();
-        console.error("❌ Backend hatası:", response.status, errorText);
-        Alert.alert("Hata", `Program oluşturulamadı: ${response.status}`);
-        return false;
-      }
+      console.log("✅ Program oluşturuldu:", result);
+      fetchHazirProgramlar();
+      return true;
     } catch (error) {
       console.error("❌ Program oluşturma hatası:", error);
       Alert.alert("Hata", "Backend'e bağlanılamadı");

@@ -5,20 +5,49 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   Image,
+  Modal,
+  TextInput as RNTextInput,
+  Alert,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
+import DateInput from "@/components/DateInput";
+import TimeInput from "@/components/TimeInput";
+import MonthlyCalendarScheduler, {
+  type LessonSchedule,
+} from "@/components/MonthlyCalendarScheduler";
 import {
   memberTrainerService,
   type MemberTrainerResponse,
 } from "@/services/member/memberTrainerService";
+import { apiClient } from "@/services/apiClient";
+import { abonelikDetaylariService } from "@/services/member/abonelikDetaylariService";
 
 export default function AntrenerlerScreen() {
   const [trainers, setTrainers] = useState<MemberTrainerResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedTrainer, setSelectedTrainer] =
+    useState<MemberTrainerResponse | null>(null);
+  const [lessonDate, setLessonDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [notes, setNotes] = useState("");
+  const [monthlyLessonHours, setMonthlyLessonHours] = useState(16); // MOCK: 16 saat
+  const [lessonSchedule, setLessonSchedule] = useState<LessonSchedule[]>([]);
+  const [trainerBusySlots, setTrainerBusySlots] = useState<
+    { date: Date; times: string[] }[]
+  >([]);
+
+  // MOCK: Antrenörün kalan özel ders kotası
+  const [trainerQuota] = useState({
+    totalHours: 16,
+    usedHours: 6,
+    remainingHours: 10,
+  });
 
   useEffect(() => {
     loadTrainers();
@@ -30,12 +59,191 @@ export default function AntrenerlerScreen() {
       setError(null);
       const data = await memberTrainerService.getAllTrainers();
       setTrainers(data);
+
+      // Üyenin paket bilgisini al
+      try {
+        const packageInfo = await abonelikDetaylariService.getAbonelikDetay();
+        setMonthlyLessonHours(packageInfo.monthlyPrivateLessonHours || 0);
+        console.log(
+          "Aylık özel ders saati:",
+          packageInfo.monthlyPrivateLessonHours
+        );
+      } catch (pkgErr) {
+        console.error("Paket bilgisi yüklenirken hata:", pkgErr);
+        setMonthlyLessonHours(0);
+      }
     } catch (err: any) {
       console.error("Error loading trainers:", err);
       setError("Antrenörler yüklenirken hata oluştu");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleRequestLesson = (trainer: MemberTrainerResponse) => {
+    setSelectedTrainer(trainer);
+    setModalVisible(true);
+    setLessonDate("");
+    setStartTime("");
+    setEndTime("");
+    setNotes("");
+    setLessonSchedule([]);
+
+    // MOCK: Antrenörün dolu saatleri (örnek veri)
+    const mockBusySlots = [
+      {
+        date: getNextMonday(0),
+        times: ["10:00", "14:00", "16:00"],
+      },
+      {
+        date: getNextMonday(2), // 2 gün sonrası (çarşamba)
+        times: ["09:00", "11:00", "15:00"],
+      },
+    ];
+    setTrainerBusySlots(mockBusySlots);
+  };
+
+  // MOCK TEST: Paket hakkı varmış gibi test et
+  const handleTestModal = (trainer: MemberTrainerResponse) => {
+    setSelectedTrainer(trainer);
+    setModalVisible(true);
+    setLessonDate("");
+    setStartTime("");
+    setEndTime("");
+    setNotes("");
+    setLessonSchedule([]);
+
+    // MOCK: 16 saatlik paket hakkı var gibi davran
+    setMonthlyLessonHours(16);
+
+    // MOCK: Antrenörün dolu saatleri
+    const mockBusySlots = [
+      {
+        date: getNextMonday(0),
+        times: ["10:00", "14:00", "16:00"],
+      },
+      {
+        date: getNextMonday(2),
+        times: ["09:00", "11:00", "15:00"],
+      },
+      {
+        date: getNextMonday(7), // İkinci hafta pazartesi
+        times: ["13:00", "17:00"],
+      },
+    ];
+    setTrainerBusySlots(mockBusySlots);
+  };
+
+  // Yardımcı fonksiyon: İlk pazartesiden itibaren gün ekle
+  const getNextMonday = (daysToAdd: number = 0): Date => {
+    const today = new Date();
+    const dayOfWeek = today.getDay();
+    const daysUntilMonday =
+      dayOfWeek === 0 ? 1 : dayOfWeek === 1 ? 7 : 8 - dayOfWeek;
+    const nextMonday = new Date(today);
+    nextMonday.setDate(today.getDate() + daysUntilMonday + daysToAdd);
+    nextMonday.setHours(0, 0, 0, 0);
+    return nextMonday;
+  };
+
+  const handleCreateAppointment = async () => {
+    if (!selectedTrainer) {
+      Alert.alert("Hata", "Lütfen bir antrenör seçiniz");
+      return;
+    }
+
+    if (lessonSchedule.length === 0) {
+      Alert.alert("Hata", "Lütfen ders programınızı oluşturunuz");
+      return;
+    }
+
+    // MOCK: Backend'e göndermeden önce özet göster
+    const scheduleText = lessonSchedule
+      .map(
+        (s) =>
+          `${s.day} ${s.date.getDate()}/${s.date.getMonth() + 1} - ${s.time}`
+      )
+      .join("\n");
+
+    Alert.alert(
+      "Randevu Oluşturma (Mock)",
+      `Toplam ${
+        lessonSchedule.length
+      } ders randevusu oluşturulacak:\n\n${scheduleText}\n\nNot: ${
+        notes || "Yok"
+      }\n\n(Mock mod - gerçek API çağrısı yapılmadı)`,
+      [
+        { text: "İptal", style: "cancel" },
+        {
+          text: "Oluştur",
+          onPress: async () => {
+            try {
+              // Backend'e gönderilecek veri yapısı
+              const appointments = lessonSchedule.map((lesson) => ({
+                AntrenorId: selectedTrainer.Id,
+                Baslangic: new Date(
+                  lesson.date.getFullYear(),
+                  lesson.date.getMonth(),
+                  lesson.date.getDate(),
+                  parseInt(lesson.time.split(":")[0]),
+                  parseInt(lesson.time.split(":")[1])
+                ).toISOString(),
+                Bitis: new Date(
+                  lesson.date.getFullYear(),
+                  lesson.date.getMonth(),
+                  lesson.date.getDate(),
+                  parseInt(lesson.time.split(":")[0]) + 1, // 1 saat sonra
+                  parseInt(lesson.time.split(":")[1])
+                ).toISOString(),
+                Notlar: notes || "",
+              }));
+
+              console.log("MOCK - Oluşturulacak randevular:", appointments);
+
+              // TODO: Backend hazır olunca uncomment et
+              // for (const appointment of appointments) {
+              //   await apiClient.post("/uye/Randevu", appointment);
+              // }
+
+              Alert.alert(
+                "Başarılı",
+                `${appointments.length} adet özel ders talebiniz oluşturuldu (Mock).`
+              );
+              setModalVisible(false);
+              setSelectedTrainer(null);
+            } catch (error: any) {
+              console.error("Create appointment error:", error);
+              Alert.alert("Hata", error.message || "Bir hata oluştu.");
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  // Belirtilen günün bir sonraki tarihini bul (bugünden itibaren)
+  const getNextDayOfWeek = (dayName: string, weeksAhead: number = 0): Date => {
+    const days = [
+      "Pazar",
+      "Pazartesi",
+      "Salı",
+      "Çarşamba",
+      "Perşembe",
+      "Cuma",
+      "Cumartesi",
+    ];
+    const targetDay = days.indexOf(dayName);
+    const today = new Date();
+    const currentDay = today.getDay();
+
+    let daysUntilTarget = targetDay - currentDay;
+    if (daysUntilTarget <= 0) {
+      daysUntilTarget += 7;
+    }
+
+    const resultDate = new Date(today);
+    resultDate.setDate(today.getDate() + daysUntilTarget + weeksAhead * 7);
+    return resultDate;
   };
 
   return (
@@ -77,9 +285,9 @@ export default function AntrenerlerScreen() {
               Salonumuzun Antrenörleri
             </Text>
 
-            {trainers.map((trainer) => (
+            {trainers.map((trainer, index) => (
               <View
-                key={trainer.Id}
+                key={trainer.Id || `trainer-${index}`}
                 className="bg-[#3A4857] rounded-2xl p-4 mb-4 flex-row items-center"
               >
                 {/* Avatar */}
@@ -104,10 +312,28 @@ export default function AntrenerlerScreen() {
                       "Genel Antrenör"}
                   </Text>
                   {trainer.Telefon && (
-                    <Text className="text-cyan-400 text-sm">
+                    <Text className="text-cyan-400 text-sm mb-3">
                       {trainer.Telefon}
                     </Text>
                   )}
+                  <TouchableOpacity
+                    className="bg-[#21BBD5] px-4 py-2 rounded-lg mt-2"
+                    onPress={() => handleRequestLesson(trainer)}
+                  >
+                    <Text className="text-white text-sm font-semibold text-center">
+                      Özel Ders Talep Et
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* MOCK TEST BUTONU */}
+                  <TouchableOpacity
+                    className="bg-purple-600 px-4 py-2 rounded-lg mt-2"
+                    onPress={() => handleTestModal(trainer)}
+                  >
+                    <Text className="text-white text-xs font-semibold text-center">
+                      🧪 Test: 16 Saatlik Paket
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             ))}
@@ -128,6 +354,157 @@ export default function AntrenerlerScreen() {
       </ScrollView>
 
       <RoleBasedBottomNav role="member" activeTab="home" />
+
+      {/* Randevu Oluşturma Modal */}
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+      >
+        <View className="flex-1 bg-[#2A2C38]">
+          {/* Header */}
+          <View className="flex-row items-center justify-between p-6 border-b border-gray-600">
+            <TouchableOpacity onPress={() => setModalVisible(false)}>
+              <Ionicons name="close" size={24} color="white" />
+            </TouchableOpacity>
+            <Text className="text-white text-lg font-bold">
+              Özel Ders Talebi
+            </Text>
+            <TouchableOpacity onPress={handleCreateAppointment}>
+              <Text className="text-[#21BBD5] text-lg font-bold">Oluştur</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView className="flex-1 p-6">
+            {/* Antrenör Bilgisi */}
+            {selectedTrainer && (
+              <View className="bg-[#3A4857] rounded-2xl p-4 mb-6">
+                <Text className="text-gray-400 text-sm mb-2">Antrenör</Text>
+                <Text className="text-white text-lg font-semibold">
+                  {selectedTrainer.Ad} {selectedTrainer.Soyad}
+                </Text>
+                <Text className="text-gray-400 text-sm mt-1">
+                  {selectedTrainer.AntrenorBilgi?.Uzmanliklar?.join(", ") ||
+                    "Genel Antrenör"}
+                </Text>
+              </View>
+            )}
+
+            {/* Antrenör Kota Bilgisi */}
+            {selectedTrainer && (
+              <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/30 rounded-2xl p-4 mb-6">
+                <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                  Antrenörün Kalan Özel Ders Kotası
+                </Text>
+                <View className="flex-row items-baseline">
+                  <Text className="text-white text-3xl font-bold">
+                    {trainerQuota.remainingHours}
+                  </Text>
+                  <Text className="text-gray-300 text-base ml-2">
+                    / {trainerQuota.totalHours} saat
+                  </Text>
+                </View>
+                <View className="bg-gray-700 h-2 rounded-full mt-3 overflow-hidden">
+                  <View
+                    className="bg-[#21BBD5] h-full"
+                    style={{
+                      width: `${
+                        (trainerQuota.remainingHours /
+                          trainerQuota.totalHours) *
+                        100
+                      }%`,
+                    }}
+                  />
+                </View>
+                <Text className="text-gray-400 text-xs mt-2">
+                  Kullanılan: {trainerQuota.usedHours} saat • Kalan:{" "}
+                  {trainerQuota.remainingHours} saat
+                </Text>
+              </View>
+            )}
+
+            {/* Paket Bilgisi */}
+            {monthlyLessonHours > 0 ? (
+              <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/30 rounded-2xl p-4 mb-6">
+                <View className="flex-row items-center mb-2">
+                  <Ionicons name="calendar" size={20} color="#21BBD5" />
+                  <Text className="text-[#21BBD5] text-base font-semibold ml-2">
+                    Aylık Özel Ders Hakkınız
+                  </Text>
+                </View>
+                <Text className="text-white text-2xl font-bold mb-1">
+                  {monthlyLessonHours} Saat
+                </Text>
+                <Text className="text-gray-300 text-sm">
+                  Haftada {Math.ceil(monthlyLessonHours / 4)} gün ders
+                  alabilirsiniz
+                </Text>
+              </View>
+            ) : (
+              <View className="bg-red-900/30 border border-red-500/50 rounded-2xl p-4 mb-6">
+                <View className="flex-row items-start">
+                  <Ionicons name="alert-circle" size={20} color="#EF4444" />
+                  <Text className="text-red-200 text-sm ml-2 flex-1">
+                    Paketinizde özel ders hakkı bulunmamaktadır. Lütfen paket
+                    yöneticinizle iletişime geçiniz.
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {/* Aylık Ders Programı Takvimi */}
+            {monthlyLessonHours > 0 && selectedTrainer && (
+              <MonthlyCalendarScheduler
+                monthlyHours={monthlyLessonHours}
+                lessonsPerWeek={2}
+                onScheduleChange={setLessonSchedule}
+                trainerBusySlots={trainerBusySlots}
+              />
+            )}
+
+            {/* Notlar (Opsiyonel) */}
+            {monthlyLessonHours > 0 && (
+              <View className="mb-6">
+                <Text className="text-gray-300 text-sm mb-2">
+                  Notlar (Opsiyonel)
+                </Text>
+                <RNTextInput
+                  className="text-white text-base bg-[#3A4857] rounded-lg px-4 py-3 border border-[#4A5568]"
+                  placeholder="Antrenörünüze not bırakabilirsiniz..."
+                  placeholderTextColor="#9CA3AF"
+                  value={notes}
+                  onChangeText={setNotes}
+                  multiline
+                  numberOfLines={3}
+                  textAlignVertical="top"
+                />
+              </View>
+            )}
+
+            {/* Bilgilendirme */}
+            {monthlyLessonHours > 0 && (
+              <View className="bg-blue-900/30 border border-blue-500/50 rounded-xl p-4 mt-4">
+                <View className="flex-row items-start">
+                  <Ionicons
+                    name="information-circle"
+                    size={20}
+                    color="#60A5FA"
+                  />
+                  <Text className="text-blue-200 text-sm ml-2 flex-1">
+                    Bilgilendirme: Özel dersler 1 saat sürmektedir. {"\n"}
+                    İlk pazartesiden itibaren 4 haftalık program
+                    oluşturulacaktır. {"\n"}
+                    Antrenörünüz izinli olduğu günlerde dersler otomatik olarak
+                    sonraki haftaya kaydırılacaktır. {"\n"}
+                    Talebiniz antrenörünüze iletilecektir. Onaylandığında
+                    randevularınızı "Randevularım" ekranından görebilirsiniz.
+                  </Text>
+                </View>
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }

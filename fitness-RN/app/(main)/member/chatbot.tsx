@@ -6,12 +6,14 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useUserProfileStore } from "@/store/userProfileStore";
+import { apiClient } from "@/services/apiClient";
 
 interface Message {
   id: string;
@@ -34,16 +36,22 @@ export default function ChatbotScreen() {
   const [userInput, setUserInput] = useState("");
   const [currentStep, setCurrentStep] = useState(0);
   const [userGoals, setUserGoals] = useState<UserGoal>({});
+  const [isLoading, setIsLoading] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     // İlk hoş geldin mesajı
     const welcomeMessage: Message = {
       id: "welcome",
-      text: "Merhaba! Ben Beslenme Asistanınızım. Öneri almak istediğiniz öğünü seçin:",
+      text: "Merhaba! Ben fitness koçunuzum. Size beslenme, egzersiz ve sağlık konularında yardımcı olabilirim. Aşağıdaki konu başlıklarından birini seçebilir veya doğrudan soru sorabilirsiniz:",
       isBot: true,
       timestamp: new Date(),
-      options: ["Kahvaltı", "Öğle yemeği", "Ara öğün", "Akşam yemeği"],
+      options: [
+        "Beslenme önerisi",
+        "Egzersiz programı",
+        "Kilo verme ipuçları",
+        "Kas yapma tavsiyeleri",
+      ],
     };
     setMessages([welcomeMessage]);
   }, []);
@@ -80,6 +88,23 @@ export default function ChatbotScreen() {
     }
 
     return Math.round(calories);
+  };
+
+  // Backend'e mesaj gönder
+  const sendMessageToBackend = async (message: string) => {
+    try {
+      setIsLoading(true);
+      const response = await apiClient.post<{ reply: string }>(
+        "/chat/ask-coach",
+        { Message: message }
+      );
+      return response.reply;
+    } catch (error: any) {
+      console.error("Chat error:", error);
+      return "Üzgünüm, şu anda yanıt veremiyorum. Lütfen daha sonra tekrar deneyin.";
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const getMealPlan = (meal: string, calories: number) => {
@@ -132,8 +157,10 @@ export default function ChatbotScreen() {
     )}\n\nToplam tahmini kalori: ${targetCalories} kcal`;
   };
 
-  const handleOptionSelect = (option: string) => {
-    console.log(`Seçenek tıklandı: ${option}, Mevcut adım: ${currentStep}`);
+  const handleOptionSelect = async (option: string) => {
+    if (isLoading) return;
+
+    console.log(`Seçenek tıklandı: ${option}`);
 
     // Kullanıcı mesajını ekle
     const userMessage: Message = {
@@ -145,86 +172,36 @@ export default function ChatbotScreen() {
 
     setMessages((prev) => [...prev, userMessage]);
 
-    // Bot yanıtını hazırla
-    let botMessage: Message;
-    let nextStep = currentStep;
-    let updatedGoals = { ...userGoals };
+    // Backend'den yanıt al
+    const aiResponse = await sendMessageToBackend(option);
 
-    if (currentStep === 0) {
-      // Öğün seçimi yapıldı
-      updatedGoals.meal = option;
-      nextStep = 1;
-      console.log(`Öğün seçildi: ${option}, Sonraki adım: ${nextStep}`);
+    const botMessage: Message = {
+      id: Date.now().toString() + "_bot",
+      text: aiResponse,
+      isBot: true,
+      timestamp: new Date(),
+      // İlk mesajda quick options sun
+      options:
+        messages.length <= 1
+          ? [
+              "Beslenme önerisi",
+              "Egzersiz programı",
+              "Kilo verme ipuçları",
+              "Kas yapma tavsiyeleri",
+            ]
+          : undefined,
+    };
 
-      botMessage = {
-        id: Date.now().toString() + "_bot",
-        text: "Hedefiniz nedir?",
-        isBot: true,
-        timestamp: new Date(),
-        options: [
-          "Kilo verme",
-          "Kilo alma",
-          "Protein ağırlıklı beslenme",
-          "Sebze ağırlıklı beslenme",
-        ],
-      };
-    } else if (currentStep === 1) {
-      // Hedef seçimi yapıldı
-      updatedGoals.goal = option;
-      nextStep = 2;
-      console.log(`Hedef seçildi: ${option}, Sonraki adım: ${nextStep}`);
-
-      // Kalori hesaplama ve öğün planı oluşturma
-      const weight = profile.weight
-        ? parseFloat(profile.weight.toString())
-        : 70;
-      const height = profile.height
-        ? parseFloat(profile.height.toString())
-        : 175;
-      const age = profile.age ? parseInt(profile.age.toString()) : 25;
-
-      const calories = calculateCalories(weight, height, age, option);
-      const mealPlan = getMealPlan(updatedGoals.meal || "kahvaltı", calories);
-
-      botMessage = {
-        id: Date.now().toString() + "_bot",
-        text: `Size önerebileceğim birkaç menü ve kalori değerleri:\n\n${mealPlan}\n\nYeni bir öneri almak isterseniz tekrar başlayabilirsiniz!`,
-        isBot: true,
-        timestamp: new Date(),
-        options: ["Yeni öneri al"],
-      };
-    } else {
-      // Yeni öneri alma
-      nextStep = 0;
-      updatedGoals = {};
-      console.log(`Yeni öneri talep edildi, Sonraki adım: ${nextStep}`);
-
-      botMessage = {
-        id: Date.now().toString() + "_bot",
-        text: "Yeni bir öneri için öğününüzü seçin:",
-        isBot: true,
-        timestamp: new Date(),
-        options: ["Kahvaltı", "Öğle yemeği", "Ara öğün", "Akşam yemeği"],
-      };
-    }
-
-    // State'leri senkronize güncelle
-    setUserGoals(updatedGoals);
-    setCurrentStep(nextStep);
-    console.log(`State güncellendi - Adım: ${nextStep}, Goals:`, updatedGoals);
-
-    // Bot mesajını biraz gecikmeyle ekle
-    setTimeout(() => {
-      setMessages((prev) => [...prev, botMessage]);
-    }, 800);
+    setMessages((prev) => [...prev, botMessage]);
   };
 
-  const handleSendMessage = () => {
-    if (!userInput.trim()) return;
+  const handleSendMessage = async () => {
+    if (!userInput.trim() || isLoading) return;
 
+    const messageText = userInput.trim();
     const userMessage: Message = {
       id: Date.now().toString() + "_user",
-      text: userInput.trim(),
+      text: messageText,
       isBot: false,
       timestamp: new Date(),
     };
@@ -232,16 +209,16 @@ export default function ChatbotScreen() {
     setMessages((prev) => [...prev, userMessage]);
     setUserInput("");
 
-    // Basit bot yanıtı
-    setTimeout(() => {
-      const botMessage: Message = {
-        id: Date.now().toString() + "_bot",
-        text: "Anlayamadım. Lütfen yukarıdaki seçeneklerden birini kullanın.",
-        isBot: true,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, botMessage]);
-    }, 800);
+    // Backend'den yanıt al
+    const aiResponse = await sendMessageToBackend(messageText);
+
+    const botMessage: Message = {
+      id: Date.now().toString() + "_bot",
+      text: aiResponse,
+      isBot: true,
+      timestamp: new Date(),
+    };
+    setMessages((prev) => [...prev, botMessage]);
   };
 
   return (
@@ -296,6 +273,18 @@ export default function ChatbotScreen() {
             )}
           </View>
         ))}
+
+        {/* Loading Indicator */}
+        {isLoading && (
+          <View className="mb-4 items-start">
+            <View className="bg-[#3A4857] rounded-2xl rounded-bl-md p-4 flex-row items-center">
+              <ActivityIndicator size="small" color="#21BBD5" />
+              <Text className="text-gray-400 text-sm ml-3">
+                Yanıt yazılıyor...
+              </Text>
+            </View>
+          </View>
+        )}
       </ScrollView>
 
       {/* Input Area */}
@@ -304,17 +293,27 @@ export default function ChatbotScreen() {
           <TextInput
             value={userInput}
             onChangeText={setUserInput}
-            placeholder="Bir şeyler sor..."
+            placeholder={
+              isLoading ? "Yanıt bekleniyor..." : "Bir şeyler sor..."
+            }
             placeholderTextColor="#9CA3AF"
             className="flex-1 text-white text-sm mr-3"
             onSubmitEditing={handleSendMessage}
             returnKeyType="send"
+            editable={!isLoading}
           />
           <TouchableOpacity
             onPress={handleSendMessage}
-            className="w-8 h-8 bg-[#21BBD5] rounded-full items-center justify-center"
+            disabled={isLoading || !userInput.trim()}
+            className={`w-8 h-8 rounded-full items-center justify-center ${
+              isLoading || !userInput.trim() ? "bg-gray-600" : "bg-[#21BBD5]"
+            }`}
           >
-            <Ionicons name="send" size={14} color="white" />
+            {isLoading ? (
+              <ActivityIndicator size="small" color="white" />
+            ) : (
+              <Ionicons name="send" size={14} color="white" />
+            )}
           </TouchableOpacity>
         </View>
       </View>

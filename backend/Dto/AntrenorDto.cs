@@ -10,7 +10,7 @@ namespace FitnessApp.Dto
         public string Ad { get; set; } = null!;
         public string Soyad { get; set; } = null!;
         public string Email { get; set; } = null!;
-        public cinsiyet_enum Cinsiyet { get; set; }
+        public cinsiyet_enum? Cinsiyet { get; set; }
         public string? Telefon { get; set; }
         public rol_tipi Rol { get; set; }
         public DateTime? DogumTarihi { get; set; }
@@ -65,6 +65,25 @@ namespace FitnessApp.Dto
         public IFormFile? SertifikaYolu { get; set; }
         public IFormFile? FotografYolu { get; set; }
     }
+    public class AdminAntrenorProfilUpdateDto
+{
+    public string Ad { get; set; }
+    public string Soyad { get; set; }
+    public string Telefon { get; set; }
+    public string Email { get; set; }
+    public DateTime? DogumTarihi { get; set; }
+    public cinsiyet_enum? Cinsiyet { get; set; }
+    public izin_durumu_enum? İzinDurumu { get; set; }
+    public decimal? SaatlikUcret { get; set; }
+    public int? DeneyimYili { get; set; }
+
+    public List<string>? Uzmanlik { get; set; }
+    public IFormFile? SertifikaYolu { get; set; }
+    public IFormFile? FotografYolu { get; set; }
+    public List<String> CalismaGunleri { get; set; } = new();
+
+}
+
 
     public class AntrenorCreateDto
     {
@@ -76,6 +95,7 @@ namespace FitnessApp.Dto
         public cinsiyet_enum Cinsiyet { get; set; }
 
         public IFormFile? Fotograf { get; set; }
+        public IFormFile sertifikaYolu { get; set; }
         public AntrenorBilgiCreateDto AntrenorBilgi { get; set; }
     }
 
@@ -89,7 +109,7 @@ namespace FitnessApp.Dto
         public string? SertifikaYolu { get; set; }
         public int AylikUyeKapasitesi { get; set; }
         public List<string> Uzmanliklar { get; set; } = new List<string>();
-        public List<AntrenorGunleriDto> CalismaGunleri { get; set; } = new();
+        public List<string> CalismaGunleri { get; set; } = new();
     }
 
 

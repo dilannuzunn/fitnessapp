@@ -43,6 +43,9 @@ export default function PrivateLessonModal({
   const [monthlyHours, setMonthlyHours] = useState(0);
   const [lessonSlots, setLessonSlots] = useState<LessonSlot[]>([]);
 
+  // Aynı isimde birden fazla üye varsa onları burada tutacağız
+  const [duplicateMembers, setDuplicateMembers] = useState<any[]>([]);
+
   // useEffect to sync form fields when editingLesson changes
   useEffect(() => {
     if (editingLesson) {
@@ -55,16 +58,13 @@ export default function PrivateLessonModal({
       setLessonSlots([
         { date: editingLesson.date || "", time: editingLesson.time || "" },
       ]);
-      // Get the trainer's actual monthly hours
-      const selectedTrainer = trainers.find(
-        (t) => `${t.Ad} ${t.Soyad}` === editingLesson.trainer
-      );
-      setMonthlyHours(0); // Backend'de bu field yok, kaldırıldı
+      setMonthlyHours(0);
+      setDuplicateMembers([]); // Edit modunda çakışma kontrolünü sıfırla
     } else {
       // Create mode: reset all fields to empty
       resetForm();
     }
-  }, [editingLesson, visible, trainers]);
+  }, [editingLesson, visible]); // trainers dependency kaldırıldı, loop oluşmaması için
 
   const resetForm = () => {
     setMemberName("");
@@ -73,6 +73,7 @@ export default function PrivateLessonModal({
     setRoomNumber("");
     setMonthlyHours(0);
     setLessonSlots([]);
+    setDuplicateMembers([]);
   };
 
   const handleClose = () => {
@@ -124,11 +125,10 @@ export default function PrivateLessonModal({
     }
   };
 
-  // Get trainer's private lesson hours
   const activeTrainer = trainers.find(
     (t) => `${t.Ad} ${t.Soyad}` === trainerName
   );
-  const trainerMonthlyHours = 0; // Backend'de bu field yok
+  const trainerMonthlyHours = 0;
 
   return (
     <Modal
@@ -167,25 +167,73 @@ export default function PrivateLessonModal({
 
             <SimpleDropdown
               options={members.map((m) => ({
-                id: m.UyeId || 0,
+                id: m.Id || 0,
                 name: `${m.Ad} ${m.Soyad}`,
-                phone: m.Telefon,
+                phone: m.Telefon, // Yedek bilgi olarak tutuyoruz
               }))}
               selectedValue={memberName}
               onSelect={(option) => {
-                setMemberName(option.name);
-                setMemberPhone(option.phone || "");
+                const selectedName = option.name;
+                setMemberName(selectedName);
+
+                // --- İSİM ÇAKIŞMA KONTROLÜ ---
+                // Seçilen isimle eşleşen tüm üyeleri bul
+                const matches = members.filter(
+                  (m) => `${m.Ad} ${m.Soyad}` === selectedName
+                );
+
+                if (matches.length > 1) {
+                  // Aynı isimde birden fazla kişi var
+                  console.log(
+                    `Aynı isimde ${matches.length} kişi bulundu. Telefon seçimi açılıyor.`
+                  );
+                  setDuplicateMembers(matches);
+                  setMemberPhone(""); // Telefonu sıfırla ki kullanıcı seçsin
+                } else if (matches.length === 1) {
+                  // Tek bir kişi var, direkt doldur
+                  setDuplicateMembers([]);
+                  setMemberPhone(matches[0].Telefon);
+                } else {
+                  // Hiç kimse bulunamadı (nadir durum)
+                  setDuplicateMembers([]);
+                  setMemberPhone("");
+                }
               }}
               label="Üye Adı"
               placeholder="Üye seçiniz"
               searchEnabled={true}
             />
 
-            <PhoneNumberInput
-              value={memberPhone}
-              onChangeText={setMemberPhone}
-              label="Telefon Numarası"
-            />
+            {/* TELEFON ALANI (Dinamik) */}
+            {duplicateMembers.length > 1 ? (
+              // Durum 1: Aynı isimde çok kişi var -> DROPDOWN GÖSTER
+              <View className="mt-2">
+                <View className="bg-yellow-500/10 border border-yellow-500/30 p-3 rounded-lg mb-2">
+                  <Text className="text-yellow-500 text-xs">
+                    ⚠️ "{memberName}" isminde {duplicateMembers.length} farklı
+                    üye bulundu. Lütfen doğru üyeyi telefon numarasından
+                    seçiniz.
+                  </Text>
+                </View>
+                <SimpleDropdown
+                  options={duplicateMembers.map((m) => ({
+                    id: m.UyeId || 0,
+                    name: m.Telefon, // Dropdown'da telefon görünecek
+                  }))}
+                  selectedValue={memberPhone}
+                  onSelect={(option) => setMemberPhone(option.name)}
+                  label="Telefon Numarası (Seçiniz)"
+                  placeholder="Numara seçiniz..."
+                />
+              </View>
+            ) : (
+              // Durum 2: Tek kişi var veya seçim yok -> NORMAL INPUT GÖSTER
+              <PhoneNumberInput
+                value={memberPhone}
+                onChangeText={setMemberPhone}
+                label="Telefon Numarası"
+              />
+            )}
           </View>
 
           {/* Trainer Section */}
@@ -196,7 +244,7 @@ export default function PrivateLessonModal({
 
             <SimpleDropdown
               options={trainers.map((t) => ({
-                id: t.Id,
+                id: t.id,
                 name: `${t.Ad} ${t.Soyad}`,
                 monthlyPrivateLessonHours: 0,
               }))}
@@ -204,12 +252,9 @@ export default function PrivateLessonModal({
               onSelect={(option) => {
                 setTrainerName(option.name);
                 setMonthlyHours(0);
-                // Initialize lesson slots for the selected trainer
                 if (editingLesson) {
-                  // For editing, keep existing single slot
                   setLessonSlots([lessonSlots[0] || { date: "", time: "" }]);
                 } else {
-                  // For new lessons, create one empty slot
                   setLessonSlots([{ date: "", time: "" }]);
                 }
               }}
@@ -245,7 +290,7 @@ export default function PrivateLessonModal({
             </View>
           </View>
 
-          {/* Lesson Slots - Only show if trainer is selected */}
+          {/* Lesson Slots */}
           {trainerName && (
             <LessonSlotsInput
               monthlyHours={monthlyHours}

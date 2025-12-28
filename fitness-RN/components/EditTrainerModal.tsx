@@ -20,7 +20,7 @@ interface EditTrainerModalProps {
   visible: boolean;
   trainer: Trainer | null;
   onClose: () => void;
-  onSave: (trainerData: Trainer) => void;
+  onSave: (data: { id?: number; formData: FormData }) => Promise<void>;
   onDelete?: (trainerId: number) => void;
 }
 
@@ -53,9 +53,16 @@ export default function EditTrainerModal({
     useState("");
   const [capacity, setCapacity] = useState<number>(0);
 
-  const [availableSpecialties, setAvailableSpecialties] = useState<string[]>(
-    []
-  );
+  const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([
+    "Kilo Verme",
+    "Kas Yapımı",
+    "Kardio",
+    "Yoga",
+    "Pilates",
+    "Fonksiyonel Antrenman",
+    "Crossfit",
+    "Beslenme Koçluğu",
+  ]);
 
   const days = [
     "Pazartesi",
@@ -80,19 +87,20 @@ export default function EditTrainerModal({
       setExperience(trainer.experience || "");
       setCertification(trainer.certification || "");
       setHourlyRate(trainer.hourlyRate || "");
-      setAvailability(trainer.availability || []);
       setBio(trainer.bio || "");
       setGender(trainer.gender || "");
       setOnLeave(trainer.onLeave || false);
-      setLeaveStartDate(""); // İzin tarihleri backend'den gelmiyor, boş bırak
-      setLeaveEndDate(""); // İzin tarihleri backend'den gelmiyor, boş bırak
+      setLeaveStartDate("");
+      setLeaveEndDate("");
       setPhoto(trainer.photo || null);
       setCapacity(typeof trainer.capacity === "number" ? trainer.capacity : 0);
-      setOffersPrivateLessons(false); // Backend'den gelmiyor
-      setOffersGroupLessons(false); // Backend'den gelmiyor
-      setMonthlyPrivateLessonHours(""); // Backend'den gelmiyor
+      setAvailability(trainer.availability || []); // Müsaitlik günlerini set et
+      setOffersPrivateLessons(false);
+      setOffersGroupLessons(false);
+      setMonthlyPrivateLessonHours(
+        trainer.monthlyPrivateLessonHours?.toString() || ""
+      );
     } else {
-      // Yeni antrenör ekleme
       setFirstName("");
       setLastName("");
       setPhone("");
@@ -138,7 +146,6 @@ export default function EditTrainerModal({
 
   const pickImage = async () => {
     try {
-      // Galeriye erişim izni iste
       const permission =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (permission.status !== "granted") {
@@ -149,7 +156,6 @@ export default function EditTrainerModal({
         return;
       }
 
-      // Galeriyi aç
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -167,32 +173,79 @@ export default function EditTrainerModal({
   };
 
   const handleSave = useCallback(async () => {
-    if (!trainer?.id) return;
+    // Validation
+    if (!firstName.trim() || !lastName.trim()) {
+      Alert.alert("Hata", "Ad ve soyad zorunludur");
+      return;
+    }
 
-    const fullName = `${firstName.trim()} ${lastName.trim()}`;
+    if (!email.trim()) {
+      Alert.alert("Hata", "Email adresi zorunludur");
+      return;
+    }
 
-    const trainerData: any = {
-      id: trainer.id,
-      name: fullName,
-      phone,
-      email,
-      birthDate,
-      specialties: selectedSpecialties,
-      experience,
-      certification,
-      hourlyRate,
-      bio,
-      gender: gender || undefined,
-      onLeave,
-      photo: photo || undefined,
-      capacity,
+    if (selectedSpecialties.length === 0) {
+      Alert.alert("Hata", "En az bir uzmanlık seçmelisiniz");
+      return;
+    }
+
+    if (availability.length === 0) {
+      Alert.alert("Hata", "En az bir çalışma günü seçmelisiniz");
+      return;
+    }
+
+    let photoData = null;
+    if (photo && photo.startsWith("file://")) {
+      const filename = photo.split("/").pop() || "profile.jpg";
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image/jpeg`;
+
+      photoData = {
+        uri: photo,
+        name: filename,
+        type: type,
+      };
+    }
+    let formattedDate = null;
+    if (birthDate) {
+      const parts = birthDate.split(".");
+      if (parts.length === 3) {
+        formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+      } else {
+        formattedDate = birthDate;
+      }
+    }
+
+    const rawData = {
+      id: trainer?.id, // ID varsa güncelleme, yoksa ekleme
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      gender: gender, // "Erkek" veya "Kadın" string
+      birthDate: formattedDate,
+
+      // Antrenör Bilgileri
+      hourlyRate: hourlyRate,
+      experience: experience,
+      onLeave: onLeave, // boolean
+      capacity: capacity,
+      certification: certification,
+      monthlyPrivateLessonHours: monthlyPrivateLessonHours
+        ? parseInt(monthlyPrivateLessonHours)
+        : 0,
+
+      // Diziler
+      specialties: selectedSpecialties, // string[]
+      availability: availability, // string[]
+
+      // Fotoğraf
+      photo: photoData, // Obje veya null
+      photoUrl: !photoData ? photo : null, // Eğer yeni yükleme yoksa eski URL
     };
-    // 1️⃣ Antrenör bilgilerini güncelle
-    await onSave(trainerData);
 
-    // 2️⃣ ÇALIŞMA GÜNLERİNİ GÜNCELLE (KRİTİK)
-    await trainerService.updateTrainerWorkingDays(trainer.id, availability);
-
+    console.log("Modal'dan çıkan veri:", rawData);
+    await onSave(rawData as any);
     onClose();
   }, [
     firstName,
@@ -202,7 +255,6 @@ export default function EditTrainerModal({
     birthDate,
     selectedSpecialties,
     experience,
-    certification,
     hourlyRate,
     availability,
     gender,
@@ -211,15 +263,26 @@ export default function EditTrainerModal({
     capacity,
     trainer,
     onSave,
-    onClose,
+    certification,
+    monthlyPrivateLessonHours,
   ]);
 
   const handleDelete = useCallback(() => {
     if (trainer?.id && onDelete) {
-      onDelete(trainer.id);
-      onClose();
+      Alert.alert(
+        "Antrenörü Sil",
+        "Bu antrenörü silmek istediğinizden emin misiniz?",
+        [
+          { text: "İptal", style: "cancel" },
+          {
+            text: "Sil",
+            style: "destructive",
+            onPress: () => onDelete(trainer.id),
+          },
+        ]
+      );
     }
-  }, [trainer, onDelete, onClose]);
+  }, [trainer, onDelete]);
 
   if (!visible) return null;
 
@@ -451,94 +514,6 @@ export default function EditTrainerModal({
                   </View>
                 </View>
               )}
-
-              {/* Ders Türleri */}
-              <View className="mb-6 mt-6">
-                <Text className="text-white text-base font-medium mb-3">
-                  Ders Türleri
-                </Text>
-                <View className="gap-3">
-                  <TouchableOpacity
-                    className={`p-4 rounded-lg border-2 flex-row items-center ${
-                      offersPrivateLessons
-                        ? "bg-[#21BBD5]/20 border-[#21BBD5]"
-                        : "bg-[#3A4857] border-[#3A4857]"
-                    }`}
-                    onPress={() =>
-                      setOffersPrivateLessons(!offersPrivateLessons)
-                    }
-                  >
-                    <View
-                      className={`w-6 h-6 rounded border-2 mr-3 items-center justify-center ${
-                        offersPrivateLessons
-                          ? "bg-[#21BBD5] border-[#21BBD5]"
-                          : "border-gray-400"
-                      }`}
-                    >
-                      {offersPrivateLessons && (
-                        <Ionicons name="checkmark" size={16} color="white" />
-                      )}
-                    </View>
-                    <Text
-                      className={`font-semibold ${
-                        offersPrivateLessons
-                          ? "text-[#21BBD5]"
-                          : "text-gray-400"
-                      }`}
-                    >
-                      Özel Ders Verir
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    className={`p-4 rounded-lg border-2 flex-row items-center ${
-                      offersGroupLessons
-                        ? "bg-[#21BBD5]/20 border-[#21BBD5]"
-                        : "bg-[#3A4857] border-[#3A4857]"
-                    }`}
-                    onPress={() => setOffersGroupLessons(!offersGroupLessons)}
-                  >
-                    <View
-                      className={`w-6 h-6 rounded border-2 mr-3 items-center justify-center ${
-                        offersGroupLessons
-                          ? "bg-[#21BBD5] border-[#21BBD5]"
-                          : "border-gray-400"
-                      }`}
-                    >
-                      {offersGroupLessons && (
-                        <Ionicons name="checkmark" size={16} color="white" />
-                      )}
-                    </View>
-                    <Text
-                      className={`font-semibold ${
-                        offersGroupLessons ? "text-[#21BBD5]" : "text-gray-400"
-                      }`}
-                    >
-                      Grup Ders Verir
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Aylık Özel Ders Saati - Only show if offers private lessons */}
-              {offersPrivateLessons && (
-                <View className="mb-6 p-4 bg-[#21BBD5]/10 rounded-lg border border-[#21BBD5]/30">
-                  <Text className="text-white text-base font-medium mb-2">
-                    Aylık Özel Ders Saati
-                  </Text>
-                  <RNTextInput
-                    className="bg-[#3A4857] text-white p-4 rounded-xl"
-                    value={monthlyPrivateLessonHours}
-                    onChangeText={setMonthlyPrivateLessonHours}
-                    placeholder="8"
-                    keyboardType="numeric"
-                    placeholderTextColor="#9CA3AF"
-                  />
-                  <Text className="text-gray-400 text-xs mt-2">
-                    Antrenörün ayda kaç saatlik özel ders vereceğini belirtin
-                  </Text>
-                </View>
-              )}
             </View>
 
             {/* Uzmanlık Alanı */}
@@ -604,6 +579,28 @@ export default function EditTrainerModal({
                   keyboardType="numeric"
                   placeholderTextColor="#9CA3AF"
                 />
+              </View>
+
+              {/* Aylık Özel Ders Saati */}
+              <View className="mb-6">
+                <Text className="text-white text-base font-medium mb-2">
+                  Aylık Özel Ders Saati
+                </Text>
+                <View className="flex-row items-center bg-[#3A4857] rounded-xl p-4">
+                  <Ionicons name="calendar-outline" size={20} color="#21BBD5" />
+                  <RNTextInput
+                    className="flex-1 text-white ml-3"
+                    value={monthlyPrivateLessonHours}
+                    onChangeText={setMonthlyPrivateLessonHours}
+                    placeholder="8"
+                    keyboardType="numeric"
+                    placeholderTextColor="#9CA3AF"
+                  />
+                  <Text className="text-gray-400 text-sm">saat/ay</Text>
+                </View>
+                <Text className="text-gray-400 text-xs mt-2">
+                  Antrenörün ayda vereceği özel ders saatini belirleyin
+                </Text>
               </View>
             </View>
 

@@ -1,9 +1,9 @@
 // services/admin/memberService.ts
 import { apiClient } from "@/services/apiClient";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export interface MemberResponse {
-  UyeId?: number;
+  Id?: number;
+  gender: string;
   Ad: string;
   Soyad: string;
   Telefon: string;
@@ -13,6 +13,7 @@ export interface MemberResponse {
   ToplamGiris?: number;
   Cinsiyet?: string;
   DogumTarihi?: string;
+  Fotograf?: string;
 }
 
 export interface MemberDetailResponse {
@@ -27,6 +28,7 @@ export interface MemberDetailResponse {
   AcilDurumTel?: string;
   Notlar?: string;
   PaketAdi?: string;
+  Fotograf?: string;
 }
 
 // Frontend format
@@ -40,6 +42,7 @@ export interface Member {
   gender?: "Erkek" | "Kadın";
   emergencyContact?: string;
   notes?: string;
+  fotograf?: string;
 }
 
 // Backend'den gelen detayı frontend formatına dönüştür
@@ -56,24 +59,104 @@ export const mapMemberDetailToFrontend = (
     gender: detail.Cinsiyet === 1 ? "Kadın" : "Erkek",
     emergencyContact: detail.AcilDurumTel,
     notes: detail.Notlar,
+    fotograf: detail.Fotograf,
   };
 };
 
 // Frontend'den gelen veriyi backend formatına dönüştür
 export const mapMemberFrontendToBackend = (member: any): any => {
-  const nameParts = member.name.split(" ");
+  // Modal'dan "Ad" ve "Soyad" ayrı ayrı geliyorsa onları kullan
+  // Yoksa "name" alanını parçala
+  let finalAd = member.Ad || "";
+  let finalSoyad = member.Soyad || "";
+
+  if ((!finalAd || !finalSoyad) && member.name) {
+    const parts = member.name.split(" ");
+    finalAd = parts[0];
+    finalSoyad = parts.slice(1).join(" ");
+  }
+
+  // Cinsiyet kontrolü (String -> Int Enum)
+  let cinsiyetValue = 0; // Varsayılan Erkek
+  if (member.Cinsiyet !== undefined) {
+    cinsiyetValue = member.Cinsiyet;
+  } else if (member.gender === "Kadın") {
+    cinsiyetValue = 1;
+  }
   return {
-    Ad: nameParts[0] || "",
-    Soyad: nameParts.slice(1).join(" ") || "",
-    Email: member.email || "",
-    Telefon: member.phone || "",
+    Ad: finalAd,
+    Soyad: finalSoyad,
+    Email: member.Email || member.email || "",
+    Telefon: member.Telefon || member.phone || "",
+    AcilDurumTel: member.AcilDurumTel || member.emergencyContact || "",
     Rol: 0,
-    DogumTarihi: member.birthDate,
-    Cinsiyet: member.gender === "Erkek" ? 0 : 1,
-    AcilDurumTel: member.emergencyContact || "",
-    Notlar: member.notes || "",
-    PaketAdi: member.package || "",
+    DogumTarihi: member.DogumTarihi || member.birthDate || null,
+    Cinsiyet:
+      member.Cinsiyet !== undefined
+        ? member.Cinsiyet
+        : member.gender === "Kadın"
+        ? 1
+        : 0,
+    Notlar: member.Notlar || member.notes || "",
+    PaketId: member.PaketId || member.selectedPackageId || 0,
+    Fotograf: member.fotograf || member.fotograf, // Modal 'fotograf' gönderiyor, Backend 'Fotograf' istiyor
   };
+};
+
+const prepareMemberForBackend = (member: any) => {
+  // İsim "Ahmet Yılmaz" şeklindeyse böl, yoksa mevcut Ad/Soyad'ı kullan
+  let finalAd = member.Ad || "";
+  let finalSoyad = member.Soyad || "";
+
+  if (!finalAd && member.name) {
+    const parts = member.name.split(" ");
+    finalAd = parts[0];
+    finalSoyad = parts.slice(1).join(" ");
+  }
+  let cinsiyetValue = 0; // Varsayılan: Erkek (0)
+  if (member.Cinsiyet !== undefined && member.Cinsiyet !== null) {
+    cinsiyetValue = Number(member.Cinsiyet); // Sayıya çevirmeyi garantiye al
+  }
+  // 2. Yedek Kontrol: String olarak geldiyse
+  else if (member.gender === "Kadın") {
+    cinsiyetValue = 1;
+  }
+  // Backend DTO formatı (Harf büyüklüklerine dikkat!)
+  return {
+    Ad: finalAd,
+    Soyad: finalSoyad,
+    Email: member.Email || member.email || "",
+    Telefon: member.Telefon || member.phone || "",
+    AcilDurumTel: member.AcilDurumTel || member.emergencyContact || "",
+    Rol: 0, // Üye
+    DogumTarihi: member.DogumTarihi || member.birthDate || null, // null kabul eder mi DTO'ya bakmalı, etmezse undefined
+    Cinsiyet: cinsiyetValue,
+    Notlar: member.Notlar || member.notes || "",
+    PaketId: member.PaketId || member.selectedPackageId || 0, // Paket ID önemli
+    Fotograf: member.fotograf, // Fotoğraf objesi { uri, type, name }
+  };
+};
+
+const createFormData = (backendData: any) => {
+  const formData = new FormData();
+
+  Object.entries(backendData).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      // Fotoğraf kontrolü (uri, type, name içeren obje)
+      if (
+        key === "Fotograf" &&
+        typeof value === "object" &&
+        (value as any).uri
+      ) {
+        // @ts-ignore
+        formData.append(key, value);
+      } else {
+        // Diğer veriler string
+        formData.append(key, value.toString());
+      }
+    }
+  });
+  return formData;
 };
 
 export const memberService = {
@@ -99,11 +182,15 @@ export const memberService = {
         if (activeMembers.length > 0) {
           // Format dönüştür - Backend PascalCase formatından
           return activeMembers.map((member: any) => ({
+            Id: member.Id,
             Ad: member.Ad || "",
             Soyad: member.Soyad || "",
             Telefon: member.Telefon || "",
             PaketAdi: member.PaketAdi || "Paket Yok",
             KalanGun: member.KalanGun || 0,
+            Fotograf: member.Fotograf || "",
+            Cinsiyet: member.Cinsiyet || "",
+            gender: member.Cinsiyet === 1 ? "Kadın" : "Erkek",
           }));
         }
       } catch (error) {
@@ -128,6 +215,8 @@ export const memberService = {
         Telefon: member.Telefon || "",
         PaketAdi: "Abonelik Kontrolü Gerekli", // Bu endpoint'te paket bilgisi yok
         KalanGun: 0, // Bu endpoint'te kalan gün bilgisi yok
+        Cinsiyet: member.Cinsiyet || "",
+        gender: member.Cinsiyet === 1 ? "Kadın" : "Erkek", // Varsayım: 1 Kadın, 0 Erkek
       }));
     } catch (error) {
       console.error("Get members error:", error);
@@ -225,13 +314,17 @@ export const memberService = {
   },
 
   // Yeni üye ekle
-  async addMember(member: Omit<MemberDetailResponse, "id">): Promise<void> {
+  async addMember(member: any): Promise<void> {
     try {
       console.log("=== ADD MEMBER DEBUG ===");
       console.log("Adding member to backend:", member);
 
+      // FormData ile gönder
+      const cleanData = prepareMemberForBackend(member);
+      // Sonra paketle
+      const formData = createFormData(cleanData);
       try {
-        await apiClient.post("/admin/Uye/ekle", member);
+        await apiClient.post("/admin/Uye/ekle", formData);
         console.log("Member added successfully");
         console.log("=== ADD MEMBER DEBUG END ===");
 
@@ -360,11 +453,16 @@ export const memberService = {
   },
 
   // Üye güncelle
-  async updateMember(
-    id: number,
-    member: Omit<MemberDetailResponse, "id">
-  ): Promise<void> {
-    await apiClient.put(`/admin/Uye/duzenle/${id}`, member);
+  async updateMember(id: number, member: any): Promise<void> {
+    try {
+      console.log("=== SERVICE: UPDATE MEMBER ===");
+      const cleanData = prepareMemberForBackend(member);
+      const formData = createFormData(cleanData);
+      await apiClient.put(`/admin/Uye/duzenle/${id}`, formData);
+    } catch (error) {
+      console.error("Update error:", error);
+      throw error;
+    }
   },
 
   // Üye sil

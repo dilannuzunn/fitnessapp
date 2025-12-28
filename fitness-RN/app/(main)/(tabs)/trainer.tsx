@@ -12,14 +12,14 @@ import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useAuthStore } from "@/store/authStore";
+import { apiClient } from "../../../services/apiClient";
 import { useCallback } from "react";
 
-const API_BASE_URL = "http://10.0.2.2:5000"; // backend URL
+// API_BASE_URL kaldırıldı, apiClient kullanılacak
+import { useAuthStore } from "@/store/authStore";
 
 export default function TrainerScreen() {
   const { clearAuth } = useAuthStore();
@@ -54,22 +54,8 @@ export default function TrainerScreen() {
       console.log("🔐 Token:", token);
       console.log("👤 User ID:", userId);
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/admin/Antrenor/${userId}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }
-      );
 
-      if (!response.ok) {
-        console.error("❌ API Error:", response.status);
-        throw new Error("Antrenör bilgisi alınamadı");
-      }
-
-      const data = await response.json();
+      const data = await apiClient.get<any>(`/admin/Antrenor/${userId}`);
       console.log("✅ Trainer data received:", data);
 
       // Kullanıcı bilgilerini güncelle

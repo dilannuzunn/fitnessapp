@@ -5,14 +5,16 @@ import {
   TouchableOpacity,
   FlatList,
   Alert,
+  Modal,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
+import TrainerAvailabilityScheduler from "@/components/TrainerAvailabilityScheduler";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { apiClient } from "../../../services/apiClient";
 
 interface PrivateLesson {
   id: string;
@@ -24,14 +26,28 @@ interface PrivateLesson {
   duration: string;
 }
 
-const API_BASE_URL = "http://10.0.2.2:5000";
-
 export default function OzelDerslerScreen() {
   const [selectedFilter, setSelectedFilter] = useState<
     "all" | "scheduled" | "completed"
   >("all");
   const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
+  const [availabilitySchedule, setAvailabilitySchedule] = useState<any[]>([]);
+
+  // MOCK: Antrenörün aylık özel ders saati ve kalan kota
+  const [monthlyPrivateLessonHours] = useState(16); // Aylık toplam limit
+  const [usedLessonHours] = useState(6); // Şu ana kadar kullanılan saat
+  const remainingHours = monthlyPrivateLessonHours - usedLessonHours;
+
+  // MOCK: Antrenörün çalışma günleri (backend'den gelecek)
+  const [trainerWorkingDays] = useState<string[]>([
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+  ]);
 
   useEffect(() => {
     fetchPrivateLessons();
@@ -40,31 +56,10 @@ export default function OzelDerslerScreen() {
   const fetchPrivateLessons = async () => {
     try {
       setIsLoading(true);
-      // Doğru token key'ini kullan
-      const token = await AsyncStorage.getItem("authToken");
 
-      console.log("🔐 Fetching private lessons with token:", token);
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/antrenor/OzelDers/ozel-derslerim`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }
+      const data = await apiClient.get<any[]>(
+        "/antrenor/OzelDers/ozel-derslerim"
       );
-
-      console.log("📊 API Response status:", response.status);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("❌ API Error details:", errorText);
-        throw new Error(`Özel dersler alınamadı: ${response.status}`);
-      }
-
-      const data = await response.json();
       console.log("✅ Private lessons data received:", data);
 
       // Backend'den gelen veri formatını kontrol et ve frontend formatına çevir
@@ -102,6 +97,16 @@ export default function OzelDerslerScreen() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSaveAvailability = () => {
+    // MOCK: Backend'e kaydet
+    console.log("MOCK - Müsaitlik kaydedildi:", availabilitySchedule);
+    Alert.alert(
+      "Başarılı",
+      `${availabilitySchedule.length} saat müsaitlik kaydedildi (Mock)`
+    );
+    setShowAvailabilityModal(false);
   };
 
   const filteredLessons = privateLessons.filter((lesson) => {
@@ -247,6 +252,77 @@ export default function OzelDerslerScreen() {
       />
 
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+        {/* Üst Banner - Müsaitlik Ayarla */}
+        <View style={{ marginHorizontal: 24, marginTop: 20, marginBottom: 10 }}>
+          <TouchableOpacity
+            style={{
+              borderRadius: 16,
+              padding: 20,
+              overflow: "hidden",
+            }}
+            onPress={() => setShowAvailabilityModal(true)}
+          >
+            <LinearGradient
+              colors={["#21BBD5", "#4F93FF"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 0,
+              }}
+            />
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{ fontSize: 18, fontWeight: "bold", color: "white" }}
+                >
+                  Müsaitlik Takvimi
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: "rgba(255,255,255,0.9)",
+                    marginTop: 4,
+                  }}
+                >
+                  Aylık {monthlyPrivateLessonHours} saat • Kalan:{" "}
+                  {remainingHours} saat
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    color: "rgba(255,255,255,0.7)",
+                    marginTop: 2,
+                  }}
+                >
+                  Haftalık müsaitlik programınızı belirleyin
+                </Text>
+              </View>
+              <View
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 24,
+                  backgroundColor: "rgba(255,255,255,0.2)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="calendar" size={24} color="white" />
+              </View>
+            </View>
+          </TouchableOpacity>
+        </View>
+
         {/* İstatistik Kartları */}
         <View
           style={{
@@ -458,6 +534,114 @@ export default function OzelDerslerScreen() {
           )}
         </View>
       </ScrollView>
+
+      {/* Müsaitlik Modal */}
+      <Modal
+        visible={showAvailabilityModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+      >
+        <View style={{ flex: 1, backgroundColor: "#2A2C38" }}>
+          {/* Header */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: 24,
+              borderBottomWidth: 1,
+              borderBottomColor: "#4A5568",
+            }}
+          >
+            <TouchableOpacity onPress={() => setShowAvailabilityModal(false)}>
+              <Ionicons name="close" size={24} color="white" />
+            </TouchableOpacity>
+            <Text style={{ fontSize: 18, fontWeight: "bold", color: "white" }}>
+              Müsaitlik Ayarla
+            </Text>
+            <TouchableOpacity onPress={handleSaveAvailability}>
+              <Text
+                style={{ fontSize: 16, fontWeight: "bold", color: "#21BBD5" }}
+              >
+                Kaydet
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            style={{ flex: 1, padding: 24 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Bilgilendirme */}
+            <View
+              style={{
+                backgroundColor: "#21BBD5",
+                borderRadius: 12,
+                padding: 16,
+                marginBottom: 20,
+              }}
+            >
+              <Text
+                style={{ fontSize: 16, fontWeight: "bold", color: "white" }}
+              >
+                Aylık Özel Ders Kotanız
+              </Text>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "baseline",
+                  marginTop: 8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 28,
+                    fontWeight: "bold",
+                    color: "white",
+                  }}
+                >
+                  {remainingHours}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 16,
+                    color: "rgba(255,255,255,0.9)",
+                    marginLeft: 4,
+                  }}
+                >
+                  / {monthlyPrivateLessonHours} saat kaldı
+                </Text>
+              </View>
+              <Text
+                style={{
+                  fontSize: 13,
+                  color: "rgba(255,255,255,0.9)",
+                  marginTop: 8,
+                }}
+              >
+                Kullanılan: {usedLessonHours} saat • Kalan: {remainingHours}{" "}
+                saat
+              </Text>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: "rgba(255,255,255,0.8)",
+                  marginTop: 12,
+                }}
+              >
+                Aşağıda haftalık müsaitlik programınızı belirleyin. Bu zaman
+                dilimlerinde üyeler size ders talebi gönderebilir.
+              </Text>
+            </View>
+
+            {/* Takvim Bileşeni */}
+            <TrainerAvailabilityScheduler
+              onScheduleChange={setAvailabilitySchedule}
+              workingDays={trainerWorkingDays}
+            />
+          </ScrollView>
+        </View>
+      </Modal>
 
       <RoleBasedBottomNav role="trainer" activeTab="lessons" />
     </View>

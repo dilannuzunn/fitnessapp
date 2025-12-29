@@ -28,11 +28,23 @@ namespace FitnessApp.Services
 {
     await _context.Database.ExecuteSqlRawAsync("SELECT fn_yeni_abonelik_bildirimi();");
 }
+public async Task SendPendingPrivateLessonNotifications()
+{
+    // Henüz bildirim gönderilmemiş özel dersleri kontrol et ve bildirim oluştur
+    await _context.Database.ExecuteSqlRawAsync("SELECT fn_pending_ozel_ders_bildirim();");
+}
+
 public async Task SendSubscriptionExpiryReminders()
 {
     // PostgreSQL fonksiyonunu çalıştırır
     await _context.Database.ExecuteSqlRawAsync("SELECT fn_abonelik_bitis_15gun_hatirlatma();");
 }
+  public async Task SendCancelledPrivateLessonNotifications()
+        {
+            await _context.Database.ExecuteSqlRawAsync(
+                "SELECT fn_ozel_ders_iptal_bildirimleri();"
+            );
+        }
         // Grup dersler için 12 saat önceden hatırlatma
         public async Task SendGroupLessonReminders()
         {

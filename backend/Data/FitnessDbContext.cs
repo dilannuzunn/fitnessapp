@@ -111,6 +111,8 @@ public class FitnessDbContext : DbContext
         .HasOne(kh => kh.Hareket)
         .WithMany(h => h.KategoriHareketler)
         .HasForeignKey(kh => kh.HareketId);
+     
+
 
     modelBuilder.Entity<HareketKategori>()
         .HasOne(kh => kh.Kategori)
@@ -155,6 +157,7 @@ public class FitnessDbContext : DbContext
         modelBuilder.Entity<SalonGirisCikis>()
                 .ToTable("salongiriscikis")
                 .HasKey(x => x.GirisId);
+
 
         
         modelBuilder.Entity<Abonelik>()

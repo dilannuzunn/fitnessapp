@@ -428,6 +428,7 @@ public class AntrenorController : ControllerBase
 
 
 
+    [AdminAuthorize]
 
     [HttpGet("antrenorlerlistesi")]
     public IActionResult GetAntrenorList()
@@ -459,6 +460,9 @@ public class AntrenorController : ControllerBase
 
         return Ok(list);
     }
+
+
+
     [HttpGet("antrenorler-sayfa-listesi")]
     public async Task<IActionResult> GetAntrenorKisaList()
     {

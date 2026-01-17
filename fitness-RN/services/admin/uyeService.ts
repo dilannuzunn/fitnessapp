@@ -47,7 +47,7 @@ export interface Member {
 
 // Backend'den gelen detayı frontend formatına dönüştür
 export const mapMemberDetailToFrontend = (
-  detail: MemberDetailResponse
+  detail: MemberDetailResponse,
 ): Member => {
   return {
     id: detail.Id,
@@ -95,8 +95,8 @@ export const mapMemberFrontendToBackend = (member: any): any => {
       member.Cinsiyet !== undefined
         ? member.Cinsiyet
         : member.gender === "Kadın"
-        ? 1
-        : 0,
+          ? 1
+          : 0,
     Notlar: member.Notlar || member.notes || "",
     PaketId: member.PaketId || member.selectedPackageId || 0,
     Fotograf: member.fotograf || member.fotograf, // Modal 'fotograf' gönderiyor, Backend 'Fotograf' istiyor
@@ -165,6 +165,52 @@ export const memberService = {
     return await apiClient.get<any[]>("/admin/Paket");
   },
 
+  // Aktif üyeleri getir
+  async getActiveMembers(): Promise<MemberResponse[]> {
+    try {
+      const activeMembers = await apiClient.get<any[]>(
+        "/admin/Uye/liste-aktif",
+      );
+      return activeMembers.map((member: any) => ({
+        Id: member.Id,
+        Ad: member.Ad || "",
+        Soyad: member.Soyad || "",
+        Telefon: member.Telefon || "",
+        PaketAdi: member.PaketAdi || "Paket Yok",
+        KalanGun: member.KalanGun || 0,
+        Fotograf: member.Fotograf || "",
+        Cinsiyet: member.Cinsiyet || "",
+        gender: member.Cinsiyet === 1 ? "Kadın" : "Erkek",
+      }));
+    } catch (error) {
+      console.error("Get active members error:", error);
+      return [];
+    }
+  },
+
+  // Pasif üyeleri getir
+  async getPassiveMembers(): Promise<MemberResponse[]> {
+    try {
+      const passiveMembers = await apiClient.get<any[]>(
+        "/admin/Uye/liste-pasif",
+      );
+      return passiveMembers.map((member: any) => ({
+        Id: member.Id,
+        Ad: member.Ad || "",
+        Soyad: member.Soyad || "",
+        Telefon: member.Telefon || "",
+        PaketAdi: member.PaketAdi || "Paket Yok",
+        KalanGun: member.KalanGun || 0,
+        Fotograf: member.Fotograf || "",
+        Cinsiyet: member.Cinsiyet || "",
+        gender: member.Cinsiyet === 1 ? "Kadın" : "Erkek",
+      }));
+    } catch (error) {
+      console.error("Get passive members error:", error);
+      return [];
+    }
+  },
+
   // Tüm üyeleri getir
   async getAllMembers(): Promise<MemberResponse[]> {
     try {
@@ -175,7 +221,7 @@ export const memberService = {
         const activeMembers = await apiClient.get<any[]>("/admin/Uye/liste");
         console.log(
           "Active members response RAW:",
-          JSON.stringify(activeMembers, null, 2)
+          JSON.stringify(activeMembers, null, 2),
         );
         console.log("Number of active members:", activeMembers.length);
 
@@ -198,12 +244,12 @@ export const memberService = {
       }
 
       console.log(
-        "No active members found, falling back to all members list..."
+        "No active members found, falling back to all members list...",
       );
 
       // Geçici: Tüm üyeleri göster (abonelik filtresi olmadan)
       const members = await apiClient.get<any[]>(
-        "/admin/Uye/kullanici-listesi-Ders"
+        "/admin/Uye/kullanici-listesi-Ders",
       );
 
       // Format dönüştür - kullanici-listesi-Ders formatından normal format'a
@@ -226,7 +272,7 @@ export const memberService = {
 
   // Paket adından paket ID'sini ve süresini bul
   async getPackageByName(
-    packageName: string
+    packageName: string,
   ): Promise<{ id: number; duration: number } | null> {
     try {
       console.log("Getting all packages...");
@@ -253,6 +299,23 @@ export const memberService = {
     }
   },
 
+  // Pasif üyeyi aktif et - paket ekle
+  async activatePassiveMember(userId: number, packageId: number): Promise<any> {
+    try {
+      const response = await apiClient.post<any>(
+        "/admin/Uye/pasif-uye-aktifle",
+        {
+          KullaniciId: userId,
+          PaketId: packageId,
+        },
+      );
+      return response;
+    } catch (error: any) {
+      console.error("Activate passive member error:", error);
+      throw error;
+    }
+  },
+
   // Paket adından sadece paket ID'sini bul (backward compatibility)
   async getPackageIdByName(packageName: string): Promise<number | null> {
     const packageData = await this.getPackageByName(packageName);
@@ -263,7 +326,7 @@ export const memberService = {
   async createSubscription(
     userId: number,
     packageId: number,
-    durationDays: number
+    durationDays: number,
   ): Promise<void> {
     try {
       const startDate = new Date();
@@ -283,7 +346,7 @@ export const memberService = {
       try {
         const response = await apiClient.post<string>(
           "/admin/Uye/abonelik-ekle",
-          subscriptionData
+          subscriptionData,
         );
         console.log("Subscription created successfully:", response);
       } catch (err) {
@@ -303,7 +366,7 @@ export const memberService = {
   async getMemberIdByPhone(phone: string): Promise<number | null> {
     try {
       const members = await apiClient.get<any[]>(
-        "/admin/Uye/kullanici-listesi-Ders"
+        "/admin/Uye/kullanici-listesi-Ders",
       );
       const foundMember = members.find((m: any) => m.Telefon === phone);
       return foundMember?.kullanici_id || null;
@@ -345,7 +408,7 @@ export const memberService = {
           (errorText.includes("email") && errorText.includes("duplicate"))
         ) {
           throw new Error(
-            "Bu email adresi zaten sistemde kayıtlı. Lütfen farklı bir email adresi kullanın."
+            "Bu email adresi zaten sistemde kayıtlı. Lütfen farklı bir email adresi kullanın.",
           );
         }
 
@@ -355,7 +418,7 @@ export const memberService = {
           errorText.includes("primary key")
         ) {
           throw new Error(
-            "Kullanıcı ID conflict hatası. Lütfen tekrar deneyin."
+            "Kullanıcı ID conflict hatası. Lütfen tekrar deneyin.",
           );
         }
 
@@ -365,14 +428,14 @@ export const memberService = {
           (errorText.includes("telefon") && errorText.includes("unique"))
         ) {
           throw new Error(
-            "Bu telefon numarası zaten sistemde kayıtlı. Lütfen farklı bir telefon numarası kullanın."
+            "Bu telefon numarası zaten sistemde kayıtlı. Lütfen farklı bir telefon numarası kullanın.",
           );
         }
 
         // Genel entity framework hataları
         if (errorText.includes("saving the entity changes")) {
           throw new Error(
-            "Bu bilgilerle üye eklenemiyor. Email veya telefon numarası zaten kullanımda olabilir."
+            "Bu bilgilerle üye eklenemiyor. Email veya telefon numarası zaten kullanımda olabilir.",
           );
         }
 
@@ -409,7 +472,7 @@ export const memberService = {
             // Üye listesini çek ve yeni eklenen üyeyi bul
             console.log("Getting member list to find new member...");
             const members = await apiClient.get<any[]>(
-              "/admin/Uye/kullanici-listesi-Ders"
+              "/admin/Uye/kullanici-listesi-Ders",
             );
             console.log("All members from API:", members);
 
@@ -425,12 +488,12 @@ export const memberService = {
               // Paket süresini kullanarak abonelik oluştur
               console.log(
                 `Creating ${packageData.duration}-day subscription for member ID:`,
-                newMember.kullanici_id
+                newMember.kullanici_id,
               );
               await this.createSubscription(
                 newMember.kullanici_id,
                 packageData.id,
-                packageData.duration
+                packageData.duration,
               );
               console.log("Subscription creation attempt completed");
             } else {

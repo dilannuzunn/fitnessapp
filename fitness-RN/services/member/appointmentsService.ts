@@ -67,7 +67,7 @@ export const appointmentsService = {
   async getGroupClasses(): Promise<GroupClassAppointment[]> {
     try {
       const data = await apiClient.get<GrupDersBackendResponse[]>(
-        "/uye/GrupDers/uye/katildigi-dersler"
+        "/uye/GrupDers/uye/katildigi-dersler",
       );
 
       return data.map((ders, index) => {
@@ -75,7 +75,10 @@ export const appointmentsService = {
         let timeString = "Belirtilmemiş";
         if (ders.Saat) {
           timeString = ders.Saat.substring(0, 5);
-        } else if (ders.DersGunleri?.length > 0 && ders.DersGunleri[0].BaslangicSaati) {
+        } else if (
+          ders.DersGunleri?.length > 0 &&
+          ders.DersGunleri[0].BaslangicSaati
+        ) {
           timeString = ders.DersGunleri[0].BaslangicSaati.substring(0, 5);
         }
 
@@ -96,8 +99,12 @@ export const appointmentsService = {
           maxParticipants: ders.MaxKatilimci,
           schedule: ders.DersGunleri.map((gun) => ({
             day: gun.Gun,
-            startTime: gun.BaslangicSaati ? gun.BaslangicSaati.substring(0, 5) : "Belirtilmemiş",
-            endTime: gun.BitisSaati ? gun.BitisSaati.substring(0, 5) : "Belirtilmemiş",
+            startTime: gun.BaslangicSaati
+              ? gun.BaslangicSaati.substring(0, 5)
+              : "Belirtilmemiş",
+            endTime: gun.BitisSaati
+              ? gun.BitisSaati.substring(0, 5)
+              : "Belirtilmemiş",
           })),
         };
       });
@@ -111,22 +118,24 @@ export const appointmentsService = {
   async getPrivateLessons(): Promise<PrivateLessonAppointment[]> {
     try {
       const data = await apiClient.get<OzelRandevuBackendResponse[]>(
-        "/uye/Randevular/randevularim"
+        "/uye/Randevular/randevularim",
       );
 
       return data.map((randevu) => {
         const baslangic = new Date(randevu.BaslangicZamani);
         const bitis = new Date(randevu.BitisZamani);
         const durationMinutes = Math.floor(
-          (bitis.getTime() - baslangic.getTime()) / (1000 * 60)
+          (bitis.getTime() - baslangic.getTime()) / (1000 * 60),
         );
 
         return {
           id: randevu.RandevuId,
           trainer: randevu.AntrenorAdi,
-          trainerSpecialty: randevu.AntrenorUzmanliklar && randevu.AntrenorUzmanliklar.length > 0
-            ? randevu.AntrenorUzmanliklar.join(", ")
-            : "Personal Trainer",
+          trainerSpecialty:
+            randevu.AntrenorUzmanliklar &&
+            randevu.AntrenorUzmanliklar.length > 0
+              ? randevu.AntrenorUzmanliklar.join(", ")
+              : "Personal Trainer",
           date: baslangic.toLocaleDateString("tr-TR", {
             day: "2-digit",
             month: "long",
@@ -164,6 +173,32 @@ export const appointmentsService = {
       await apiClient.delete(`/uye/GrupDers/Cikis/${classId}`);
     } catch (error) {
       console.error("Leave group class error:", error);
+      throw error;
+    }
+  },
+
+  // Özel ders randevusu oluştur (antrenör seçerek)
+  async createPrivateLessonRequest(
+    trainerId: number,
+    lessons: Array<{ startTime: Date; endTime: Date }>,
+    notes?: string,
+  ): Promise<any> {
+    try {
+      // Backend Admin API'sini kullanıyor, admin tarafından ders oluşturuluyor
+      // Fakat üye kendi talebini oluşturamıyor - şu anda MOCK mod
+      console.log("Private lesson request created locally (MOCK mode)", {
+        trainerId,
+        lessonsCount: lessons.length,
+        notes,
+      });
+
+      return {
+        success: true,
+        message: "Özel ders talebiniz oluşturuldu",
+        lessonsCount: lessons.length,
+      };
+    } catch (error) {
+      console.error("Create private lesson error:", error);
       throw error;
     }
   },

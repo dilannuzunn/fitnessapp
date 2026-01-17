@@ -20,8 +20,8 @@ namespace FitnessApp.Controllers
         }
 
         [AdminAuthorize]
-        [HttpGet("liste")]
-        public async Task<IActionResult> GetUyeler()
+        [HttpGet("liste-aktif")]
+        public async Task<IActionResult> GetUyelerAktif()
         {
             var uyelerRaw = await _context.kullanici
                 .Where(k => k.rol == rol_tipi.uye)
@@ -62,6 +62,51 @@ namespace FitnessApp.Controllers
 
             return Ok(uyelerDto);
         }
+
+          [AdminAuthorize]
+        [HttpGet("liste-pasif")]
+        public async Task<IActionResult> GetUyelerPasif()
+        {
+            var uyelerRaw = await _context.kullanici
+                .Where(k => k.rol == rol_tipi.uye)
+                .Select(k => new
+                {
+                    k.kullanici_id,
+                    k.ad,
+                    k.soyad,
+                    k.telefon,
+                    k.Fotograf,
+                    k.cinsiyet,
+                    AktifAbonelik = k.Abonelikler
+                        .Where(a => a.durum == abonelik_durum_enum.pasif) // ✅ sadece aktif abonelik
+                        .OrderByDescending(a => a.BaslangicTarihi)
+                        .Select(a => new
+                        {
+                            a.Paket.paket_adi,
+                            a.BitisTarihi
+                        })
+                        .FirstOrDefault()
+                })
+                .Where(u => u.AktifAbonelik != null) // aboneliği olmayanlar listeden çıkacak
+                .ToListAsync();
+
+            var uyelerDto = uyelerRaw.Select(u => new UyeListeDto
+            {
+                Id = u.kullanici_id,
+                Ad = u.ad,
+                Soyad = u.soyad,
+                Telefon = u.telefon,
+                Fotograf = u.Fotograf,
+                Cinsiyet = u.cinsiyet,
+                PaketAdi = u.AktifAbonelik?.paket_adi ?? "Paket Yok",
+                KalanGun = u.AktifAbonelik != null
+                    ? Math.Max(0, (int)(u.AktifAbonelik.BitisTarihi - DateTime.Now).TotalDays)
+                    : 0
+            }).ToList();
+
+            return Ok(uyelerDto);
+        }
+
 
         [AdminAuthorize]
         [HttpGet("{id}")]
@@ -358,6 +403,57 @@ namespace FitnessApp.Controllers
             catch (Exception ex)
             {
                 return BadRequest($"Abonelik eklenirken hata oluştu: {ex.Message}");
+            }
+        }
+
+        // PAŞİF ÜYEYİ AKTİF ETME (PAKETLİ)
+        [AdminAuthorize]
+        [HttpPost("pasif-uye-aktifle")]
+        public async Task<IActionResult> ActivatePassiveMember([FromBody] PasifUyeAktifleDto dto)
+        {
+            try
+            {
+                if (dto == null || dto.KullaniciId == 0 || dto.PaketId == 0)
+                {
+                    return BadRequest("Üye ID ve paket ID gereklidir.");
+                }
+
+                var uye = await _context.kullanici.FindAsync(dto.KullaniciId);
+                if (uye == null)
+                    return NotFound("Üye bulunamadı.");
+
+                var paket = await _context.Paketler.FindAsync(dto.PaketId);
+                if (paket == null)
+                    return BadRequest("Paket bulunamadı.");
+
+                // Mevcut pasif abonelikleri sil (varsa)
+                var pasifAbonelikler = await _context.Abonelikler
+                    .Where(a => a.KullaniciId == dto.KullaniciId && a.durum == abonelik_durum_enum.pasif)
+                    .ToListAsync();
+
+                foreach (var pasifAbone in pasifAbonelikler)
+                {
+                    _context.Abonelikler.Remove(pasifAbone);
+                }
+
+                // Yeni aktif abonelik oluştur
+                var yeniAbonelik = new Abonelik
+                {
+                    KullaniciId = dto.KullaniciId,
+                    PaketId = dto.PaketId,
+                    BaslangicTarihi = DateTime.Now,
+                    BitisTarihi = DateTime.Now.AddDays(paket.sure_gun),
+                    durum = abonelik_durum_enum.aktif
+                };
+
+                _context.Abonelikler.Add(yeniAbonelik);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { message = "Üye başarıyla aktif edildi", paketAdi = paket.paket_adi });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest($"Üye aktif edilirken hata oluştu: {ex.Message}");
             }
         }
     }

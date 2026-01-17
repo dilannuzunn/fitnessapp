@@ -20,15 +20,42 @@ export default function TumUyelerScreen() {
   const [searchText, setSearchText] = useState("");
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingMember, setEditingMember] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<"aktif" | "pasif">("aktif");
+  const [activeMembers, setActiveMembers] = useState<any[]>([]);
+  const [passiveMembers, setPassiveMembers] = useState<any[]>([]);
+  const [tabLoading, setTabLoading] = useState(false);
+
+  // Paket ekle modal'ı için state
+  const [showPackageModal, setShowPackageModal] = useState(false);
+  const [selectedPassiveMember, setSelectedPassiveMember] = useState<any>(null);
+  const [availablePackages, setAvailablePackages] = useState<any[]>([]);
+  const [selectedPackage, setSelectedPackage] = useState<any>(null);
+  const [packageLoading, setPackageLoading] = useState(false);
 
   // Zustand store
-  const { members, loading, loadMembers, updateMemberLocally } =
-    useMemberStore();
+  const { loading, updateMemberLocally } = useMemberStore();
 
-  // Sayfa yüklendiğinde üyeleri getir
+  // Aktif ve pasif üyeleri getir
   useEffect(() => {
-    loadMembers();
+    loadTabMembers();
   }, []);
+
+  const loadTabMembers = async () => {
+    setTabLoading(true);
+    try {
+      const [aktif, pasif] = await Promise.all([
+        memberService.getActiveMembers(),
+        memberService.getPassiveMembers(),
+      ]);
+      setActiveMembers(aktif || []);
+      setPassiveMembers(pasif || []);
+    } catch (error) {
+      console.error("Error loading members:", error);
+      Alert.alert("Hata", "Üyeler yüklenirken hata oluştu");
+    } finally {
+      setTabLoading(false);
+    }
+  };
 
   // Tarih formatını düzenle (ISO string'den DD.MM.YYYY formatına)
   const formatDateForDisplay = (isoString: string) => {
@@ -70,7 +97,7 @@ export default function TumUyelerScreen() {
         "DEBUG GENDER - Ham Veri:",
         rawGender,
         "Tipi:",
-        typeof rawGender
+        typeof rawGender,
       );
       let genderString = "Erkek"; // Varsayılan
 
@@ -133,10 +160,12 @@ export default function TumUyelerScreen() {
 
         if (memberId) {
           console.log("Updating member ID:", memberId);
-          const existingMember = members.find(
+          const currentDisplayMembers =
+            activeTab === "aktif" ? activeMembers : passiveMembers;
+          const existingMember = currentDisplayMembers.find(
             (m) =>
               m.Id === memberId ||
-              m.Telefon === (memberData.phone || memberData.Telefon)
+              m.Telefon === (memberData.phone || memberData.Telefon),
           );
           const oldPhotoUrl = existingMember?.Fotograf;
 
@@ -165,8 +194,8 @@ export default function TumUyelerScreen() {
           if (updateMemberLocally) {
             updateMemberLocally(updatedListItem);
           } else {
-            // Eğer store güncellenmediyse mecburen loadMembers (Yedek)
-            await loadMembers();
+            // Eğer store güncellenmediyse mecburen loadTabMembers (Yedek)
+            await loadTabMembers();
           }
 
           Alert.alert("Başarılı", "Üye bilgileri güncellendi");
@@ -188,7 +217,7 @@ export default function TumUyelerScreen() {
           await memberService.addMember(newMemberData);
 
           // Yeni eklenen üyenin ID'sini bilmediğimiz için burada mecburen listeyi yeniliyoruz
-          await loadMembers();
+          await loadTabMembers();
 
           Alert.alert("Başarılı", "Yeni üye sisteme eklendi.");
         }
@@ -200,7 +229,7 @@ export default function TumUyelerScreen() {
         Alert.alert("Hata", "İşlem sırasında bir hata oluştu.");
       }
     },
-    [loadMembers, handleCloseModal, updateMemberLocally] // updateMemberLocally dependency eklemeyi unutma
+    [loadTabMembers, handleCloseModal, updateMemberLocally], // updateMemberLocally dependency eklemeyi unutma
   );
 
   const handleDeleteMember = useCallback(async (memberId: number) => {
@@ -225,8 +254,60 @@ export default function TumUyelerScreen() {
     ]);
   }, []);
 
-  // Filtrelenmiş üyeler - backend MemberResponse formatına göre
-  const filteredMembers = members.filter((member) => {
+  // Pasif üyeye paket ekle
+  const handleAddPackageToPassiveMember = useCallback(async (member: any) => {
+    setSelectedPassiveMember(member);
+    setSelectedPackage(null);
+    setPackageLoading(true);
+
+    try {
+      const packages = await memberService.getAllPackages();
+      setAvailablePackages(packages || []);
+      setShowPackageModal(true);
+    } catch (error) {
+      console.error("Error loading packages:", error);
+      Alert.alert("Hata", "Paketler yüklenirken hata oluştu");
+    } finally {
+      setPackageLoading(false);
+    }
+  }, []);
+
+  // Paket seçerek pasif üyeyi aktif et
+  const handleActivatePassiveMemberWithPackage = useCallback(async () => {
+    if (!selectedPassiveMember || !selectedPackage) {
+      Alert.alert("Hata", "Lütfen paket seçiniz");
+      return;
+    }
+
+    try {
+      setPackageLoading(true);
+      await memberService.activatePassiveMember(
+        selectedPassiveMember.Id,
+        selectedPackage.paket_id,
+      );
+
+      // Listeyi yenile
+      await loadTabMembers();
+
+      Alert.alert(
+        "Başarılı",
+        `${selectedPassiveMember.Ad} ${selectedPassiveMember.Soyad} ${selectedPackage.paket_adi} paketiyle aktif edildi`,
+      );
+
+      setShowPackageModal(false);
+      setSelectedPassiveMember(null);
+      setSelectedPackage(null);
+    } catch (error: any) {
+      console.error("Activate member error:", error);
+      Alert.alert("Hata", error.message || "Üye aktif edilirken hata oluştu");
+    } finally {
+      setPackageLoading(false);
+    }
+  }, [selectedPassiveMember, selectedPackage, loadTabMembers]);
+
+  // Filtrelenmiş üyeler
+  const currentMembers = activeTab === "aktif" ? activeMembers : passiveMembers;
+  const filteredMembers = currentMembers.filter((member) => {
     const fullName = `${member.Ad} ${member.Soyad}`.toLowerCase();
     const searchLower = searchText.toLowerCase();
     return (
@@ -235,19 +316,61 @@ export default function TumUyelerScreen() {
     );
   });
 
-  console.log("=== RENDER DEBUG ===");
-  console.log("Total members:", members.length);
-  console.log("Filtered members:", filteredMembers.length);
-  console.log("Search text:", searchText);
-  console.log("Is loading:", loading);
-  console.log("=== RENDER DEBUG END ===");
-
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader title="Tüm Üyeler" showMenuButton={false} />
 
+      {/* Tab Bar */}
+      <View className="px-4 py-4">
+        <View className="flex-row bg-[#3A4857] rounded-xl p-1">
+          <TouchableOpacity
+            className={`flex-1 py-3 rounded-lg ${
+              activeTab === "aktif" ? "bg-[#21BBD5]" : "bg-transparent"
+            }`}
+            onPress={() => setActiveTab("aktif")}
+          >
+            <Text
+              className={`text-center font-semibold ${
+                activeTab === "aktif" ? "text-white" : "text-gray-400"
+              }`}
+            >
+              Aktif Üyeler
+            </Text>
+            <Text
+              className={`text-center text-sm mt-1 ${
+                activeTab === "aktif" ? "text-blue-100" : "text-gray-500"
+              }`}
+            >
+              {activeMembers.length}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className={`flex-1 py-3 rounded-lg ${
+              activeTab === "pasif" ? "bg-[#21BBD5]" : "bg-transparent"
+            }`}
+            onPress={() => setActiveTab("pasif")}
+          >
+            <Text
+              className={`text-center font-semibold ${
+                activeTab === "pasif" ? "text-white" : "text-gray-400"
+              }`}
+            >
+              Pasif Üyeler
+            </Text>
+            <Text
+              className={`text-center text-sm mt-1 ${
+                activeTab === "pasif" ? "text-blue-100" : "text-gray-500"
+              }`}
+            >
+              {passiveMembers.length}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
       {/* Search and Filter */}
-      <View className="px-4 py-3">
+      <View className="px-4 py-2">
         <View className="flex-row items-center bg-[#3A4857] rounded-xl px-4 py-3 mb-3">
           <Ionicons name="search" size={20} color="#9CA3AF" />
           <RNTextInput
@@ -261,7 +384,7 @@ export default function TumUyelerScreen() {
       </View>
 
       {/* Loading indicator */}
-      {loading && (
+      {tabLoading && (
         <View className="px-4 py-2">
           <ActivityIndicator size="small" color="#21BBD5" />
           <Text className="text-white mt-2 text-center">Yükleniyor...</Text>
@@ -271,13 +394,42 @@ export default function TumUyelerScreen() {
       {/* Members List */}
       <ScrollView className="flex-1 px-4" showsVerticalScrollIndicator={false}>
         {filteredMembers.length > 0 ? (
-          filteredMembers.map((member, index) => (
-            <BackendMemberCard
-              key={`${member.Telefon}-${index}`} // Telefon + index'i key olarak kullan
-              member={member}
-              onEdit={handleEditMember}
-            />
-          ))
+          filteredMembers.map((member, index) =>
+            activeTab === "pasif" ? (
+              // Pasif üyelerde: Paket ekle butonu
+              <View
+                key={`${member.Telefon}-${index}`}
+                className="bg-[#3A4857] rounded-2xl p-4 mb-4"
+              >
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-1">
+                    <Text className="text-white text-lg font-semibold">
+                      {member.Ad} {member.Soyad}
+                    </Text>
+                    <Text className="text-gray-400 text-sm mt-1">
+                      {member.Telefon}
+                    </Text>
+                    <Text className="text-red-400 text-xs mt-2">Pasif Üye</Text>
+                  </View>
+                  <TouchableOpacity
+                    className="bg-[#21BBD5] px-4 py-2 rounded-lg ml-2"
+                    onPress={() => handleAddPackageToPassiveMember(member)}
+                  >
+                    <Text className="text-white text-sm font-semibold">
+                      Paket Ekle
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              // Aktif üyelerde: Normal edit butonu
+              <BackendMemberCard
+                key={`${member.Telefon}-${index}`}
+                member={member}
+                onEdit={handleEditMember}
+              />
+            ),
+          )
         ) : (
           <View className="flex-1 items-center justify-center py-20">
             <Ionicons name="people-outline" size={64} color="#6B7280" />
@@ -309,6 +461,97 @@ export default function TumUyelerScreen() {
         onSave={handleSaveMember}
         onDelete={handleDeleteMember}
       />
+
+      {/* Paket Seçme Modal'ı */}
+      {showPackageModal && (
+        <View
+          className="absolute inset-0 bg-black/50 flex items-center justify-center"
+          style={{ zIndex: 1000 }}
+        >
+          <View className="bg-[#2A2C38] rounded-2xl p-6 w-11/12 max-h-3/4">
+            <View className="flex-row items-center justify-between mb-4">
+              <Text className="text-white text-xl font-bold">Paket Seçin</Text>
+              <TouchableOpacity onPress={() => setShowPackageModal(false)}>
+                <Ionicons name="close" size={24} color="white" />
+              </TouchableOpacity>
+            </View>
+
+            {selectedPassiveMember && (
+              <Text className="text-gray-300 text-sm mb-4">
+                {selectedPassiveMember.Ad} {selectedPassiveMember.Soyad} için
+                paket seçiniz
+              </Text>
+            )}
+
+            <ScrollView className="mb-6" nestedScrollEnabled>
+              {packageLoading ? (
+                <ActivityIndicator size="large" color="#21BBD5" />
+              ) : availablePackages.length > 0 ? (
+                availablePackages.map((pkg) => (
+                  <TouchableOpacity
+                    key={pkg.paket_id}
+                    className={`p-4 rounded-lg mb-3 border-2 ${
+                      selectedPackage?.paket_id === pkg.paket_id
+                        ? "bg-[#21BBD5]/30 border-[#21BBD5]"
+                        : "bg-[#3A4857] border-[#3A4857]"
+                    }`}
+                    onPress={() => setSelectedPackage(pkg)}
+                  >
+                    <View className="flex-row items-center justify-between">
+                      <View className="flex-1">
+                        <Text className="text-white font-semibold">
+                          {pkg.paket_adi}
+                        </Text>
+                        <Text className="text-gray-400 text-sm mt-1">
+                          {pkg.sure_gun} gün
+                        </Text>
+                        {pkg.fiyat && (
+                          <Text className="text-[#21BBD5] text-sm font-semibold mt-1">
+                            ₺{pkg.fiyat}
+                          </Text>
+                        )}
+                      </View>
+                      {selectedPackage?.paket_id === pkg.paket_id && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={24}
+                          color="#21BBD5"
+                        />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <Text className="text-gray-400 text-center">
+                  Paket bulunamadı
+                </Text>
+              )}
+            </ScrollView>
+
+            <View className="flex-row gap-3">
+              <TouchableOpacity
+                className="flex-1 bg-gray-600 px-4 py-3 rounded-lg"
+                onPress={() => setShowPackageModal(false)}
+              >
+                <Text className="text-white text-center font-semibold">
+                  İptal
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                className={`flex-1 px-4 py-3 rounded-lg ${
+                  selectedPackage ? "bg-[#21BBD5]" : "bg-gray-600"
+                }`}
+                disabled={!selectedPackage || packageLoading}
+                onPress={handleActivatePassiveMemberWithPackage}
+              >
+                <Text className="text-white text-center font-semibold">
+                  {packageLoading ? "Kaydediliyor..." : "Kaydet"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
 
       <RoleBasedBottomNav role="admin" activeTab="members" />
     </View>

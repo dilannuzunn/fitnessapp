@@ -17,6 +17,7 @@ interface AppointmentsStore {
   loadPrivateLessons: () => Promise<void>;
   loadAllAppointments: () => Promise<void>;
   leaveGroupClass: (classId: number) => Promise<boolean>;
+  addMockPrivateLesson: (lesson: PrivateLessonAppointment) => void;
 }
 
 export const useAppointmentsStore = create<AppointmentsStore>((set, get) => ({
@@ -65,9 +66,10 @@ export const useAppointmentsStore = create<AppointmentsStore>((set, get) => ({
       set({ groupClasses, privateLessons, loading: false });
     } catch (error) {
       console.error("Load appointments error:", error);
+      // Hata durumunda boş array ile devam et (mock veriler eklenebilsin diye)
       set({
-        error:
-          error instanceof Error ? error.message : "Randevular yüklenemedi",
+        groupClasses: [],
+        privateLessons: [],
         loading: false,
       });
     }
@@ -79,7 +81,7 @@ export const useAppointmentsStore = create<AppointmentsStore>((set, get) => ({
 
       // Local state'ten kaldır
       const updatedClasses = get().groupClasses.filter(
-        (cls) => cls.id !== classId
+        (cls) => cls.id !== classId,
       );
       set({ groupClasses: updatedClasses });
 
@@ -91,5 +93,10 @@ export const useAppointmentsStore = create<AppointmentsStore>((set, get) => ({
       });
       return false;
     }
+  },
+
+  addMockPrivateLesson: (lesson: PrivateLessonAppointment) => {
+    const currentLessons = get().privateLessons;
+    set({ privateLessons: [...currentLessons, lesson] });
   },
 }));

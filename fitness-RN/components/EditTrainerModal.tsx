@@ -519,33 +519,54 @@ export default function EditTrainerModal({
             {/* Uzmanlık Alanı */}
             <View className="mb-6">
               <Text className="text-white text-lg font-bold mb-4">
-                Uzmanlık Alanı
+                Uzmanlık Alanları
               </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row gap-2">
-                  {availableSpecialties.map((spec) => (
-                    <TouchableOpacity
-                      key={spec}
-                      className={`px-4 py-2 rounded-full ${
-                        selectedSpecialties.includes(spec)
-                          ? "bg-[#21BBD5]"
-                          : "bg-[#3A4857]"
-                      }`}
-                      onPress={() => toggleSpecialty(spec)}
-                    >
+              <Text className="text-gray-400 text-sm mb-3">
+                Antrenörün uzmanlık alanlarını seçin (Birden fazla seçilebilir)
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {availableSpecialties.map((spec) => (
+                  <TouchableOpacity
+                    key={spec}
+                    className={`px-4 py-2 rounded-full mb-2 ${
+                      selectedSpecialties.includes(spec)
+                        ? "bg-[#21BBD5]"
+                        : "bg-[#3A4857] border border-gray-600"
+                    }`}
+                    onPress={() => toggleSpecialty(spec)}
+                  >
+                    <View className="flex-row items-center">
+                      {selectedSpecialties.includes(spec) && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={16}
+                          color="white"
+                          style={{ marginRight: 6 }}
+                        />
+                      )}
                       <Text
                         className={`text-sm ${
                           selectedSpecialties.includes(spec)
-                            ? "text-white font-medium"
-                            : "text-gray-400"
+                            ? "text-white font-semibold"
+                            : "text-gray-300"
                         }`}
                       >
                         {spec}
                       </Text>
-                    </TouchableOpacity>
-                  ))}
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {selectedSpecialties.length > 0 && (
+                <View className="mt-4 p-3 bg-[#21BBD5]/10 rounded-xl border border-[#21BBD5]/30">
+                  <Text className="text-[#21BBD5] text-xs font-medium mb-1">
+                    Seçili Uzmanlıklar ({selectedSpecialties.length})
+                  </Text>
+                  <Text className="text-white text-sm">
+                    {selectedSpecialties.join(", ")}
+                  </Text>
                 </View>
-              </ScrollView>
+              )}
             </View>
 
             {/* Sertifika ve Ücret */}

@@ -5,59 +5,17 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
-import { apiClient } from "../../../services/apiClient";
-
-interface LessonSession {
-  id: string;
-  date: string;
-  time: string;
-  goal: string;
-  status: "scheduled" | "completed";
-  notes?: string;
-  studentName?: string;
-}
+import { useTrainerPrivateLessonStore } from "@/store/trainer/trainerPrivateLessonStore";
+import type { TrainerPrivateLesson } from "@/services/trainer/trainerPrivateLessonService";
 
 export default function OzelDersDetayScreen() {
   const { studentName } = useLocalSearchParams<{ studentName: string }>();
-  const [lessonSessions, setLessonSessions] = useState<LessonSession[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { privateLessons: lessonSessions, loading: isLoading, loadScheduledLessons } =
+    useTrainerPrivateLessonStore();
 
   useEffect(() => {
-    fetchScheduledLessons();
+    loadScheduledLessons();
   }, []);
-
-  const fetchScheduledLessons = async () => {
-    try {
-      setIsLoading(true);
-
-      const data = await apiClient.get<any[]>("/antrenor/OzelDers/planlanmis");
-      console.log("✅ Scheduled lessons data received:", data);
-
-      // Backend'den gelen veri formatını frontend formatına çevir
-      const mappedLessons: LessonSession[] = data.map((item: any) => {
-        const startDate = new Date(item.Baslangic);
-
-        return {
-          id: item.RandevuId?.toString() || Math.random().toString(),
-          studentName: item.Uye || "Bilinmiyor",
-          time: startDate.toLocaleTimeString("tr-TR", {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-          date: startDate.toLocaleDateString("tr-TR"),
-          goal: "Özel antrenman",
-          status: "scheduled" as const,
-        };
-      });
-
-      setLessonSessions(mappedLessons);
-    } catch (error) {
-      console.error("❌ Fetch scheduled lessons error:", error);
-      Alert.alert("Hata", `Planlanmış dersler yüklenemedi: ${error}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Eğer öğrenci adı belirtilmişse sadece o öğrencinin derslerini göster
   const filteredLessons = studentName
@@ -70,7 +28,7 @@ export default function OzelDersDetayScreen() {
     return status === "scheduled" ? "#8B5CF6" : "#10B981";
   };
 
-  const renderLessonCard = (item: LessonSession) => (
+  const renderLessonCard = (item: TrainerPrivateLesson) => (
     <View
       key={item.id}
       style={{

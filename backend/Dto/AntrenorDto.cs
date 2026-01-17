@@ -27,9 +27,19 @@ namespace FitnessApp.Dto
         public int DeneyimYili { get; set; }
         public string? SertifikaYolu { get; set; }
         public int AylikUyeKapasitesi { get; set; }
+        
         public List<string> Uzmanliklar { get; set; } = new List<string>();
         public List<AntrenorGunleriDto> CalismaGunleri { get; set; } = new();
     }
+    public class AntrenorKalanOzelDersDto
+{
+    public int AntrenorId { get; set; }
+    public int AylikUyeKapasitesi { get; set; } // eskiden AylikOzelDersKapasitesi
+    public int KullanilanSaat { get; set; }
+    public int KalanSaat { get; set; }
+}
+
+    
     public class AntrenorKisaDto
     {
 

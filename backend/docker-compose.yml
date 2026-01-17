@@ -6,7 +6,7 @@ services:
     container_name: fitness-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: fitnessApp3
+      POSTGRES_DB: fitnessApp5
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 1234
     ports:

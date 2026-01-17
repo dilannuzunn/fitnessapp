@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const API_BASE_URL = "http://localhost:5196/api";
+const API_BASE_URL = "http://192.168.1.9:5196/api";
 
 interface RequestOptions {
   headers?: Record<string, string>;
@@ -15,7 +15,7 @@ class ApiClient {
   }
 
   private async getHeaders(
-    options?: RequestOptions
+    options?: RequestOptions,
   ): Promise<Record<string, string>> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -62,7 +62,7 @@ class ApiClient {
   async post<T>(
     endpoint: string,
     data?: any,
-    options?: RequestOptions
+    options?: RequestOptions,
   ): Promise<T> {
     try {
       const headers = await this.getHeaders(options);
@@ -71,7 +71,7 @@ class ApiClient {
       // GÜNCELLEME: Daha sağlam FormData kontrolü
       if (this.isFormData(data)) {
         console.log(
-          "Gönderilen veri FormData olarak algılandı. Content-Type siliniyor..."
+          "Gönderilen veri FormData olarak algılandı. Content-Type siliniyor...",
         );
         body = data;
         delete headers["Content-Type"];
@@ -104,7 +104,7 @@ class ApiClient {
   async put<T>(
     endpoint: string,
     data: any,
-    options?: RequestOptions
+    options?: RequestOptions,
   ): Promise<T> {
     try {
       const headers = await this.getHeaders(options);

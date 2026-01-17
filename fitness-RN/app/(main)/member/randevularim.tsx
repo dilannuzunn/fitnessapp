@@ -17,6 +17,7 @@ export default function RandevularimScreen() {
     useAppointmentsStore();
 
   useEffect(() => {
+    // Verileri yükle - app açıldığında bir kere çalıştır
     loadAllAppointments();
   }, []);
 
@@ -58,7 +59,8 @@ export default function RandevularimScreen() {
 
   const filteredPrivateLessons = useMemo(() => {
     return privateLessons.filter(
-      (lesson) => lesson.status === "Planlandı" || lesson.status === "Onaylandı"
+      (lesson) =>
+        lesson.status === "Planlandı" || lesson.status === "Onaylandı",
     );
   }, [privateLessons]);
 
@@ -88,7 +90,7 @@ export default function RandevularimScreen() {
         </View>
         <View
           className={`${getStatusBackground(
-            groupClass.status
+            groupClass.status,
           )} px-3 py-1 rounded-full`}
         >
           <Text
@@ -128,9 +130,11 @@ export default function RandevularimScreen() {
           <Text className="text-white text-xl font-bold mb-1">
             {lesson.trainer}
           </Text>
-          <Text className="text-cyan-400 text-sm font-medium mb-3">
-            {lesson.trainerSpecialty}
-          </Text>
+          {lesson.trainerSpecialty && (
+            <Text className="text-cyan-400 text-sm font-medium mb-3">
+              {lesson.trainerSpecialty}
+            </Text>
+          )}
           {lesson.goal && (
             <View className="flex-row items-center mb-2">
               <Ionicons name="flag-outline" size={16} color="#21BBD5" />
@@ -142,7 +146,7 @@ export default function RandevularimScreen() {
         </View>
         <View
           className={`${getStatusBackground(
-            lesson.status
+            lesson.status,
           )} px-3 py-1 rounded-full`}
         >
           <Text
@@ -175,12 +179,23 @@ export default function RandevularimScreen() {
       </View>
 
       {/* Booking Date */}
-      <View className="bg-[#21BBD5]/10 rounded-lg p-3 mt-4">
-        <Text className="text-[#21BBD5] text-xs">
-          Rezervasyon:{" "}
-          {new Date(lesson.bookingDate).toLocaleDateString("tr-TR")}
-        </Text>
-      </View>
+      {lesson.bookingDate && (
+        <View className="bg-[#21BBD5]/10 rounded-lg p-3 mt-4">
+          <Text className="text-[#21BBD5] text-xs">
+            Rezervasyon:{" "}
+            {new Date(lesson.bookingDate).toLocaleDateString("tr-TR")}
+          </Text>
+        </View>
+      )}
+
+      {/* Durum Göstergesi */}
+      {lesson.status === "Planlandı" && (
+        <View className="bg-amber-500/10 rounded-lg p-3 mt-3 border border-amber-500/30">
+          <Text className="text-amber-400 text-xs">
+            ⏳ Antrenörün onayını bekliyorsunuz
+          </Text>
+        </View>
+      )}
     </View>
   );
 
@@ -289,7 +304,7 @@ export default function RandevularimScreen() {
             {filteredPrivateLessons.length > 0 ? (
               <View>
                 <Text className="text-gray-400 text-sm mb-4">
-                  Yaklaşan özel dersleriniz ({filteredPrivateLessons.length})
+                  Özel dersleriniz ({filteredPrivateLessons.length})
                 </Text>
                 {filteredPrivateLessons.map(renderPrivateLesson)}
               </View>
@@ -298,6 +313,10 @@ export default function RandevularimScreen() {
                 <Ionicons name="person-outline" size={64} color="#6B7280" />
                 <Text className="text-gray-400 text-lg mt-6 mb-3 text-center">
                   Özel dersiniz bulunmuyor
+                </Text>
+                <Text className="text-gray-500 text-sm text-center px-8 leading-6">
+                  Antrenörler sayfasından özel ders{"\n"}talebinde
+                  bulunabilirsiniz
                 </Text>
               </View>
             )}

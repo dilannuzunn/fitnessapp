@@ -22,6 +22,8 @@ import {
   memberTrainerService,
   type MemberTrainerResponse,
 } from "@/services/member/memberTrainerService";
+import { appointmentsService } from "@/services/member/appointmentsService";
+import { useAppointmentsStore } from "@/store/member/appointmentsStore";
 import { apiClient } from "@/services/apiClient";
 import { abonelikDetaylariService } from "@/services/member/abonelikDetaylariService";
 
@@ -41,6 +43,8 @@ export default function AntrenerlerScreen() {
   const [trainerBusySlots, setTrainerBusySlots] = useState<
     { date: Date; times: string[] }[]
   >([]);
+
+  const { addMockPrivateLesson } = useAppointmentsStore();
 
   // MOCK: Antrenörün kalan özel ders kotası
   const [trainerQuota] = useState({
@@ -66,7 +70,7 @@ export default function AntrenerlerScreen() {
         setMonthlyLessonHours(packageInfo.monthlyPrivateLessonHours || 0);
         console.log(
           "Aylık özel ders saati:",
-          packageInfo.monthlyPrivateLessonHours
+          packageInfo.monthlyPrivateLessonHours,
         );
       } catch (pkgErr) {
         console.error("Paket bilgisi yüklenirken hata:", pkgErr);
@@ -157,67 +161,98 @@ export default function AntrenerlerScreen() {
       return;
     }
 
-    // MOCK: Backend'e göndermeden önce özet göster
+    // Oluşturulacak dersler listesi
     const scheduleText = lessonSchedule
       .map(
         (s) =>
-          `${s.day} ${s.date.getDate()}/${s.date.getMonth() + 1} - ${s.time}`
+          `${s.day} ${s.date.getDate()}/${s.date.getMonth() + 1} - ${s.time}`,
       )
       .join("\n");
 
     Alert.alert(
-      "Randevu Oluşturma (Mock)",
-      `Toplam ${
+      "Özel Ders Randevusu Oluştur",
+      `Antrenör: ${selectedTrainer.Ad} ${selectedTrainer.Soyad}\n\nToplam ${
         lessonSchedule.length
       } ders randevusu oluşturulacak:\n\n${scheduleText}\n\nNot: ${
         notes || "Yok"
-      }\n\n(Mock mod - gerçek API çağrısı yapılmadı)`,
+      }`,
       [
         { text: "İptal", style: "cancel" },
         {
           text: "Oluştur",
           onPress: async () => {
             try {
-              // Backend'e gönderilecek veri yapısı
-              const appointments = lessonSchedule.map((lesson) => ({
-                AntrenorId: selectedTrainer.Id,
-                Baslangic: new Date(
+              // Ders listesini dönüştür
+              const lessonsToCreate = lessonSchedule.map((lesson) => ({
+                startTime: new Date(
                   lesson.date.getFullYear(),
                   lesson.date.getMonth(),
                   lesson.date.getDate(),
                   parseInt(lesson.time.split(":")[0]),
-                  parseInt(lesson.time.split(":")[1])
-                ).toISOString(),
-                Bitis: new Date(
+                  parseInt(lesson.time.split(":")[1]),
+                ),
+                endTime: new Date(
                   lesson.date.getFullYear(),
                   lesson.date.getMonth(),
                   lesson.date.getDate(),
-                  parseInt(lesson.time.split(":")[0]) + 1, // 1 saat sonra
-                  parseInt(lesson.time.split(":")[1])
-                ).toISOString(),
-                Notlar: notes || "",
+                  parseInt(lesson.time.split(":")[0]) + 1,
+                  parseInt(lesson.time.split(":")[1]),
+                ),
               }));
 
-              console.log("MOCK - Oluşturulacak randevular:", appointments);
+              // Servis fonksiyonunu çağır
+              await appointmentsService.createPrivateLessonRequest(
+                selectedTrainer.Id,
+                lessonsToCreate,
+                notes,
+              );
 
-              // TODO: Backend hazır olunca uncomment et
-              // for (const appointment of appointments) {
-              //   await apiClient.post("/uye/Randevu", appointment);
-              // }
+              // Mock olarak store'a ekle (her ders için)
+              lessonsToCreate.forEach((lesson, index) => {
+                const mockLesson = {
+                  id: Date.now() + index, // Unique ID
+                  trainer: `${selectedTrainer.Ad} ${selectedTrainer.Soyad}`,
+                  trainerSpecialty:
+                    selectedTrainer.AntrenorBilgi?.Uzmanliklar?.join(", ") ||
+                    "Personal Trainer",
+                  date: lesson.startTime.toLocaleDateString("tr-TR", {
+                    day: "2-digit",
+                    month: "long",
+                    year: "numeric",
+                  }),
+                  time: lesson.startTime.toLocaleTimeString("tr-TR", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                  duration: "60 dk",
+                  room: "Özel Ders Salonu",
+                  status: "Planlandı",
+                  bookingDate: new Date().toISOString(),
+                  goal: notes || undefined,
+                };
+                addMockPrivateLesson(mockLesson);
+              });
 
               Alert.alert(
                 "Başarılı",
-                `${appointments.length} adet özel ders talebiniz oluşturuldu (Mock).`
+                `${lessonsToCreate.length} adet özel ders talebiniz oluşturuldu. Antrenörün onayını bekliyorsunuz.`,
+                [
+                  {
+                    text: "Tamam",
+                    onPress: () => {
+                      setModalVisible(false);
+                      setSelectedTrainer(null);
+                    },
+                  },
+                ],
               );
-              setModalVisible(false);
-              setSelectedTrainer(null);
             } catch (error: any) {
               console.error("Create appointment error:", error);
               Alert.alert("Hata", error.message || "Bir hata oluştu.");
             }
           },
         },
-      ]
+      ],
     );
   };
 

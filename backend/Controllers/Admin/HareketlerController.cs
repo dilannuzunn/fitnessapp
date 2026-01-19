@@ -1,5 +1,5 @@
 using FitnessApp.Data;
-using FitnessApp.Models;
+using backend.Models;
 using static FitnessApp.Enums.Enums;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;

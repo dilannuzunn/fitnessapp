@@ -1,8 +1,7 @@
-using fitnessApp.Models;
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;
-using FitnessApp.Models;
+using backend.Models;
 
 [Route("api/admin/[controller]")]
 public class GrupDersController : Controller

@@ -1,10 +1,5 @@
+using backend.Models;
 using Google.Cloud.Firestore;
-using Microsoft.Extensions.Configuration;
-using System;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using FitnessApp.Models;
 
 namespace FitnessApp.Services
 {

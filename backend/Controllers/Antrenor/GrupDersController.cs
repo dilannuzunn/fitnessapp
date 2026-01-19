@@ -1,7 +1,7 @@
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;
-using FitnessApp.Models;
+using backend.Models;
 using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Controllers.Antrenor

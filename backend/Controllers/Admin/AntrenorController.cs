@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;
-using FitnessApp.Models;
+using backend.Models;
 using static FitnessApp.Enums.Enums;
 
 [ApiController]
@@ -180,7 +180,8 @@ public class AntrenorController : ControllerBase
             antrenor_id = yeniKullanici.kullanici_id,
             saatlik_ucret = dto.SaatlikUcret ?? 0,
             deneyim_yili = dto.DeneyimYili ?? 0,
-            izin_durumu = izin_durumu_enum.calisiyor // Varsayılan
+            aylik_uye_kapasitesi = dto.AylikUyeKapasitesi ?? 0, 
+            izin_durumu = izin_durumu_enum.calisiyor 
         };
 
         // Sertifika Dosyası Varsa Yükle
@@ -286,20 +287,21 @@ public class AntrenorController : ControllerBase
 
     [HttpPut("{id}")]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> UpdateAntrenor(
-    int id,
-    [FromForm] AdminAntrenorProfilUpdateDto dto)
+    public async Task<IActionResult> UpdateAntrenor(int id, [FromForm] AdminAntrenorProfilUpdateDto dto)
     {
         var kullanici = await _context.kullanici
             .Include(k => k.antrenorbilgi)
                 .ThenInclude(ab => ab.AntrenorUzmanliklar)
                     .ThenInclude(au => au.Uzmanlik)
+            .Include(k => k.antrenorbilgi)
+                .ThenInclude(ab => ab.AntrenorCalismaGunleri)
+            .Include(k => k.antrenorbilgi)
+                .ThenInclude(ab => ab.AntrenorIzinler) // İzinleri dahil ettik
             .FirstOrDefaultAsync(k => k.kullanici_id == id && k.rol == rol_tipi.antrenor);
 
         if (kullanici == null)
-            return NotFound();
-
-        // 🧍 Kullanıcı bilgileri
+            return NotFound("Antrenör bulunamadı.");
+        // 1️⃣ TEMEL KULLANICI BİLGİLERİ
         kullanici.ad = dto.Ad ?? kullanici.ad;
         kullanici.soyad = dto.Soyad ?? kullanici.soyad;
         kullanici.email = dto.Email ?? kullanici.email;
@@ -307,124 +309,105 @@ public class AntrenorController : ControllerBase
         kullanici.cinsiyet = dto.Cinsiyet ?? kullanici.cinsiyet;
         kullanici.dogum_tarihi = dto.DogumTarihi ?? kullanici.dogum_tarihi;
 
-        // 📸 FOTOĞRAF GÜNCELLEME
+        var uploader = new FirebaseUploader();
+
+        // 2️⃣ PROFİL FOTOĞRAFI GÜNCELLEME
         if (dto.FotografYolu != null && dto.FotografYolu.Length > 0)
         {
-            var uploader = new FirebaseUploader();
-
-            // 1️⃣ Eski foto varsa sil (Sadece URL değişecekse silme mantıklı)
             if (!string.IsNullOrEmpty(kullanici.Fotograf))
-            {
                 await uploader.DeleteFileAsync(kullanici.Fotograf);
-            }
 
-            // 2️⃣ Yeni foto yükle (Dosya ismine zaman damgası eklemek Cache sorunlarını önler)
-            string folder = $"antrenorler/{kullanici.kullanici_id}";
             string fileName = $"profil_{DateTime.Now.Ticks}{Path.GetExtension(dto.FotografYolu.FileName)}";
-
-            using (var stream = dto.FotografYolu.OpenReadStream())
-            {
-                var yeniFotoUrl = await uploader.UploadFileAsync(stream, fileName, folder);
-                kullanici.Fotograf = yeniFotoUrl; // URL'yi atadık
-            }
+            using var stream = dto.FotografYolu.OpenReadStream();
+            kullanici.Fotograf = await uploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}");
         }
 
-
-        // 🏋️ Antrenör bilgileri
-        if (dto.SaatlikUcret != null || dto.DeneyimYili != null || dto.Uzmanlik != null)
+        // 3️⃣ ANTRENÖR DETAY BİLGİLERİ
+        if (kullanici.antrenorbilgi == null)
         {
-            if (kullanici.antrenorbilgi == null)
-            {
-                kullanici.antrenorbilgi = new AntrenorBilgi
-                {
-                    antrenor_id = kullanici.kullanici_id
-                };
-                _context.AntrenorBilgiler.Add(kullanici.antrenorbilgi);
-            }
-
-            kullanici.antrenorbilgi.saatlik_ucret =
-                dto.SaatlikUcret ?? kullanici.antrenorbilgi.saatlik_ucret;
-
-            kullanici.antrenorbilgi.deneyim_yili =
-                dto.DeneyimYili ?? kullanici.antrenorbilgi.deneyim_yili;
-
-            // 🔁 Uzmanlıklar (tam reset)
-            if (dto.Uzmanlik != null)
-            {
-                var eskiUzmanliklar = kullanici.antrenorbilgi.AntrenorUzmanliklar.ToList();
-                _context.AntrenorUzmanlikler.RemoveRange(eskiUzmanliklar);
-
-                foreach (var ad in dto.Uzmanlik)
-                {
-                    var uzmanlik = await _context.Uzmanliklar
-                        .FirstOrDefaultAsync(u => u.Adi.ToLower() == ad.ToLower());
-
-                    if (uzmanlik == null)
-                    {
-                        uzmanlik = new Uzmanlik { Adi = ad };
-                        _context.Uzmanliklar.Add(uzmanlik);
-                        await _context.SaveChangesAsync(); // ID al
-                    }
-
-                    _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
-                    {
-                        AntrenorId = kullanici.kullanici_id,
-                        UzmanlikId = uzmanlik.UzmanlikId
-                    });
-                }
-            }
-            if (dto.CalismaGunleri != null)
-            {
-                // 1. Eskileri Sil
-                var eskiGunler = kullanici.antrenorbilgi.AntrenorCalismaGunleri.ToList();
-                _context.AntrenorCalismaGunleri.RemoveRange(eskiGunler);
-
-                // 2. Yenileri Ekle
-                foreach (var gunAdi in dto.CalismaGunleri)
-                {
-                    _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
-                    {
-                        AntrenorId = kullanici.kullanici_id,
-                        Gun = gunAdi,
-                        Dolu = false
-                    });
-                }
-            }
-            if (dto.SertifikaYolu != null && dto.SertifikaYolu.Length > 0)
-            {
-                var uploader = new FirebaseUploader();
-
-                // 1️⃣ Eski sertifika varsa Firebase'den sil
-                if (!string.IsNullOrEmpty(kullanici.antrenorbilgi.sertifika_yolu))
-                {
-                    // Not: DeleteFileAsync metodunun URL'den dosya yolunu ayıklayabildiğinden emin olun
-                    await uploader.DeleteFileAsync(kullanici.antrenorbilgi.sertifika_yolu);
-                }
-
-                // 2️⃣ Yeni sertifikayı yükle
-                string folder = $"antrenorler/{kullanici.kullanici_id}/sertifikalar";
-                string fileName = $"sertifika_{DateTime.Now.Ticks}{Path.GetExtension(dto.SertifikaYolu.FileName)}";
-
-                using (var stream = dto.SertifikaYolu.OpenReadStream())
-                {
-                    var yeniSertifikaUrl = await uploader.UploadFileAsync(stream, fileName, folder);
-                    kullanici.antrenorbilgi.sertifika_yolu = yeniSertifikaUrl;
-                }
-            }
-
-
+            kullanici.antrenorbilgi = new AntrenorBilgi { antrenor_id = kullanici.kullanici_id };
+            _context.AntrenorBilgiler.Add(kullanici.antrenorbilgi);
         }
 
-        // 💾 TEK KAYIT
+        kullanici.antrenorbilgi.saatlik_ucret = dto.SaatlikUcret ?? kullanici.antrenorbilgi.saatlik_ucret;
+        kullanici.antrenorbilgi.deneyim_yili = dto.DeneyimYili ?? kullanici.antrenorbilgi.deneyim_yili;
+        kullanici.antrenorbilgi.aylik_uye_kapasitesi = dto.AylikUyeKapasitesi ?? kullanici.antrenorbilgi.aylik_uye_kapasitesi;
+
+        // 🔁 UZMANLIKLAR (Reset & Add)
+        if (dto.Uzmanlik != null)
+        {
+            _context.AntrenorUzmanlikler.RemoveRange(kullanici.antrenorbilgi.AntrenorUzmanliklar);
+            foreach (var ad in dto.Uzmanlik)
+            {
+                var uzmanlik = await _context.Uzmanliklar.FirstOrDefaultAsync(u => u.Adi.ToLower() == ad.ToLower())
+                               ?? new Uzmanlik { Adi = ad };
+
+                if (uzmanlik.UzmanlikId == 0) _context.Uzmanliklar.Add(uzmanlik);
+
+                _context.AntrenorUzmanlikler.Add(new AntrenorUzmanlik
+                {
+                    AntrenorId = id,
+                    Uzmanlik = uzmanlik
+                });
+            }
+        }
+
+        // 📅 ÇALIŞMA GÜNLERİ (Haftalık Rutin)
+        if (dto.CalismaGunleri != null)
+        {
+            _context.AntrenorCalismaGunleri.RemoveRange(kullanici.antrenorbilgi.AntrenorCalismaGunleri);
+            foreach (var gunAdi in dto.CalismaGunleri)
+            {
+                _context.AntrenorCalismaGunleri.Add(new AntrenorCalismaGunleri
+                {
+                    AntrenorId = id,
+                    Gun = gunAdi,
+                    Dolu = false
+                });
+            }
+        }
+
+        // 🏖️ İZİNLER (Tekil İzin Güncelleme)
+        if (dto.Izinler != null && dto.Izinler.BaslangicTarihi != default && dto.Izinler.BitisTarihi != default)
+        {
+            var mevcutIzinler = kullanici.antrenorbilgi.AntrenorIzinler
+                .Where(i => i.BaslangicTarihi >= DateTime.Today).ToList();
+
+            _context.RemoveRange(mevcutIzinler);
+
+            // 2. Yeni tekil izni ekle
+            kullanici.antrenorbilgi.AntrenorIzinler.Add(new AntrenorIzin
+            {
+                AntrenorId = id,
+                BaslangicTarihi = dto.Izinler.BaslangicTarihi,
+                BitisTarihi = dto.Izinler.BitisTarihi
+            });
+
+            // 3. Eğer bugün bu tarih aralığındaysa durumu hemen 'izinli' yap
+            if (DateTime.Today >= dto.Izinler.BaslangicTarihi.Date && DateTime.Today <= dto.Izinler.BitisTarihi.Date)
+            {
+                kullanici.antrenorbilgi.izin_durumu = izin_durumu_enum.izinli;
+            }
+        }
+        
+
+
+        // 📄 SERTİFİKA GÜNCELLEME
+        if (dto.SertifikaYolu != null && dto.SertifikaYolu.Length > 0)
+        {
+            if (!string.IsNullOrEmpty(kullanici.antrenorbilgi.sertifika_yolu))
+                await uploader.DeleteFileAsync(kullanici.antrenorbilgi.sertifika_yolu);
+
+            string fileName = $"sertifika_{DateTime.Now.Ticks}{Path.GetExtension(dto.SertifikaYolu.FileName)}";
+            using var stream = dto.SertifikaYolu.OpenReadStream();
+            kullanici.antrenorbilgi.sertifika_yolu = await uploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}/sertifikalar");
+        }
+
         await _context.SaveChangesAsync();
 
-        return Ok(new
-        {
-            message = "Antrenör başarıyla güncellendi",
-            kullanici.kullanici_id,
-            kullanici.Fotograf
-        });
+        return Ok(new { message = "Antrenör ve izin bilgileri başarıyla güncellendi", id });
     }
+
 
 
 
@@ -460,9 +443,6 @@ public class AntrenorController : ControllerBase
 
         return Ok(list);
     }
-
-
-
     [HttpGet("antrenorler-sayfa-listesi")]
     public async Task<IActionResult> GetAntrenorKisaList()
     {
@@ -481,6 +461,4 @@ public class AntrenorController : ControllerBase
 
         return Ok(list);
     }
-
-
 }

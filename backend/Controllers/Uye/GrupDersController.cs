@@ -1,8 +1,8 @@
 using FitnessApp.Data;
 using FitnessApp.Helpers;
-using FitnessApp.Models;
 using FitnessApp.Dto;
 using static FitnessApp.Enums.Enums;
+using backend.Models;
 
 namespace FitnessApp.Controllers.Uye
 {

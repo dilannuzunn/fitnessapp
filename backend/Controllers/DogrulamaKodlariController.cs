@@ -1,6 +1,6 @@
 using FitnessApp.Data;
 using FitnessApp.Dto;
-using FitnessApp.Models;
+using backend.Models;
 using FitnessApp.Services;
 
 namespace FitnessApp.Controllers

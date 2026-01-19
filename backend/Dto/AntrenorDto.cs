@@ -20,26 +20,26 @@ namespace FitnessApp.Dto
 
     public class AntrenorBilgiDto
     {
-    
+
         public decimal? SaatlikUcret { get; set; }
         public izin_durumu_enum İzinDurumu { get; set; }
         public int SalonId { get; set; } = 1;
         public int DeneyimYili { get; set; }
         public string? SertifikaYolu { get; set; }
         public int AylikUyeKapasitesi { get; set; }
-        
+
         public List<string> Uzmanliklar { get; set; } = new List<string>();
         public List<AntrenorGunleriDto> CalismaGunleri { get; set; } = new();
     }
     public class AntrenorKalanOzelDersDto
-{
-    public int AntrenorId { get; set; }
-    public int AylikUyeKapasitesi { get; set; } // eskiden AylikOzelDersKapasitesi
-    public int KullanilanSaat { get; set; }
-    public int KalanSaat { get; set; }
-}
+    {
+        public int AntrenorId { get; set; }
+        public int AylikUyeKapasitesi { get; set; } // eskiden AylikOzelDersKapasitesi
+        public int KullanilanSaat { get; set; }
+        public int KalanSaat { get; set; }
+    }
 
-    
+
     public class AntrenorKisaDto
     {
 
@@ -76,23 +76,26 @@ namespace FitnessApp.Dto
         public IFormFile? FotografYolu { get; set; }
     }
     public class AdminAntrenorProfilUpdateDto
-{
-    public string Ad { get; set; }
-    public string Soyad { get; set; }
-    public string Telefon { get; set; }
-    public string Email { get; set; }
-    public DateTime? DogumTarihi { get; set; }
-    public cinsiyet_enum? Cinsiyet { get; set; }
-    public izin_durumu_enum? İzinDurumu { get; set; }
-    public decimal? SaatlikUcret { get; set; }
-    public int? DeneyimYili { get; set; }
+    {
+        public string Ad { get; set; }
+        public string Soyad { get; set; }
+        public string Telefon { get; set; }
+        public string Email { get; set; }
+        public DateTime? DogumTarihi { get; set; }
+        public cinsiyet_enum? Cinsiyet { get; set; }
+        public izin_durumu_enum? İzinDurumu { get; set; }
+        public decimal? SaatlikUcret { get; set; }
+        public int? DeneyimYili { get; set; }
+        public AntrenorIzinDto? Izinler { get; set; }
 
-    public List<string>? Uzmanlik { get; set; }
-    public IFormFile? SertifikaYolu { get; set; }
-    public IFormFile? FotografYolu { get; set; }
-    public List<String> CalismaGunleri { get; set; } = new();
+        public int? AylikUyeKapasitesi { get; set; }
 
-}
+        public List<string>? Uzmanlik { get; set; }
+        public IFormFile? SertifikaYolu { get; set; }
+        public IFormFile? FotografYolu { get; set; }
+        public List<String> CalismaGunleri { get; set; } = new();
+
+    }
 
 
     public class AntrenorCreateDto
@@ -122,7 +125,34 @@ namespace FitnessApp.Dto
         public List<string> CalismaGunleri { get; set; } = new();
     }
 
+    public class AntrenorIzinDto
+    {
+        public DateTime BaslangicTarihi { get; set; }
+        public DateTime BitisTarihi { get; set; }
+    }
 
+    public class AntrenorHaftalikProgramDto
+    {
+        public int ToplamKotaSaat { get; set; }
+        public double HarcananSaat { get; set; }
+        public double KalanSaat { get; set; }
+        public int HaftalikDersSayisi { get; set; }
+        public List<GunlukPlanDto> HaftalikTakvim { get; set; }
+    }
+
+    public class GunlukPlanDto
+    {
+        public DateTime Tarih { get; set; }
+        public string GunAdi { get; set; }
+        public List<SlotDto> Slotlar { get; set; }
+    }
+
+    public class SlotDto
+    {
+        public TimeSpan Baslangic { get; set; }
+        public TimeSpan Bitis { get; set; }
+        public bool DoluMu { get; set; }
+    }
 
 
 }

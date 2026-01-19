@@ -1,5 +1,3 @@
-using System.Runtime.Serialization;
-
 namespace FitnessApp.Enums
 {
     public class Enums

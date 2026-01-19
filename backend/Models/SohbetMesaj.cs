@@ -1,5 +1,4 @@
-using FitnessApp.Models;
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("sohbet_gecmisi")]
     public class SohbetMesaj

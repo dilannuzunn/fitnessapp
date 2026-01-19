@@ -1,8 +1,7 @@
 using FitnessApp.Data;
 using FitnessApp.Dto;
-using FitnessApp.Models;
+using backend.Models;
 using static FitnessApp.Enums.Enums;
-using Microsoft.EntityFrameworkCore;
 using FitnessApp.Services;
 
 public class UserProfileService : IUserProfileService

@@ -1,8 +1,5 @@
-
-
-
 using FitnessApp.Data;
-using FitnessApp.Models;
+using backend.Models;
 
 [ApiController]
 [Route("api/chat")]

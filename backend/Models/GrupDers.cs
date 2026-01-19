@@ -1,6 +1,4 @@
-using fitnessApp.Models;
-
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("grupdersleri")]
     public class GrupDers

@@ -1,5 +1,5 @@
 using FitnessApp.Data;
-using Microsoft.EntityFrameworkCore;
+using backend.Models;
 
 namespace FitnessApp.Helpers
 {
@@ -27,7 +27,7 @@ namespace FitnessApp.Helpers
             return user != null && user.rol == Enums.Enums.rol_tipi.antrenor;
         }
 
-        public async Task<Models.Kullanici?> GetUserByTokenAsync(Guid token)
+        public async Task<Kullanici?> GetUserByTokenAsync(Guid token)
         {
             return await _context.kullanici.FirstOrDefaultAsync(k => k.token == token);
         }

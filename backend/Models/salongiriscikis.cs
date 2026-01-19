@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using static FitnessApp.Enums.Enums;
 
-namespace  FitnessApp.Models
+namespace backend.Models
 {
     [Table("salongiriscikis")]
     public class SalonGirisCikis

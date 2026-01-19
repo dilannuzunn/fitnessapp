@@ -1,7 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
-using FitnessApp.Models;
+using backend.Models;
 using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Controllers.Antrenor
@@ -108,9 +106,108 @@ namespace FitnessApp.Controllers.Antrenor
 
             return Ok(result);
         }
+        [HttpPatch("randevu-cevapla/{id}")]
+        public async Task<IActionResult> RandevuCevapla(int id, [FromBody] bool onaylandiMi)
+        {
+            var user = HttpContext.Items["User"] as Kullanici;
+            if (user == null || user.rol != rol_tipi.antrenor)
+                return Unauthorized("Yetkiniz yok.");
 
+            var antrenorId = user.kullanici_id;
 
+            // 1. Randevuyu bul (Sadece bu antrenöre ait ve beklemede olan randevu)
+            var randevu = await _context.randevular
+                .FirstOrDefaultAsync(r => r.RandevuId == id && r.AntrenorId == antrenorId);
 
-    
+            if (randevu == null)
+                return NotFound("Randevu kaydı bulunamadı.");
+
+            if (randevu.Durum != randevu_durum_enum.beklemede)
+                return BadRequest("Bu randevu zaten sonuçlandırılmış (Onaylanmış veya İptal edilmiş).");
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                if (onaylandiMi)
+                {
+                    // ONAY DURUMU
+                    randevu.Durum = randevu_durum_enum.onaylandi;
+                }
+                else
+                {
+                    // İPTAL / RED DURUMU
+                    randevu.Durum = randevu_durum_enum.iptal;
+
+                    // Randevuya ait müsaitlik slotunu bulup tekrar erişime açıyoruz
+                    // Randevular tablosundaki başlangıç zamanı ve antrenör ID ile eşleştirme yapıyoruz
+                    var slot = await _context.AntrenorMusaitlikPlanlamalari
+                        .FirstOrDefaultAsync(s => s.AntrenorId == antrenorId &&
+                                                 s.Tarih.Date == randevu.BaslangicZamani.Date &&
+                                                 s.BaslangicSaati == randevu.BaslangicZamani.TimeOfDay);
+
+                    if (slot != null)
+                    {
+                        slot.DoluMu = false; // Diğer üyeler artık bu saati tekrar görebilir
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(new
+                {
+                    success = true,
+                    message = onaylandiMi ? "Randevu onaylandı." : "Randevu reddedildi ve saat dilimi tekrar boşa çıkarıldı."
+                });
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                return StatusCode(500, "İşlem sırasında bir hata oluştu.");
+            }
+        }
+        [HttpPatch("randevu-iptal/{id}")]
+        public async Task<IActionResult> RandevuIptal(int id)
+        {
+            var user = HttpContext.Items["User"] as Kullanici;
+            if (user == null || user.rol != rol_tipi.antrenor)
+                return Unauthorized("Yetkiniz yok.");
+
+            var antrenorId = user.kullanici_id;
+
+            var randevu = await _context.randevular
+                .FirstOrDefaultAsync(r => r.RandevuId == id && r.AntrenorId == antrenorId);
+
+            if (randevu == null)
+                return NotFound("Randevu kaydı bulunamadı.");
+
+            if (randevu.Durum == randevu_durum_enum.iptal)
+                return BadRequest("Bu randevu zaten iptal edilmiş.");
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                randevu.Durum = randevu_durum_enum.iptal;
+                var slot = await _context.AntrenorMusaitlikPlanlamalari
+                    .FirstOrDefaultAsync(s => s.AntrenorId == antrenorId &&
+                                             s.Tarih.Date == randevu.BaslangicZamani.Date &&
+                                             s.BaslangicSaati == randevu.BaslangicZamani.TimeOfDay);
+
+                if (slot != null)
+                {
+                    slot.DoluMu = false; 
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(new { success = true, message = "Randevu iptal edildi ve saat dilimi tekrar boşa çıkarıldı." });
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                return StatusCode(500, "İptal işlemi sırasında bir hata oluştu.");
+            }
+        }
     }
 }

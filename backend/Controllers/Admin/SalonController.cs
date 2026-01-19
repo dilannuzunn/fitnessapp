@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FitnessApp.Data;
-using FitnessApp.Models;
+using backend.Models;
 using FitnessApp.Dto;
 
 namespace FitnessApp.Controllers

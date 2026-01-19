@@ -1,8 +1,6 @@
+using backend.Models;
 using FitnessApp.Data;
-using FitnessApp.Models;
 using FitnessApp.Dto;
-using Microsoft.AspNetCore.Mvc; 
-using Microsoft.EntityFrameworkCore;
 using static FitnessApp.Enums.Enums;
 
 [ApiController]

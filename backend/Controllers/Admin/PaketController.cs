@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using FitnessApp.Models;
+using backend.Models;
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;
@@ -30,6 +30,7 @@ namespace FitnessApp.Controllers
                     p.paket_detayi,
                     p.fiyat,
                     p.sure_gun,
+                    p.ozel_ders_hakki,
                     populer = p.PopulerMi,
                     Ozellikler = _context.PaketOzellikAtama
                         .Where(pa => pa.paket_id == p.paket_id)
@@ -64,6 +65,7 @@ namespace FitnessApp.Controllers
                 paket.paket_detayi,
                 paket.fiyat,
                 paket.sure_gun,
+                paket.ozel_ders_hakki,
                 populer = paket.PopulerMi,
                 Salon = paket.salon != null ? paket.salon.ad : null,
                 Ozellikler = ozellikler
@@ -83,7 +85,7 @@ namespace FitnessApp.Controllers
                 var digerPaketler = await _context.Paketler
                     .Where(p => p.paket_id != id && p.PopulerMi)
                     .ToListAsync();
-                
+
                 foreach (var diger in digerPaketler)
                 {
                     diger.PopulerMi = false;
@@ -96,6 +98,7 @@ namespace FitnessApp.Controllers
             paket.fiyat = dto.fiyat;
             paket.PopulerMi = dto.populer;
             paket.sure_gun = dto.sure_gun;
+            paket.ozel_ders_hakki = dto.ozel_ders_hakki;
 
             // Özellik güncellemesi
             var mevcutOzellikAtamalar = await _context.PaketOzellikAtama
@@ -183,7 +186,7 @@ namespace FitnessApp.Controllers
                 var digerPaketler = await _context.Paketler
                     .Where(p => p.PopulerMi)
                     .ToListAsync();
-                
+
                 foreach (var diger in digerPaketler)
                 {
                     diger.PopulerMi = false;
@@ -197,7 +200,8 @@ namespace FitnessApp.Controllers
                 paket_detayi = dto.paket_detayi,
                 fiyat = dto.fiyat,
                 PopulerMi = dto.populer,
-                sure_gun = dto.sure_gun
+                sure_gun = dto.sure_gun,
+                ozel_ders_hakki = dto.ozel_ders_hakki
             };
 
             _context.Paketler.Add(paket);

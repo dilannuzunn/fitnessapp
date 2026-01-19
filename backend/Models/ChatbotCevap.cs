@@ -1,7 +1,7 @@
 using Google.Cloud.Firestore;
 using System.Collections.Generic;
 
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [FirestoreData]
     public class ChatbotCevap

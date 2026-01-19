@@ -1,8 +1,6 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using static FitnessApp.Enums.Enums;
 
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("abonelikler")]
     public class Abonelik
@@ -25,7 +23,7 @@ namespace FitnessApp.Models
 
         [Column("durum")]
         [StringLength(50)]
-        public  abonelik_durum_enum durum { get; set; }
+        public abonelik_durum_enum durum { get; set; }
 
         [ForeignKey("KullaniciId")]
         public Kullanici? Kullanici { get; set; }

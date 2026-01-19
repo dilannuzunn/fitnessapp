@@ -1,6 +1,4 @@
-using FitnessApp.Models;
-
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("kullanici_program")]
     public class KullaniciProgram

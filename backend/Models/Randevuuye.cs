@@ -1,7 +1,5 @@
 using System.Text.Json.Serialization;
-using FitnessApp.Models;
-
-namespace fitnessApp.Models
+namespace backend.Models
 {
     [Table("randevuuye")]
     public class Randevuuye

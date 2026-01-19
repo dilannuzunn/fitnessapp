@@ -1,8 +1,6 @@
-using fitnessApp.Models;
 using static FitnessApp.Enums.Enums;
 
-
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("randevular")]
     public class Randevular

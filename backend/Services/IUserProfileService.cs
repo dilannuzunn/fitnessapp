@@ -1,4 +1,4 @@
-using FitnessApp.Models;
+using backend.Models;
 
 namespace FitnessApp.Services
 {

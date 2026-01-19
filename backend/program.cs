@@ -158,5 +158,11 @@ RecurringJob.AddOrUpdate<BildirimService>(
     "0 * * * *"
 );
 
+RecurringJob.AddOrUpdate<HangfireService>(
+    "antrenor-izin-durum-guncelleme",
+    service => service.UpdateTrainerStatusBasedOnLeaveAsync(),
+    "1 0 * * *" // Her gün saat 00:01'de çalışır
+);
+
 
 app.Run();

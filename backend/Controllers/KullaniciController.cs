@@ -1,7 +1,7 @@
 using FitnessApp.Data;
 using FitnessApp.Dto;
 using FitnessApp.Helpers;
-using FitnessApp.Models;
+using backend.Models;
 using FitnessApp.Services;
 using static FitnessApp.Enums.Enums;
 

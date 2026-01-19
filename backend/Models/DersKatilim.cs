@@ -1,4 +1,4 @@
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("derskatilim")]
     public class Derskatilim

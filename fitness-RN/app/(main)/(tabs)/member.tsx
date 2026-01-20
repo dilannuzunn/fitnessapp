@@ -15,6 +15,7 @@ import MemberMenu from "../member/components/MemberMenu";
 import { useMemberProfileStore } from "@/store/member/memberProfileStore";
 import { gymActivityService } from "@/services/member/gymActivityService";
 import { router } from "expo-router";
+import { getGenderAvatar } from "@/utils/genderHelper";
 
 export default function MemberScreen() {
   const { profile, loading, loadProfile } = useMemberProfileStore();
@@ -162,9 +163,7 @@ export default function MemberScreen() {
               <View className="w-16 h-16 rounded-full mr-4 overflow-hidden">
                 <Image
                   source={
-                    profile.gender &&
-                    (profile.gender.toLowerCase() === "kadın" ||
-                      profile.gender.toLowerCase() === "woman")
+                    getGenderAvatar(profile.gender) === "woman"
                       ? require("@/assets/images/woman.png")
                       : require("@/assets/images/man.png")
                   }

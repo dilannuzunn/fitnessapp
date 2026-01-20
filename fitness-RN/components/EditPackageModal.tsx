@@ -16,6 +16,7 @@ interface Package {
   price: number;
   features: string[];
   isPopular: boolean;
+  ozelDersSaati?: number;
 }
 
 interface EditPackageModalProps {
@@ -38,6 +39,7 @@ export default function EditPackageModal({
   const [editName, setEditName] = useState("");
   const [editDuration, setEditDuration] = useState("");
   const [editPrice, setEditPrice] = useState("");
+  const [editOzelDersSaati, setEditOzelDersSaati] = useState("");
   const [editFeatures, setEditFeatures] = useState<string[]>([]);
   const [isPopular, setIsPopular] = useState(false);
 
@@ -48,6 +50,7 @@ export default function EditPackageModal({
       const durationMatch = pkg.duration.match(/\d+/);
       setEditDuration(durationMatch ? durationMatch[0] : "");
       setEditPrice(pkg.price.toString());
+      setEditOzelDersSaati((pkg.ozelDersSaati || 0).toString());
       setEditFeatures([...pkg.features]);
       setIsPopular(pkg.isPopular);
     } else if (isNew) {
@@ -55,6 +58,7 @@ export default function EditPackageModal({
       setEditName("");
       setEditDuration("");
       setEditPrice("");
+      setEditOzelDersSaati("");
       setEditFeatures([]);
       setIsPopular(false);
     }
@@ -78,6 +82,7 @@ export default function EditPackageModal({
         name: editName,
         duration: `${editDuration} Ay`,
         price: parseInt(editPrice),
+        ozelDersSaati: parseInt(editOzelDersSaati) || 0,
         features: editFeatures,
         isPopular: isPopular,
       });
@@ -88,6 +93,7 @@ export default function EditPackageModal({
         name: editName,
         duration: `${editDuration} Ay`,
         price: parseInt(editPrice),
+        ozelDersSaati: parseInt(editOzelDersSaati) || 0,
         features: editFeatures,
         isPopular: isPopular,
       });
@@ -97,6 +103,7 @@ export default function EditPackageModal({
     editName,
     editDuration,
     editPrice,
+    editOzelDersSaati,
     editFeatures,
     pkg,
     onSave,
@@ -177,6 +184,24 @@ export default function EditPackageModal({
                 placeholderTextColor="#9CA3AF"
               />
             </View>
+          </View>
+          <View className="mb-6">
+            <Text className="text-white text-base font-medium mb-2">
+              Özel Ders Saati
+            </Text>
+            <RNTextInput
+              className="bg-[#3A4857] text-white p-4 rounded-xl"
+              value={editOzelDersSaati}
+              onChangeText={(text) => {
+                // Sadece rakam girişine izin ver
+                if (/^\d*$/.test(text)) {
+                  setEditOzelDersSaati(text);
+                }
+              }}
+              placeholder="Kaç saat (örn: 4)"
+              keyboardType="numeric"
+              placeholderTextColor="#9CA3AF"
+            />
           </View>
           <View className="mb-6">
             <TouchableOpacity

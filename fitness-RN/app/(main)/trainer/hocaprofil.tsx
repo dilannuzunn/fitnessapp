@@ -17,6 +17,9 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useUserProfileStore } from "@/store/userProfileStore";
 import { useTrainerProfileStore } from "@/store/trainer/trainerProfileStore";
+import PhoneNumberInput from "@/components/PhoneNumberInput";
+import EmailInput from "@/components/EmailInput";
+import { validateEmail, validatePhoneNumber } from "@/utils/validationHelper";
 
 /* ================== SABİTLER ================== */
 
@@ -58,7 +61,7 @@ export default function HocaProfilScreen() {
 
   // Uzmanlıklar için ayrı state (array)
   const [uzmanliklar, setUzmanliklar] = useState<string[]>([]);
-  
+
   // Önceden tanımlı uzmanlık listesi (Admin paneli ile aynı)
   const availableSpecialties = [
     "Kilo Verme",
@@ -124,6 +127,28 @@ export default function HocaProfilScreen() {
 
   const handleUpdateProfile = async () => {
     try {
+      // Validation
+      if (!editForm.Ad.trim()) {
+        Alert.alert("Hata", "Ad alanı boş olamaz");
+        return;
+      }
+      if (!editForm.Soyad.trim()) {
+        Alert.alert("Hata", "Soyad alanı boş olamaz");
+        return;
+      }
+
+      // Email validasyonu
+      if (editForm.Email && !validateEmail(editForm.Email)) {
+        Alert.alert("Hata", "Lütfen geçerli bir e-posta adresi giriniz");
+        return;
+      }
+
+      // Telefon validasyonu
+      if (editForm.Telefon && !validatePhoneNumber(editForm.Telefon)) {
+        Alert.alert("Hata", "Lütfen geçerli bir telefon numarası giriniz");
+        return;
+      }
+
       // FormData oluştur
       const formData = new FormData();
       formData.append("Ad", editForm.Ad);
@@ -132,12 +157,12 @@ export default function HocaProfilScreen() {
       formData.append("Telefon", editForm.Telefon);
       formData.append("Cinsiyet", editForm.Cinsiyet);
       formData.append("DogumTarihi", new Date().toISOString());
-      
+
       // Uzmanlıkları array olarak ekle
       uzmanliklar.forEach((uzmanlik, index) => {
         formData.append(`Uzmanlik[${index}]`, uzmanlik);
       });
-      
+
       // PDF sertifika varsa ekle
       if (selectedPdfUri) {
         const pdfFile = {
@@ -320,367 +345,381 @@ export default function HocaProfilScreen() {
               <View className="flex-1 items-center">
                 <Text className="text-white text-2xl font-bold">
                   {trainerProfile.experienceYears}yo
-            </Text>
-            <Text className="text-gray-400 text-sm">Deneyim</Text>
-          </View>
-        </View>
-
-        {/* Profile Details */}
-        <View className="px-6 space-y-4">
-          <View className="flex-row items-center py-3">
-            <Ionicons name="person" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Ad Soyad
-              </Text>
-              <Text className="text-white text-base">
-                {trainerProfile.name}
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row items-center py-3">
-            <Ionicons name="mail" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                E-posta
-              </Text>
-              <Text className="text-white text-base">
-                {trainerProfile.email}
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row items-center py-3">
-            <Ionicons name="trophy" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Deneyim
-              </Text>
-              <Text className="text-white text-base">
-                {trainerProfile.experience} deneyim
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row items-center py-3">
-            <Ionicons name="calendar" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Doğum tarihi
-              </Text>
-              <Text className="text-white text-base">
-                {formatDate(trainerProfile.birthDate)}
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row items-center py-3">
-            <Ionicons name="call" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Telefon numarası
-              </Text>
-              <Text className="text-white text-base">
-                {trainerProfile.phone}
-              </Text>
-            </View>
-          </View>
-
-          {/* Uzmanlık Alanları */}
-          <View className="flex-row items-start py-3">
-            <Ionicons name="fitness" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Uzmanlık Alanları
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {trainerProfile.specialties.length > 0 ? (
-                  trainerProfile.specialties.map((item, index) => (
-                    <View
-                      key={index}
-                      className="bg-[#21BBD5]/20 border border-[#21BBD5] rounded-lg px-3 py-1"
-                    >
-                      <Text className="text-[#21BBD5] text-xs">{item}</Text>
-                    </View>
-                  ))
-                ) : (
-                  <Text className="text-gray-500 text-sm">
-                    Uzmanlık girilmemiş
-                  </Text>
-                )}
+                </Text>
+                <Text className="text-gray-400 text-sm">Deneyim</Text>
               </View>
             </View>
-          </View>
 
-          <View className="flex-row items-center py-3">
-            <Ionicons name="school" size={20} color="#21BBD5" />
-            <View className="ml-4 flex-1">
-              <Text className="text-[#21BBD5] text-sm font-medium mb-2">
-                Sertifika Belgesi
-              </Text>
-              {trainerProfile.certificates ? (
-                <TouchableOpacity
-                  className="flex-row items-center"
-                  onPress={() => {
-                    // PDF'i açma işlemi - gelecekte eklenebilir
-                    Alert.alert(
-                      "Sertifika",
-                      "Sertifika belgesi mevcut",
-                      [{ text: "Tamam" }]
-                    );
-                  }}
-                >
-                  <Ionicons name="document-text" size={16} color="#21BBD5" />
-                  <Text className="text-white text-sm ml-2">
-                    Sertifika Görüntüle
+            {/* Profile Details */}
+            <View className="px-6 space-y-4">
+              <View className="flex-row items-center py-3">
+                <Ionicons name="person" size={20} color="#21BBD5" />
+                <View className="ml-4 flex-1">
+                  <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                    Ad Soyad
                   </Text>
-                </TouchableOpacity>
-              ) : (
-                <Text className="text-gray-500 text-sm">
-                  Sertifika yüklenmemiş
-                </Text>
-              )}
-            </View>
-          </View>
-
-          {/* Bildirimler */}
-          <View className="flex-row items-center justify-between py-3">
-            <View className="flex-row items-center flex-1">
-              <Ionicons name="notifications" size={20} color="#21BBD5" />
-              <View className="ml-4">
-                <Text className="text-[#21BBD5] text-sm font-medium">
-                  Bildirimler aç/kapat
-                </Text>
-              </View>
-            </View>
-            <View className="w-12 h-6 bg-[#21BBD5] rounded-full p-1">
-              <View className="w-4 h-4 bg-white rounded-full ml-auto" />
-            </View>
-          </View>
-        </View>
-      </ScrollView>
-
-      {/* === MODAL (EN DIŞTA OLMALI) === */}
-      <Modal
-        visible={isEditModalVisible}
-        animationType="slide"
-        transparent={false}
-        onRequestClose={() => setIsEditModalVisible(false)}
-      >
-        <View className="flex-1 bg-[#2A2C38]">
-          {/* Modal Header */}
-          <View className="flex-row items-center justify-between p-4 border-b border-[#3A4857]">
-            <TouchableOpacity onPress={() => setIsEditModalVisible(false)}>
-              <Ionicons name="close" size={24} color="white" />
-            </TouchableOpacity>
-            <Text className="text-white text-lg font-semibold">
-              Profili Düzenle
-            </Text>
-            <TouchableOpacity onPress={handleUpdateProfile}>
-              <Text className="text-[#21BBD5] text-base font-medium">
-                Kaydet
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            className="flex-1 px-6 py-4"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Profile Photo */}
-            <View className="items-center mb-6">
-              <TouchableOpacity onPress={pickImage} className="relative">
-                <ProfileAvatar profile={trainerProfile} size="w-24 h-24" />
-                <View className="absolute bottom-0 right-0 bg-[#21BBD5] w-8 h-8 rounded-full items-center justify-center">
-                  <Ionicons name="camera" size={16} color="white" />
+                  <Text className="text-white text-base">
+                    {trainerProfile.name}
+                  </Text>
                 </View>
-              </TouchableOpacity>
-              <Text className="text-gray-400 text-xs mt-2">
-                Fotoğrafı değiştirmek için tıklayın
-              </Text>
-            </View>
-
-            {/* Form Fields */}
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">Ad</Text>
-              <TextInput
-                value={editForm.Ad}
-                onChangeText={(t) => setEditForm({ ...editForm, Ad: t })}
-                placeholder="Adınızı giriniz"
-                placeholderTextColor="#9CA3AF"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-              />
-            </View>
-
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">Soyad</Text>
-              <TextInput
-                value={editForm.Soyad}
-                onChangeText={(t) => setEditForm({ ...editForm, Soyad: t })}
-                placeholder="Soyadınızı giriniz"
-                placeholderTextColor="#9CA3AF"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-              />
-            </View>
-
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">Email</Text>
-              <TextInput
-                value={editForm.Email}
-                onChangeText={(t) => setEditForm({ ...editForm, Email: t })}
-                placeholder="email@example.com"
-                placeholderTextColor="#9CA3AF"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-              />
-            </View>
-
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">
-                Telefon
-              </Text>
-              <TextInput
-                value={editForm.Telefon}
-                onChangeText={(t) => setEditForm({ ...editForm, Telefon: t })}
-                placeholder="0500 000 00 00"
-                placeholderTextColor="#9CA3AF"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-              />
-            </View>
-
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">
-                Cinsiyet
-              </Text>
-              <View className="flex-row space-x-4">
-                <TouchableOpacity
-                  className={`flex-1 p-4 rounded-xl border ${
-                    editForm.Cinsiyet === "erkek"
-                      ? "bg-[#21BBD5] border-[#21BBD5]"
-                      : "bg-[#3A4857] border-[#3A4857]"
-                  }`}
-                  onPress={() =>
-                    setEditForm({ ...editForm, Cinsiyet: "erkek" })
-                  }
-                >
-                  <Text
-                    className={`text-center font-medium ${
-                      editForm.Cinsiyet === "erkek"
-                        ? "text-white"
-                        : "text-gray-400"
-                    }`}
-                  >
-                    Erkek
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  className={`flex-1 p-4 rounded-xl border ${
-                    editForm.Cinsiyet === "kadin"
-                      ? "bg-[#21BBD5] border-[#21BBD5]"
-                      : "bg-[#3A4857] border-[#3A4857]"
-                  }`}
-                  onPress={() =>
-                    setEditForm({ ...editForm, Cinsiyet: "kadin" })
-                  }
-                >
-                  <Text
-                    className={`text-center font-medium ${
-                      editForm.Cinsiyet === "kadin"
-                        ? "text-white"
-                        : "text-gray-400"
-                    }`}
-                  >
-                    Kadın
-                  </Text>
-                </TouchableOpacity>
               </View>
-            </View>
-
-            {/* Sertifika PDF Yükleme */}
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">
-                Sertifika Belgesi (PDF)
-              </Text>
-              <TouchableOpacity
-                onPress={pickPdf}
-                className="bg-[#3A4857] p-4 rounded-xl flex-row items-center justify-between"
-              >
-                <View className="flex-1">
-                  <Text className="text-white text-sm">
-                    {selectedPdfName || "PDF Seç"}
+              <View className="flex-row items-center py-3">
+                <Ionicons name="mail" size={20} color="#21BBD5" />
+                <View className="ml-4 flex-1">
+                  <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                    E-posta
                   </Text>
-                  {selectedPdfName && (
-                    <Text className="text-gray-400 text-xs mt-1">
-                      Dosya seçildi
+                  <Text className="text-white text-base">
+                    {trainerProfile.email}
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row items-center py-3">
+                <Ionicons name="trophy" size={20} color="#21BBD5" />
+                <View className="ml-4 flex-1">
+                  <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                    Deneyim
+                  </Text>
+                  <Text className="text-white text-base">
+                    {trainerProfile.experience} deneyim
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row items-center py-3">
+                <Ionicons name="calendar" size={20} color="#21BBD5" />
+                <View className="ml-4 flex-1">
+                  <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                    Doğum tarihi
+                  </Text>
+                  <Text className="text-white text-base">
+                    {formatDate(trainerProfile.birthDate)}
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row items-center py-3">
+                <Ionicons name="call" size={20} color="#21BBD5" />
+                <View className="ml-4 flex-1">
+                  <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                    Telefon numarası
+                  </Text>
+                  <Text className="text-white text-base">
+                    {trainerProfile.phone}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Uzmanlık Alanları */}
+              <View className="flex-row items-start py-3">
+                <Ionicons name="fitness" size={20} color="#21BBD5" />
+                <View className="ml-4 flex-1">
+                  <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                    Uzmanlık Alanları
+                  </Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    {trainerProfile.specialties.length > 0 ? (
+                      trainerProfile.specialties.map((item, index) => (
+                        <View
+                          key={index}
+                          className="bg-[#21BBD5]/20 border border-[#21BBD5] rounded-lg px-3 py-1"
+                        >
+                          <Text className="text-[#21BBD5] text-xs">{item}</Text>
+                        </View>
+                      ))
+                    ) : (
+                      <Text className="text-gray-500 text-sm">
+                        Uzmanlık girilmemiş
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              </View>
+
+              <View className="flex-row items-center py-3">
+                <Ionicons name="school" size={20} color="#21BBD5" />
+                <View className="ml-4 flex-1">
+                  <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                    Sertifika Belgesi
+                  </Text>
+                  {trainerProfile.certificates ? (
+                    <TouchableOpacity
+                      className="flex-row items-center"
+                      onPress={() => {
+                        // PDF'i açma işlemi - gelecekte eklenebilir
+                        Alert.alert("Sertifika", "Sertifika belgesi mevcut", [
+                          { text: "Tamam" },
+                        ]);
+                      }}
+                    >
+                      <Ionicons
+                        name="document-text"
+                        size={16}
+                        color="#21BBD5"
+                      />
+                      <Text className="text-white text-sm ml-2">
+                        Sertifika Görüntüle
+                      </Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <Text className="text-gray-500 text-sm">
+                      Sertifika yüklenmemiş
                     </Text>
                   )}
                 </View>
-                <Ionicons name="document-attach" size={24} color="#21BBD5" />
-              </TouchableOpacity>
-              {editForm.SertifikaYolu && !selectedPdfName && (
-                <Text className="text-gray-400 text-xs mt-2">
-                  Mevcut: {editForm.SertifikaYolu.split("/").pop()}
-                </Text>
-              )}
-            </View>
-
-            {/* Uzmanlıklar - Admin paneli gibi */}
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">
-                Uzmanlık Alanları
-              </Text>
-              <Text className="text-gray-400 text-xs mb-3">
-                Uzmanlık alanlarınızı seçin (Birden fazla seçilebilir)
-              </Text>
-              
-              {/* Uzmanlık Seçim Listesi */}
-              <View className="flex-row flex-wrap gap-2">
-                {availableSpecialties.map((spec) => (
-                  <TouchableOpacity
-                    key={spec}
-                    className={`px-4 py-2 rounded-full mb-2 ${
-                      uzmanliklar.includes(spec)
-                        ? "bg-[#21BBD5]"
-                        : "bg-[#3A4857] border border-gray-600"
-                    }`}
-                    onPress={() => toggleUzmanlik(spec)}
-                  >
-                    <View className="flex-row items-center">
-                      {uzmanliklar.includes(spec) && (
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={16}
-                          color="white"
-                          style={{ marginRight: 6 }}
-                        />
-                      )}
-                      <Text
-                        className={`text-sm ${
-                          uzmanliklar.includes(spec)
-                            ? "text-white font-semibold"
-                            : "text-gray-300"
-                        }`}
-                      >
-                        {spec}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
               </View>
 
-              {/* Seçili Uzmanlıklar Özeti */}
-              {uzmanliklar.length > 0 && (
-                <View className="mt-4 p-3 bg-[#21BBD5]/10 rounded-xl border border-[#21BBD5]/30">
-                  <Text className="text-[#21BBD5] text-xs font-medium mb-1">
-                    Seçili Uzmanlıklar ({uzmanliklar.length})
+              {/* Bildirimler */}
+              <View className="flex-row items-center justify-between py-3">
+                <View className="flex-row items-center flex-1">
+                  <Ionicons name="notifications" size={20} color="#21BBD5" />
+                  <View className="ml-4">
+                    <Text className="text-[#21BBD5] text-sm font-medium">
+                      Bildirimler aç/kapat
+                    </Text>
+                  </View>
+                </View>
+                <View className="w-12 h-6 bg-[#21BBD5] rounded-full p-1">
+                  <View className="w-4 h-4 bg-white rounded-full ml-auto" />
+                </View>
+              </View>
+            </View>
+          </ScrollView>
+
+          {/* === MODAL (EN DIŞTA OLMALI) === */}
+          <Modal
+            visible={isEditModalVisible}
+            animationType="slide"
+            transparent={false}
+            onRequestClose={() => setIsEditModalVisible(false)}
+          >
+            <View className="flex-1 bg-[#2A2C38]">
+              {/* Modal Header */}
+              <View className="flex-row items-center justify-between p-4 border-b border-[#3A4857]">
+                <TouchableOpacity onPress={() => setIsEditModalVisible(false)}>
+                  <Ionicons name="close" size={24} color="white" />
+                </TouchableOpacity>
+                <Text className="text-white text-lg font-semibold">
+                  Profili Düzenle
+                </Text>
+                <TouchableOpacity onPress={handleUpdateProfile}>
+                  <Text className="text-[#21BBD5] text-base font-medium">
+                    Kaydet
                   </Text>
-                  <Text className="text-white text-sm">
-                    {uzmanliklar.join(", ")}
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                className="flex-1 px-6 py-4"
+                showsVerticalScrollIndicator={false}
+              >
+                {/* Profile Photo */}
+                <View className="items-center mb-6">
+                  <TouchableOpacity onPress={pickImage} className="relative">
+                    <ProfileAvatar profile={trainerProfile} size="w-24 h-24" />
+                    <View className="absolute bottom-0 right-0 bg-[#21BBD5] w-8 h-8 rounded-full items-center justify-center">
+                      <Ionicons name="camera" size={16} color="white" />
+                    </View>
+                  </TouchableOpacity>
+                  <Text className="text-gray-400 text-xs mt-2">
+                    Fotoğrafı değiştirmek için tıklayın
                   </Text>
                 </View>
-              )}
-            </View>
 
-            {/* NOT: Saatlik Ücret, Deneyim Yılı ve Aylık Üye Kapasitesi alanları kaldırıldı */}
-          </ScrollView>
-        </View>
-      </Modal>
+                {/* Form Fields */}
+                <View className="mb-6">
+                  <Text className="text-white text-sm font-medium mb-2">
+                    Ad
+                  </Text>
+                  <TextInput
+                    value={editForm.Ad}
+                    onChangeText={(t) => setEditForm({ ...editForm, Ad: t })}
+                    placeholder="Adınızı giriniz"
+                    placeholderTextColor="#9CA3AF"
+                    className="bg-[#3A4857] text-white p-4 rounded-xl"
+                  />
+                </View>
+
+                <View className="mb-6">
+                  <Text className="text-white text-sm font-medium mb-2">
+                    Soyad
+                  </Text>
+                  <TextInput
+                    value={editForm.Soyad}
+                    onChangeText={(t) => setEditForm({ ...editForm, Soyad: t })}
+                    placeholder="Soyadınızı giriniz"
+                    placeholderTextColor="#9CA3AF"
+                    className="bg-[#3A4857] text-white p-4 rounded-xl"
+                  />
+                </View>
+
+                <View className="mb-6">
+                  <Text className="text-white text-sm font-medium mb-2">
+                    Email
+                  </Text>
+                  <TextInput
+                    value={editForm.Email}
+                    onChangeText={(t) => setEditForm({ ...editForm, Email: t })}
+                    placeholder="email@example.com"
+                    placeholderTextColor="#9CA3AF"
+                    className="bg-[#3A4857] text-white p-4 rounded-xl"
+                  />
+                </View>
+
+                <View className="mb-6">
+                  <Text className="text-white text-sm font-medium mb-2">
+                    Telefon
+                  </Text>
+                  <TextInput
+                    value={editForm.Telefon}
+                    onChangeText={(t) =>
+                      setEditForm({ ...editForm, Telefon: t })
+                    }
+                    placeholder="0500 000 00 00"
+                    placeholderTextColor="#9CA3AF"
+                    className="bg-[#3A4857] text-white p-4 rounded-xl"
+                  />
+                </View>
+
+                <View className="mb-6">
+                  <Text className="text-white text-sm font-medium mb-2">
+                    Cinsiyet
+                  </Text>
+                  <View className="flex-row space-x-4">
+                    <TouchableOpacity
+                      className={`flex-1 p-4 rounded-xl border ${
+                        editForm.Cinsiyet === "erkek"
+                          ? "bg-[#21BBD5] border-[#21BBD5]"
+                          : "bg-[#3A4857] border-[#3A4857]"
+                      }`}
+                      onPress={() =>
+                        setEditForm({ ...editForm, Cinsiyet: "erkek" })
+                      }
+                    >
+                      <Text
+                        className={`text-center font-medium ${
+                          editForm.Cinsiyet === "erkek"
+                            ? "text-white"
+                            : "text-gray-400"
+                        }`}
+                      >
+                        Erkek
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      className={`flex-1 p-4 rounded-xl border ${
+                        editForm.Cinsiyet === "kadin"
+                          ? "bg-[#21BBD5] border-[#21BBD5]"
+                          : "bg-[#3A4857] border-[#3A4857]"
+                      }`}
+                      onPress={() =>
+                        setEditForm({ ...editForm, Cinsiyet: "kadin" })
+                      }
+                    >
+                      <Text
+                        className={`text-center font-medium ${
+                          editForm.Cinsiyet === "kadin"
+                            ? "text-white"
+                            : "text-gray-400"
+                        }`}
+                      >
+                        Kadın
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Sertifika PDF Yükleme */}
+                <View className="mb-6">
+                  <Text className="text-white text-sm font-medium mb-2">
+                    Sertifika Belgesi (PDF)
+                  </Text>
+                  <TouchableOpacity
+                    onPress={pickPdf}
+                    className="bg-[#3A4857] p-4 rounded-xl flex-row items-center justify-between"
+                  >
+                    <View className="flex-1">
+                      <Text className="text-white text-sm">
+                        {selectedPdfName || "PDF Seç"}
+                      </Text>
+                      {selectedPdfName && (
+                        <Text className="text-gray-400 text-xs mt-1">
+                          Dosya seçildi
+                        </Text>
+                      )}
+                    </View>
+                    <Ionicons
+                      name="document-attach"
+                      size={24}
+                      color="#21BBD5"
+                    />
+                  </TouchableOpacity>
+                  {editForm.SertifikaYolu && !selectedPdfName && (
+                    <Text className="text-gray-400 text-xs mt-2">
+                      Mevcut: {editForm.SertifikaYolu.split("/").pop()}
+                    </Text>
+                  )}
+                </View>
+
+                {/* Uzmanlıklar - Admin paneli gibi */}
+                <View className="mb-6">
+                  <Text className="text-white text-sm font-medium mb-2">
+                    Uzmanlık Alanları
+                  </Text>
+                  <Text className="text-gray-400 text-xs mb-3">
+                    Uzmanlık alanlarınızı seçin (Birden fazla seçilebilir)
+                  </Text>
+
+                  {/* Uzmanlık Seçim Listesi */}
+                  <View className="flex-row flex-wrap gap-2">
+                    {availableSpecialties.map((spec) => (
+                      <TouchableOpacity
+                        key={spec}
+                        className={`px-4 py-2 rounded-full mb-2 ${
+                          uzmanliklar.includes(spec)
+                            ? "bg-[#21BBD5]"
+                            : "bg-[#3A4857] border border-gray-600"
+                        }`}
+                        onPress={() => toggleUzmanlik(spec)}
+                      >
+                        <View className="flex-row items-center">
+                          {uzmanliklar.includes(spec) && (
+                            <Ionicons
+                              name="checkmark-circle"
+                              size={16}
+                              color="white"
+                              style={{ marginRight: 6 }}
+                            />
+                          )}
+                          <Text
+                            className={`text-sm ${
+                              uzmanliklar.includes(spec)
+                                ? "text-white font-semibold"
+                                : "text-gray-300"
+                            }`}
+                          >
+                            {spec}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  {/* Seçili Uzmanlıklar Özeti */}
+                  {uzmanliklar.length > 0 && (
+                    <View className="mt-4 p-3 bg-[#21BBD5]/10 rounded-xl border border-[#21BBD5]/30">
+                      <Text className="text-[#21BBD5] text-xs font-medium mb-1">
+                        Seçili Uzmanlıklar ({uzmanliklar.length})
+                      </Text>
+                      <Text className="text-white text-sm">
+                        {uzmanliklar.join(", ")}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* NOT: Saatlik Ücret, Deneyim Yılı ve Aylık Üye Kapasitesi alanları kaldırıldı */}
+              </ScrollView>
+            </View>
+          </Modal>
         </>
       )}
 

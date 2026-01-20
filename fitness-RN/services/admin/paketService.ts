@@ -6,6 +6,7 @@ export interface PackageResponse {
   paket_detayi: string;
   fiyat: number;
   sure_gun: number;
+  ozel_ders_saati?: number;
   populer?: boolean;
   PopulerMi?: boolean;
   Salon?: string;
@@ -19,6 +20,7 @@ export interface PackageRequest {
   paket_detayi: string;
   fiyat: number;
   sure_gun: number;
+  ozel_ders_saati?: number;
   populer: boolean;
   ozellikler: string[];
 }
@@ -32,7 +34,7 @@ export const packageService = {
   // Belirli salon ID'ye göre paketleri getir
   async getPackagesBySalonId(salonId: number): Promise<PackageResponse[]> {
     return await apiClient.get<PackageResponse[]>(
-      `/admin/Paket/salon/${salonId}`
+      `/admin/Paket/salon/${salonId}`,
     );
   },
 
@@ -88,13 +90,14 @@ export function mapPackageToFrontend(pkg: PackageResponse) {
     isPopular: pkg.populer || pkg.PopulerMi || false,
     durationInDays: pkg.sure_gun,
     salon: pkg.Salon,
+    ozelDersSaati: pkg.ozel_ders_saati || 0,
   };
 }
 
 // Frontend verisini backend formatına çevir
 export function mapPackageToBackend(
   pkg: any,
-  salonId: number = 1
+  salonId: number = 1,
 ): PackageRequest {
   // Süreyi güne çevir
   let durationInDays = pkg.durationInDays || 30; // Varsayılan 30 gün
@@ -114,6 +117,7 @@ export function mapPackageToBackend(
     paket_detayi: pkg.description || `${pkg.name} paketi`,
     fiyat: pkg.price,
     sure_gun: durationInDays,
+    ozel_ders_saati: pkg.ozelDersSaati || 0,
     populer: pkg.isPopular || false,
     ozellikler: pkg.features || [],
   };

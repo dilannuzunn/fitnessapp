@@ -11,6 +11,7 @@ import { Text } from "@/components/Text";
 import TimeInput from "@/components/TimeInput";
 import SimpleDropdown from "@/components/SimpleDropdown";
 import { useTrainerStore } from "@/store/trainerStore";
+import { useSalonStore } from "@/store/salonStore";
 import { Ionicons } from "@expo/vector-icons";
 import { type GroupClass } from "@/services/admin/dersService";
 import { trainerService } from "@/services/admin/antrenorService";
@@ -41,6 +42,7 @@ export default function GroupClassModal({
   editingClass,
 }: GroupClassModalProps) {
   const { trainers } = useTrainerStore();
+  const { salons } = useSalonStore();
 
   const [name, setName] = useState("");
   const [startTime, setStartTime] = useState("");
@@ -50,6 +52,10 @@ export default function GroupClassModal({
   const [instructor, setInstructor] = useState("");
   const [trainerId, setTrainerId] = useState<number | null>(null);
   const [availableDays, setAvailableDays] = useState<string[]>([]);
+
+  // Validasyon hata mesajları
+  const [startTimeError, setStartTimeError] = useState("");
+  const [endTimeError, setEndTimeError] = useState("");
 
   useEffect(() => {
     if (editingClass && visible) {
@@ -77,7 +83,7 @@ export default function GroupClassModal({
         ) {
           console.log(
             "Using trainer days from store (edit mode):",
-            trainerFromStore.availability
+            trainerFromStore.availability,
           );
           setAvailableDays(trainerFromStore.availability);
         } else {
@@ -107,8 +113,69 @@ export default function GroupClassModal({
       setInstructor("");
       setTrainerId(null);
       setAvailableDays([]);
+      setStartTimeError("");
+      setEndTimeError("");
     }
   }, [editingClass, visible, trainers]);
+
+  // Başlangıç saati değişince validasyon yap
+  useEffect(() => {
+    if (startTime && salons.length > 0) {
+      const salonMinHour = parseInt(salons[0].CalismaSaatiBas.split(":")[0]);
+      const salonMinMinute = parseInt(salons[0].CalismaSaatiBas.split(":")[1]);
+      const startHour = parseInt(startTime.split(":")[0]);
+      const startMinute = parseInt(startTime.split(":")[1]);
+
+      // Salon açılış saatinden öncesi seçildi mi kontrol et
+      if (
+        startHour < salonMinHour ||
+        (startHour === salonMinHour && startMinute < salonMinMinute)
+      ) {
+        setStartTimeError(
+          `Lütfen ${salons[0].CalismaSaatiBas} sonra bir saat seçiniz`,
+        );
+      } else {
+        setStartTimeError("");
+      }
+
+      // Bitiş saati uyarısını kontrol et
+      if (endTime) {
+        validateEndTime(startTime, endTime);
+      }
+    }
+  }, [startTime, salons]);
+
+  // Bitiş saati değişince validasyon yap
+  useEffect(() => {
+    if (endTime && startTime && salons.length > 0) {
+      validateEndTime(startTime, endTime);
+    }
+  }, [endTime, salons]);
+
+  const validateEndTime = (start: string, end: string) => {
+    const salonMaxHour = parseInt(salons[0].CalismaSaatiBit.split(":")[0]);
+    const salonMaxMinute = parseInt(salons[0].CalismaSaatiBit.split(":")[1]);
+    const endHour = parseInt(end.split(":")[0]);
+    const endMinute = parseInt(end.split(":")[1]);
+    const startHour = parseInt(start.split(":")[0]);
+    const startMinute = parseInt(start.split(":")[1]);
+
+    if (
+      endHour > salonMaxHour ||
+      (endHour === salonMaxHour && endMinute > salonMaxMinute)
+    ) {
+      setEndTimeError(
+        `Lütfen ${salons[0].CalismaSaatiBit} önce bir saat seçiniz`,
+      );
+    } else if (
+      endHour < startHour ||
+      (endHour === startHour && endMinute < startMinute)
+    ) {
+      setEndTimeError("Lütfen ders başlangıç saatinden sonra bir saat seçiniz");
+    } else {
+      setEndTimeError("");
+    }
+  };
 
   const handleSave = () => {
     if (
@@ -121,6 +188,15 @@ export default function GroupClassModal({
       trainerId === null
     ) {
       Alert.alert("Hata", "Lütfen tüm alanları doldurun ve eğitmen seçin");
+      return;
+    }
+
+    // Validasyon hataları kontrol et
+    if (startTimeError || endTimeError) {
+      Alert.alert(
+        "Hata",
+        startTimeError || endTimeError || "Lütfen saat alanlarını kontrol edin",
+      );
       return;
     }
 
@@ -159,7 +235,7 @@ export default function GroupClassModal({
             onClose();
           },
         },
-      ]
+      ],
     );
   };
 
@@ -210,6 +286,11 @@ export default function GroupClassModal({
               onChangeText={setStartTime}
               label="Başlangıç Saati"
             />
+            {startTimeError && (
+              <Text className="text-red-500 text-sm mt-2">
+                {startTimeError}
+              </Text>
+            )}
           </View>
 
           {/* End Time */}
@@ -219,6 +300,9 @@ export default function GroupClassModal({
               onChangeText={setEndTime}
               label="Bitiş Saati"
             />
+            {endTimeError && (
+              <Text className="text-red-500 text-sm mt-2">{endTimeError}</Text>
+            )}
           </View>
 
           {/* Trainer Selection Dropdown - Before Days */}
@@ -248,14 +332,14 @@ export default function GroupClassModal({
                   ) {
                     console.log(
                       "Using trainer days from store:",
-                      trainerFromStore.availability
+                      trainerFromStore.availability,
                     );
                     setAvailableDays(trainerFromStore.availability);
                   } else {
                     // Store'da yoksa backend'den çek
                     console.log(
                       "Fetching trainer days from backend for trainerId:",
-                      id
+                      id,
                     );
                     const days = await trainerService.getTrainerDays(id, []);
                     console.log("Got days from backend:", days);
@@ -289,7 +373,7 @@ export default function GroupClassModal({
                       if (!isAvailable) return;
                       if (isSelected) {
                         setSelectedDays(
-                          selectedDays.filter((d) => d !== dayOption)
+                          selectedDays.filter((d) => d !== dayOption),
                         );
                       } else {
                         setSelectedDays([...selectedDays, dayOption]);

@@ -9,8 +9,10 @@ import {
 } from "react-native";
 import { Text } from "@/components/Text";
 import PhoneNumberInput from "@/components/PhoneNumberInput";
+import EmailInput from "@/components/EmailInput";
 import TimeInput from "@/components/TimeInput";
 import { Ionicons } from "@expo/vector-icons";
+import { validateEmail, validatePhoneNumber } from "@/utils/validationHelper";
 
 interface Salon {
   id: number;
@@ -91,6 +93,18 @@ export default function EditSalonModal({
   const handleSave = useCallback(() => {
     if (!name || !address || !phone || !capacity) {
       Alert.alert("Hata", "Lütfen zorunlu alanları doldurun");
+      return;
+    }
+
+    // Telefon validasyonu
+    if (!validatePhoneNumber(phone.trim())) {
+      Alert.alert("Hata", "Lütfen geçerli bir telefon numarası giriniz");
+      return;
+    }
+
+    // Email validasyonu (eğer doldurulmuşsa)
+    if (email && !validateEmail(email.trim())) {
+      Alert.alert("Hata", "Lütfen geçerli bir e-posta adresi giriniz");
       return;
     }
 
@@ -207,20 +221,14 @@ export default function EditSalonModal({
               />
             </View>
 
-            <View className="mb-6">
-              <Text className="text-white text-base font-medium mb-2">
-                E-posta
-              </Text>
-              <RNTextInput
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="salon@example.com"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
+            <EmailInput
+              value={email}
+              onChangeText={setEmail}
+              label="E-posta"
+              placeholder="salon@example.com"
+              showIcon={true}
+              showValidation={true}
+            />
 
             <View className="mb-6">
               <Text className="text-white text-base font-medium mb-2">

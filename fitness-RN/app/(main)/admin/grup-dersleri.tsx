@@ -13,9 +13,11 @@ import groupLessonService, {
 } from "@/services/admin/dersService";
 import { Ionicons } from "@expo/vector-icons";
 import { useTrainerStore } from "@/store/trainerStore";
+import { useSalonStore } from "@/store/salonStore";
 
 export default function GrupDersleriScreen() {
   const { loadTrainers } = useTrainerStore();
+  const { loadSalons } = useSalonStore();
   const [modalVisible, setModalVisible] = useState(false);
   const [editingClass, setEditingClass] = useState<GroupClass | null>(null);
   const [groupLessons, setGroupLessons] = useState<GroupLesson[]>([]);
@@ -23,6 +25,7 @@ export default function GrupDersleriScreen() {
 
   useEffect(() => {
     loadTrainers();
+    loadSalons();
     loadGroupLessons();
   }, []);
 
@@ -32,7 +35,7 @@ export default function GrupDersleriScreen() {
       const lessons = await groupLessonService.getAllGroupLessons();
       console.log(
         "Loaded group lessons RAW:",
-        JSON.stringify(lessons, null, 2)
+        JSON.stringify(lessons, null, 2),
       );
       setGroupLessons(lessons);
       const mapped = lessons.map(mapGroupLessonToFrontend);
@@ -41,7 +44,7 @@ export default function GrupDersleriScreen() {
       console.error("Failed to load group lessons:", error);
       Alert.alert(
         "Bağlantı Hatası",
-        "Backend sunucusuna bağlanılamadı. Lütfen sunucunun çalıştığından emin olun."
+        "Backend sunucusuna bağlanılamadı. Lütfen sunucunun çalıştığından emin olun.",
       );
       setGroupLessons([]); // Empty array when no data
     } finally {
@@ -63,7 +66,7 @@ export default function GrupDersleriScreen() {
   };
 
   const handleSaveClass = async (
-    classData: any // Tip kontrolünü gevşet
+    classData: any, // Tip kontrolünü gevşet
   ) => {
     try {
       // Trainer ID kontrolü
@@ -114,7 +117,7 @@ export default function GrupDersleriScreen() {
       console.error("Save class error:", error);
       Alert.alert(
         "Hata",
-        error.message || "İşlem gerçekleştirilirken bir hata oluştu."
+        error.message || "İşlem gerçekleştirilirken bir hata oluştu.",
       );
     }
   };

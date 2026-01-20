@@ -75,6 +75,19 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
     // Garanti olsun diye sayı stringi gönderelim.
     formData.append("İzinDurumu", data.onLeave ? "0" : "1");
 
+    // Sertifika PDF Dosyası
+    if (data.certificationFile && typeof data.certificationFile === "string") {
+      // URI'den file object'i oluştur
+      const filename = data.certificationFile.split("/").pop() || "sertifika.pdf";
+      const pdfFile = {
+        uri: data.certificationFile,
+        name: filename,
+        type: "application/pdf",
+      };
+      // @ts-ignore
+      formData.append("SertifikaYolu", pdfFile);
+    }
+
     // Uzmanlıklar (Liste) -> Controller: List<string> Uzmanlik
     if (data.specialties && Array.isArray(data.specialties)) {
       data.specialties.forEach((spec: string, index: number) => {
@@ -100,8 +113,19 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
       "AntrenorBilgi.AylikUyeKapasitesi",
       data.capacity?.toString() || "0"
     );
-    if (data.certification)
-      formData.append("AntrenorBilgi.SertifikaYolu", data.certification);
+
+    // Sertifika PDF Dosyası
+    if (data.certificationFile && typeof data.certificationFile === "string") {
+      // URI'den file object'i oluştur
+      const filename = data.certificationFile.split("/").pop() || "sertifika.pdf";
+      const pdfFile = {
+        uri: data.certificationFile,
+        name: filename,
+        type: "application/pdf",
+      };
+      // @ts-ignore
+      formData.append("AntrenorBilgi.SertifikaYolu", pdfFile);
+    }
 
     // Uzmanlıklar -> AntrenorBilgi.Uzmanliklar
     if (data.specialties && Array.isArray(data.specialties)) {

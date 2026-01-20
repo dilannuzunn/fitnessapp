@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const API_BASE_URL = "http://192.168.1.9:5196/api";
+const API_BASE_URL = "http://localhost:5196/api";
 
 interface RequestOptions {
   headers?: Record<string, string>;
@@ -160,6 +160,45 @@ class ApiClient {
       return (await response.text()) as any;
     } catch (error) {
       console.error(`DELETE ${endpoint} error:`, error);
+      throw error;
+    }
+  }
+
+  async patch<T>(
+    endpoint: string,
+    data?: any,
+    options?: RequestOptions,
+  ): Promise<T> {
+    try {
+      const headers = await this.getHeaders(options);
+      let body;
+
+      if (this.isFormData(data)) {
+        body = data;
+        delete headers["Content-Type"];
+      } else {
+        body = data ? JSON.stringify(data) : undefined;
+      }
+
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        method: "PATCH",
+        headers,
+        body,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `HTTP error! status: ${response.status}`);
+      }
+
+      // Response boş olabilir
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        return await response.json();
+      }
+      return (await response.text()) as any;
+    } catch (error) {
+      console.error(`PATCH ${endpoint} error:`, error);
       throw error;
     }
   }

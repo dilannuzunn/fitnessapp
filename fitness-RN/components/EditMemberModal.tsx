@@ -10,8 +10,10 @@ import {
 } from "react-native";
 import { Text } from "@/components/Text";
 import PhoneNumberInput from "@/components/PhoneNumberInput";
+import EmailInput from "@/components/EmailInput";
 import BirthDateInput from "@/components/BirthDateInput";
 import { Ionicons } from "@expo/vector-icons";
+import { validateEmail, validatePhoneNumber } from "@/utils/validationHelper";
 
 interface Member {
   id?: number;
@@ -47,14 +49,14 @@ export default function EditMemberModal({
   const [email, setEmail] = useState("");
   const [selectedPackage, setSelectedPackage] = useState("");
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(
-    null
+    null,
   );
   const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState("");
   const [emergencyContact, setEmergencyContact] = useState("");
   const [notes, setNotes] = useState("");
   const [packages, setPackages] = useState<Array<{ id: number; name: string }>>(
-    []
+    [],
   );
   const [photo, setPhoto] = useState<string | null>(null);
   // Fotoğraf seçme fonksiyonu
@@ -65,7 +67,7 @@ export default function EditMemberModal({
       if (permission.status !== "granted") {
         Alert.alert(
           "İzin Gerekli",
-          "Fotoğraf seçmek için galeri izni gereklidir"
+          "Fotoğraf seçmek için galeri izni gereklidir",
         );
         return;
       }
@@ -200,6 +202,18 @@ export default function EditMemberModal({
       return;
     }
 
+    // Email validasyonu
+    if (!validateEmail(email.trim())) {
+      Alert.alert("Hata", "Lütfen geçerli bir e-posta adresi giriniz");
+      return;
+    }
+
+    // Telefon validasyonu
+    if (!validatePhoneNumber(phone.trim())) {
+      Alert.alert("Hata", "Lütfen geçerli bir telefon numarası giriniz");
+      return;
+    }
+
     // Doğum tarihini düzgün formata çevir
     let formattedBirthDate = null;
     if (birthDate) {
@@ -208,7 +222,7 @@ export default function EditMemberModal({
         if (parts.length === 3) {
           const [day, month, year] = parts;
           const dateObj = new Date(
-            Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day))
+            Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day)),
           );
           formattedBirthDate = dateObj.toISOString();
         }
@@ -395,19 +409,14 @@ export default function EditMemberModal({
               </View>
             </View>
 
-            <View className="mb-6">
-              <Text className="text-white text-base font-medium mb-2">
-                E-mail *
-              </Text>
-              <RNTextInput
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="ornek@email.com"
-                keyboardType="email-address"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
+            <EmailInput
+              value={email}
+              onChangeText={setEmail}
+              label="E-mail *"
+              placeholder="ornek@email.com"
+              showIcon={true}
+              showValidation={true}
+            />
 
             <BirthDateInput
               value={birthDate}

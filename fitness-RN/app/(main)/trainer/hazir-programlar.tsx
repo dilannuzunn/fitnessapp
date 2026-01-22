@@ -9,8 +9,6 @@ import { useProgramStore, Exercise, Program } from "@/store/programStore";
 import { router, useFocusEffect } from "expo-router";
 import { apiClient } from "../../../services/apiClient";
 
-// Interface'ler artık programStore'dan geliyor
-
 const exerciseCategories = [
   { title: "Full Body", color: "#4F93FF" },
   { title: "Göğüs", color: "#21BBD5" },
@@ -25,7 +23,7 @@ export default function HazirProgramlarScreen() {
   const [expandedPrograms, setExpandedPrograms] = useState<string[]>([]);
   const [backendPrograms, setBackendPrograms] = useState<any[]>([]);
   const [programDetails, setProgramDetails] = useState<{ [key: number]: any }>(
-    {}
+    {},
   );
   const [loading, setLoading] = useState(true);
 
@@ -47,7 +45,7 @@ export default function HazirProgramlarScreen() {
   const fetchProgramDetails = async (programId: number) => {
     try {
       const details = await apiClient.get<any>(
-        `/antrenor/HazirProgram/${programId}`
+        `/antrenor/HazirProgram/${programId}`,
       );
       console.log("✅ Program detayları yüklendi:", details);
       setProgramDetails((prev) => ({
@@ -76,7 +74,7 @@ export default function HazirProgramlarScreen() {
   useFocusEffect(
     useCallback(() => {
       fetchHazirProgramlar();
-    }, [])
+    }, []),
   );
 
   useEffect(() => {
@@ -104,7 +102,7 @@ export default function HazirProgramlarScreen() {
 
   const getCategoryColor = (category: string) => {
     const categoryObj = exerciseCategories.find(
-      (cat) => cat.title === category
+      (cat) => cat.title === category,
     );
     return categoryObj?.color || "#9CA3AF";
   };
@@ -118,13 +116,16 @@ export default function HazirProgramlarScreen() {
   };
 
   const groupExercisesByCategory = (exercises: Exercise[]) => {
-    return exercises.reduce((acc, exercise) => {
-      if (!acc[exercise.category]) {
-        acc[exercise.category] = [];
-      }
-      acc[exercise.category].push(exercise);
-      return acc;
-    }, {} as { [key: string]: Exercise[] });
+    return exercises.reduce(
+      (acc, exercise) => {
+        if (!acc[exercise.category]) {
+          acc[exercise.category] = [];
+        }
+        acc[exercise.category].push(exercise);
+        return acc;
+      },
+      {} as { [key: string]: Exercise[] },
+    );
   };
 
   return (
@@ -137,7 +138,7 @@ export default function HazirProgramlarScreen() {
 
       {/* Header Stats */}
       <View className="px-5 pt-5 pb-2.5">
-        <View className="bg-[#3A3D4A] rounded-2xl p-5 flex-row justify-between items-center">
+        <View className="bg-[#3A4857] rounded-2xl p-5 flex-row justify-between items-center">
           <View>
             <Text className="text-white text-2xl font-bold">
               {backendPrograms.length}
@@ -146,7 +147,7 @@ export default function HazirProgramlarScreen() {
           </View>
 
           <TouchableOpacity
-            className="bg-sky-400 rounded-xl px-4 py-2 flex-row items-center"
+            className="bg-[#21BBD5] rounded-xl px-4 py-2 flex-row items-center"
             onPress={() => router.push("/(main)/trainer/antrenman-takibi")}
           >
             <Ionicons name="add" size={16} color="white" />
@@ -160,18 +161,18 @@ export default function HazirProgramlarScreen() {
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="px-5 pb-24">
           {/* Backend'den Gelen Programlar */}
-          {backendPrograms.length > 0 ? (
+          {backendPrograms.length > 0 && (
             <View className="mb-6">
               {backendPrograms.map((program: any) => {
                 const isExpanded = expandedPrograms.includes(
-                  program.ProgramId.toString()
+                  program.ProgramId.toString(),
                 );
 
                 return (
                   <View key={program.ProgramId} className="mb-4">
                     <TouchableOpacity
-                      className={`bg-[#3A3D4A] rounded-2xl p-5 border ${
-                        isExpanded ? "border-sky-400/40" : "border-[#4A5568]"
+                      className={`bg-[#3A4857] rounded-2xl p-5 border ${
+                        isExpanded ? "border-[#21BBD5]/40" : "border-[#4A5568]"
                       }`}
                       onPress={() =>
                         toggleProgram(program.ProgramId.toString())
@@ -185,7 +186,7 @@ export default function HazirProgramlarScreen() {
                           <Text className="text-gray-400 text-xs">
                             {program.HareketSayisi || 0} hareket •
                             {new Date(
-                              program.OlusturulmaTarihi
+                              program.OlusturulmaTarihi,
                             ).toLocaleDateString("tr-TR")}
                           </Text>
                         </View>
@@ -205,10 +206,10 @@ export default function HazirProgramlarScreen() {
                                     style: "destructive",
                                     onPress: () =>
                                       handleDeleteBackendProgram(
-                                        program.ProgramId
+                                        program.ProgramId,
                                       ),
                                   },
-                                ]
+                                ],
                               );
                             }}
                           >
@@ -221,7 +222,7 @@ export default function HazirProgramlarScreen() {
                           <Ionicons
                             name={isExpanded ? "chevron-up" : "chevron-down"}
                             size={20}
-                            color="#87CEEB"
+                            color="#21BBD5"
                           />
                         </View>
                       </View>
@@ -229,16 +230,16 @@ export default function HazirProgramlarScreen() {
 
                     {/* Program Detayları - Backend detayını göster */}
                     {isExpanded && (
-                      <View className="bg-[#2A2C38] rounded-xl mt-2 p-4 border border-[#4A5568]">
+                      <View className="bg-[#2A2C38] rounded-xl mt-2 p-4 border border-[#21BBD5]/20">
                         <View className="flex-row items-center mb-3">
-                          <View className="w-8 h-8 rounded-lg items-center justify-center mr-2 bg-sky-400/20">
+                          <View className="w-8 h-8 rounded-lg items-center justify-center mr-2 bg-[#21BBD5]/20">
                             <Ionicons
                               name="fitness-outline"
                               size={16}
                               color="#21BBD5"
                             />
                           </View>
-                          <Text className="text-sky-400 text-base font-semibold mr-2">
+                          <Text className="text-[#21BBD5] text-base font-semibold mr-2">
                             Program Hareketleri
                           </Text>
                         </View>
@@ -251,10 +252,10 @@ export default function HazirProgramlarScreen() {
                                 (hareket: any, index: number) => (
                                   <View
                                     key={index}
-                                    className="flex-row items-center mb-2 bg-[#3A3D4A] rounded-lg p-3"
+                                    className="flex-row items-center mb-2 bg-[#2A2C38] rounded p-3"
                                   >
-                                    <View className="w-6 h-6 rounded-full bg-sky-400/20 items-center justify-center mr-3">
-                                      <Text className="text-sky-400 text-xs font-bold">
+                                    <View className="w-6 h-6 rounded-full bg-[#21BBD5]/20 items-center justify-center mr-3">
+                                      <Text className="text-[#21BBD5] text-xs font-bold">
                                         {index + 1}
                                       </Text>
                                     </View>
@@ -265,7 +266,7 @@ export default function HazirProgramlarScreen() {
                                         "Hareket adı bulunamadı"}
                                     </Text>
                                   </View>
-                                )
+                                ),
                               )
                             ) : (
                               <View className="items-center py-4">
@@ -284,7 +285,7 @@ export default function HazirProgramlarScreen() {
                                 {"\n"}
                                 Oluşturulma:{" "}
                                 {new Date(
-                                  program.OlusturulmaTarihi
+                                  program.OlusturulmaTarihi,
                                 ).toLocaleDateString("tr-TR")}
                               </Text>
                             </View>
@@ -302,7 +303,7 @@ export default function HazirProgramlarScreen() {
                 );
               })}
             </View>
-          ) : null}
+          )}
 
           {/* Local Hazır Programlar Başlığı */}
           {templatePrograms.length > 0 && (
@@ -315,14 +316,14 @@ export default function HazirProgramlarScreen() {
           {templatePrograms.map((program: Program) => {
             const isExpanded = expandedPrograms.includes(program.id);
             const exercisesByCategory = groupExercisesByCategory(
-              program.exercises
+              program.exercises,
             );
 
             return (
               <View key={program.id} className="mb-4">
                 <TouchableOpacity
-                  className={`bg-[#3A3D4A] rounded-2xl p-5 border ${
-                    isExpanded ? "border-sky-400/40" : "border-[#4A5568]"
+                  className={`bg-[#3A4857] rounded-2xl p-5 border ${
+                    isExpanded ? "border-[#21BBD5]/40" : "border-[#4A5568]"
                   }`}
                   onPress={() => toggleProgram(program.id)}
                 >
@@ -352,7 +353,7 @@ export default function HazirProgramlarScreen() {
                                 style: "destructive",
                                 onPress: () => deleteTemplate(program.id),
                               },
-                            ]
+                            ],
                           );
                         }}
                       >
@@ -365,7 +366,7 @@ export default function HazirProgramlarScreen() {
                       <Ionicons
                         name={isExpanded ? "chevron-up" : "chevron-down"}
                         size={20}
-                        color="#87CEEB"
+                        color="#21BBD5"
                       />
                     </View>
                   </View>
@@ -373,7 +374,7 @@ export default function HazirProgramlarScreen() {
 
                 {/* Program Detayları */}
                 {isExpanded && (
-                  <View className="bg-[#2A2C38] rounded-xl mt-2 p-4 border border-[#4A5568]">
+                  <View className="bg-[#2A2C38] rounded-xl mt-2 p-4 border border-[#21BBD5]/20">
                     {Object.entries(exercisesByCategory).map(
                       ([category, exercises]: [string, Exercise[]]) => (
                         <View key={category} className="mb-4">
@@ -426,7 +427,7 @@ export default function HazirProgramlarScreen() {
                             ))}
                           </View>
                         </View>
-                      )
+                      ),
                     )}
                   </View>
                 )}
@@ -436,8 +437,8 @@ export default function HazirProgramlarScreen() {
 
           {/* Hiç program yoksa mesaj göster */}
           {templatePrograms.length === 0 && backendPrograms.length === 0 && (
-            <View className="bg-[#3A3D4A] rounded-2xl p-10 items-center border border-[#4A5568] border-dashed mt-10">
-              <Ionicons name="fitness-outline" size={48} color="#9CA3AF" />
+            <View className="bg-[#3A4857] rounded-2xl p-10 items-center border border-[#21BBD5]/30 border-dashed mt-10">
+              <Ionicons name="fitness-outline" size={48} color="#21BBD5" />
               <Text className="text-gray-400 text-lg font-semibold mt-4 text-center">
                 Henüz hazır program yok
               </Text>
@@ -445,7 +446,7 @@ export default function HazirProgramlarScreen() {
                 Antrenman takibi sayfasından yeni program oluşturun
               </Text>
               <TouchableOpacity
-                className="bg-sky-400 rounded-xl px-5 py-3 mt-4"
+                className="bg-[#21BBD5] rounded-xl px-5 py-3 mt-4"
                 onPress={() => router.push("/(main)/trainer/antrenman-takibi")}
               >
                 <Text className="text-white text-sm font-semibold">
@@ -454,6 +455,52 @@ export default function HazirProgramlarScreen() {
               </TouchableOpacity>
             </View>
           )}
+
+          {/* Nasıl Kullanılır Kılavuzu */}
+          <View className="bg-[#3A4857] rounded-xl p-4 mb-6">
+            <View className="flex-row items-center mb-3">
+              <Ionicons name="help-circle-outline" size={20} color="#21BBD5" />
+              <Text className="text-white text-base font-bold ml-2">
+                Nasıl Kullanılır?
+              </Text>
+            </View>
+            <View className="gap-2">
+              <View className="flex-row items-start">
+                <View className="w-6 h-6 rounded-full bg-[#21BBD5]/20 items-center justify-center mr-3 mt-0.5">
+                  <Text className="text-[#21BBD5] text-xs font-bold">1</Text>
+                </View>
+                <Text className="text-gray-300 text-sm flex-1">
+                  Program kartlarına tıklayarak detaylarını görüntüleyin
+                </Text>
+              </View>
+              <View className="flex-row items-start">
+                <View className="w-6 h-6 rounded-full bg-[#21BBD5]/20 items-center justify-center mr-3 mt-0.5">
+                  <Text className="text-[#21BBD5] text-xs font-bold">2</Text>
+                </View>
+                <Text className="text-gray-300 text-sm flex-1">
+                  Çöp kutusu ikonuna tıklayarak istemediğiniz programları silin
+                </Text>
+              </View>
+              <View className="flex-row items-start">
+                <View className="w-6 h-6 rounded-full bg-[#21BBD5]/20 items-center justify-center mr-3 mt-0.5">
+                  <Text className="text-[#21BBD5] text-xs font-bold">3</Text>
+                </View>
+                <Text className="text-gray-300 text-sm flex-1">
+                  "Yeni Program" butonu ile antrenman takibi sayfasına gidip
+                  yeni program oluşturun
+                </Text>
+              </View>
+              <View className="flex-row items-start">
+                <View className="w-6 h-6 rounded-full bg-[#21BBD5]/20 items-center justify-center mr-3 mt-0.5">
+                  <Text className="text-[#21BBD5] text-xs font-bold">4</Text>
+                </View>
+                <Text className="text-gray-300 text-sm flex-1">
+                  Oluşturulan programlar otomatik olarak bu sayfada
+                  görüntülenecektir
+                </Text>
+              </View>
+            </View>
+          </View>
         </View>
       </ScrollView>
 

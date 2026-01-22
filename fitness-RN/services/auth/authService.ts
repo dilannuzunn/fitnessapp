@@ -24,18 +24,35 @@ interface VerifyResponse {
 export const authService = {
   async sendCode(email: string): Promise<LoginResponse> {
     try {
+      console.log("🔄 Doğrulama kodu gönderiliyor:", email);
+      console.log("📍 API URL:", "/DogrulamaKodlari/kod-gonder");
+
       const data = await apiClient.post<LoginResponse>(
         "/DogrulamaKodlari/kod-gonder",
         { email },
-        { requireAuth: false }
+        { requireAuth: false },
       );
 
+      console.log("✅ Kod gönderme başarılı:", data);
       return {
         success: true,
         message: data.message || "Kod gönderildi",
       };
     } catch (error) {
-      console.error("Send code error:", error);
+      console.error("❌ Send code error:", error);
+
+      // Network hatası kontrolü
+      if (
+        error instanceof TypeError &&
+        error.message === "Network request failed"
+      ) {
+        return {
+          success: false,
+          message:
+            "Sunucuya bağlanılamıyor. Backend'in çalıştığından emin olun.",
+        };
+      }
+
       return {
         success: false,
         message: "Bağlantı hatası. Lütfen tekrar deneyin.",
@@ -51,7 +68,7 @@ export const authService = {
           Email: email,
           Code: code,
         },
-        { requireAuth: false }
+        { requireAuth: false },
       );
 
       // Login başarılı - token'ı AsyncStorage'a kaydet

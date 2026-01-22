@@ -46,7 +46,7 @@ const AccordionItem = ({
   });
 
   return (
-    <View className="bg-[#3A3D4A] rounded-2xl mb-4 overflow-hidden">
+    <View className="bg-[#3A4857] rounded-2xl mb-4 overflow-hidden">
       <TouchableOpacity
         onPress={onToggle}
         className="p-5 flex-row justify-between items-center"
@@ -56,8 +56,8 @@ const AccordionItem = ({
             <Text className="text-white text-lg font-bold mr-3">
               {item.name}
             </Text>
-            <View className="px-2 py-1 rounded-xl bg-green-500/20">
-              <Text className="text-xs font-semibold text-green-500">
+            <View className="px-2 py-1 rounded-xl bg-[#21BBD5]/20">
+              <Text className="text-xs font-semibold text-[#21BBD5]">
                 {item.currentStudents}/{item.capacity}
               </Text>
             </View>
@@ -81,7 +81,7 @@ const AccordionItem = ({
         <View className="bg-[#2A2C38] px-5 pt-4 pb-5">
           <View className="flex-row items-center mb-3">
             <Ionicons name="people" size={16} color="#21BBD5" />
-            <Text className="text-cyan-400 text-sm font-semibold ml-2">
+            <Text className="text-[#21BBD5] text-sm font-semibold ml-2">
               Katılan Öğrenciler (Son 5)
             </Text>
           </View>
@@ -95,7 +95,7 @@ const AccordionItem = ({
                     : "border-b border-[#4A5568]"
                 }`}
               >
-                <View className="w-8 h-8 rounded-2xl bg-purple-500 items-center justify-center mr-3">
+                <View className="w-8 h-8 rounded-2xl bg-[#4ECDC4] items-center justify-center mr-3">
                   <Text className="text-white text-xs font-bold">
                     {participant
                       .split(" ")
@@ -173,10 +173,10 @@ export default function GrupDersleriScreen() {
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Stats Cards */}
         <View className="flex-row mx-6 mt-5 mb-5 justify-between">
-          <View className="bg-[#3A3D4A] rounded-xl p-4 flex-1 mr-2">
+          <View className="bg-[#3A4857] rounded-xl p-4 flex-1 mr-2">
             <View className="flex-row items-center justify-between">
               <View>
-                <Text className="text-cyan-400 text-2xl font-bold">
+                <Text className="text-[#21BBD5] text-2xl font-bold">
                   {groupClasses.length}
                 </Text>
                 <Text className="text-gray-400 text-xs">Aktif Ders</Text>
@@ -185,18 +185,18 @@ export default function GrupDersleriScreen() {
             </View>
           </View>
 
-          <View className="bg-[#3A3D4A] rounded-xl p-4 flex-1 ml-2">
+          <View className="bg-[#3A4857] rounded-xl p-4 flex-1 ml-2">
             <View className="flex-row items-center justify-between">
               <View>
-                <Text className="text-green-500 text-2xl font-bold">
+                <Text className="text-[#4ECDC4] text-2xl font-bold">
                   {groupClasses.reduce(
                     (total, cls) => total + cls.currentStudents,
-                    0
+                    0,
                   )}
                 </Text>
                 <Text className="text-gray-400 text-xs">Toplam Katılımcı</Text>
               </View>
-              <Ionicons name="people" size={24} color="#10B981" />
+              <Ionicons name="people" size={24} color="#4ECDC4" />
             </View>
           </View>
         </View>
@@ -216,8 +216,8 @@ export default function GrupDersleriScreen() {
               />
             ))
           ) : (
-            <View className="bg-[#3A3D4A] rounded-2xl p-8 items-center">
-              <Ionicons name="fitness-outline" size={48} color="#9CA3AF" />
+            <View className="bg-[#3A4857] rounded-2xl p-8 items-center">
+              <Ionicons name="fitness-outline" size={48} color="#21BBD5" />
               <Text className="text-gray-400 text-lg font-semibold mt-4">
                 Henüz grup dersi yok
               </Text>

@@ -30,7 +30,7 @@ export default function AntrenmanTakibiScreen() {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [hazirProgramlar, setHazirProgramlar] = useState<any[]>([]);
   const [backendHareketler, setBackendHareketler] = useState<BackendHareket[]>(
-    []
+    [],
   );
   const [exerciseCategories, setExerciseCategories] = useState<
     ExerciseCategory[]
@@ -40,9 +40,8 @@ export default function AntrenmanTakibiScreen() {
   // Backend'den hareketleri çek
   const fetchHareketler = async () => {
     try {
-      const data: BackendHareket[] = await apiClient.get<BackendHareket[]>(
-        "/uye/Hareket"
-      );
+      const data: BackendHareket[] =
+        await apiClient.get<BackendHareket[]>("/uye/Hareket");
       console.log("✅ Hareketler yüklendi:", data);
       setBackendHareketler(data);
       setTotalExercises(data.length);
@@ -85,7 +84,7 @@ export default function AntrenmanTakibiScreen() {
         exercises: categoryMap[categoryName],
         color: categoryColors[index % categoryColors.length],
         icon: categoryIcons[index % categoryIcons.length],
-      })
+      }),
     );
     setExerciseCategories(categories);
   };
@@ -98,7 +97,7 @@ export default function AntrenmanTakibiScreen() {
       setHazirProgramlar(data);
       const toplam = data.reduce(
         (sum: number, program: any) => sum + (program.HareketSayisi || 0),
-        0
+        0,
       );
       setTotalExercises(toplam || 36);
     } catch (error) {
@@ -112,7 +111,7 @@ export default function AntrenmanTakibiScreen() {
       console.log("🔍 Modal'dan gelen data:", programData);
       console.log(
         "🔍 Backend hareketler:",
-        backendHareketler.map((h) => h.HareketAdi)
+        backendHareketler.map((h) => h.HareketAdi),
       );
 
       // Seçilen hareket isimlerini ID'lere çevir
@@ -120,7 +119,7 @@ export default function AntrenmanTakibiScreen() {
       if (programData.selectedExercises) {
         for (const exerciseName of programData.selectedExercises) {
           const hareket = backendHareketler.find(
-            (h) => h.HareketAdi === exerciseName
+            (h) => h.HareketAdi === exerciseName,
           );
           if (hareket) {
             hareketIds.push(hareket.HareketId);
@@ -147,7 +146,7 @@ export default function AntrenmanTakibiScreen() {
 
       const result = await apiClient.post<any>(
         "/antrenor/HazirProgram",
-        requestBody
+        requestBody,
       );
       console.log("✅ Program oluşturuldu:", result);
       fetchHazirProgramlar();
@@ -173,194 +172,113 @@ export default function AntrenmanTakibiScreen() {
       />
 
       <ScrollView
-        className="flex-1"
+        className="flex-1 px-6 py-4"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
       >
-        {/* Program Oluştur Butonu - Enhanced */}
-        <View className="mx-6 mt-6">
-          <TouchableOpacity
-            className="rounded-3xl p-6 shadow-lg"
-            style={{
-              backgroundColor: "#21BBD5",
-              shadowColor: "#21BBD5",
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.3,
-              shadowRadius: 20,
-              elevation: 8,
-            }}
-            onPress={() => setIsCreateModalVisible(true)}
-            activeOpacity={0.9}
-          >
-            <View className="flex-row items-center justify-between">
-              <View className="flex-1">
-                <Text className="text-white text-xl font-bold mb-2">
-                  Program Oluştur
-                </Text>
-                <Text className="text-white/80 text-base">
-                  Aşağıdaki hareketlerden seçerek özel program oluştur
-                </Text>
-                <View className="flex-row items-center mt-3">
-                  <View className="w-2 h-2 bg-white/60 rounded-full mr-2" />
-                  <Text className="text-white/70 text-sm">Hızlı ve kolay</Text>
-                </View>
-              </View>
-              <View className="w-14 h-14 bg-white/20 rounded-2xl items-center justify-center">
-                <Ionicons name="add-circle" size={28} color="white" />
-              </View>
+        {/* Program Oluştur */}
+        <TouchableOpacity
+          className="bg-[#3A4857] rounded-xl p-5 mb-6"
+          onPress={() => setIsCreateModalVisible(true)}
+        >
+          <View className="flex-row items-center justify-between">
+            <View className="flex-1">
+              <Text className="text-white text-lg font-bold mb-1">
+                Yeni Program Oluştur
+              </Text>
+              <Text className="text-gray-400 text-sm">
+                Hareketlerden seçerek özel program oluşturun
+              </Text>
             </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Stats Section */}
-        <View className="mx-6 mt-6 mb-2">
-          <View className="flex-row justify-between">
-            <View className="bg-[#3A3D4A] rounded-2xl p-4 flex-1 mr-2 border border-[#4A5568]">
-              <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-[#4F93FF] text-2xl font-bold">
-                  {totalExercises}
-                </Text>
-                <Ionicons name="fitness" size={20} color="#4F93FF" />
-              </View>
-              <Text className="text-gray-400 text-sm">Toplam Hareket</Text>
+            <View className="bg-[#21BBD5] w-12 h-12 rounded-full items-center justify-center">
+              <Ionicons name="add" size={24} color="white" />
             </View>
+          </View>
+        </TouchableOpacity>
 
-            <View className="bg-[#3A3D4A] rounded-2xl p-4 flex-1 ml-2 border border-[#4A5568]">
-              <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-[#21BBD5] text-2xl font-bold">
-                  {hazirProgramlar.length}
-                </Text>
-                <Ionicons name="grid" size={20} color="#21BBD5" />
-              </View>
-              <Text className="text-gray-400 text-sm">Hazır Program</Text>
+        {/* İstatistikler */}
+        <View className="bg-[#3A4857] rounded-xl p-5 mb-6">
+          <Text className="text-white text-lg font-bold mb-3">
+            Mevcut Hareketler
+          </Text>
+          <View className="flex-row items-center gap-4">
+            <View className="flex-row items-center">
+              <Ionicons name="fitness" size={16} color="#21BBD5" />
+              <Text className="text-[#21BBD5] text-sm ml-1">
+                {totalExercises} Toplam Hareket
+              </Text>
+            </View>
+            <View className="flex-row items-center">
+              <Ionicons name="layers" size={16} color="#21BBD5" />
+              <Text className="text-[#21BBD5] text-sm ml-1">
+                {exerciseCategories.length} Kategori
+              </Text>
             </View>
           </View>
         </View>
 
-        {/* Hareketler Bölümü - Enhanced */}
-        <View className="mx-6 mt-8">
-          <View className="flex-row items-center justify-between mb-6">
-            <View>
-              <Text className="text-white text-2xl font-bold">
-                Mevcut Hareketler
-              </Text>
-              <Text className="text-gray-400 text-base mt-1">
-                Program oluştururken bu hareketlerden seçebilirsiniz
-              </Text>
-            </View>
-            <View className="bg-[#3A3D4A] rounded-full p-2">
-              <Ionicons name="options" size={20} color="#9ca3af" />
-            </View>
-          </View>
-
-          {/* Kategoriler - Enhanced */}
+        {/* Hareket Kategorileri */}
+        <View className="gap-4 mb-6">
           {exerciseCategories.map((category, index) => (
-            <View key={index} className="mb-8">
-              {/* Kategori Başlığı - Enhanced */}
-              <View className="bg-[#3A3D4A] rounded-2xl p-4 mb-4 border border-[#4A5568]">
-                <View className="flex-row items-center justify-between">
+            <View key={index} className="bg-[#3A4857] rounded-xl p-5">
+              <View className="flex-row justify-between items-start mb-3">
+                <View className="flex-1">
+                  <Text className="text-white text-lg font-bold mb-1">
+                    {category.title}
+                  </Text>
                   <View className="flex-row items-center">
-                    <View
-                      className="w-12 h-12 rounded-xl items-center justify-center mr-4"
-                      style={{ backgroundColor: category.color + "20" }}
-                    >
-                      <Ionicons
-                        name={category.icon as any}
-                        size={24}
-                        color={category.color}
-                      />
-                    </View>
-                    <View>
-                      <Text
-                        className="text-lg font-bold"
-                        style={{ color: category.color }}
-                      >
-                        {category.title}
-                      </Text>
-                      <Text className="text-gray-400 text-sm">
-                        {category.exercises.length} hareket mevcut
-                      </Text>
-                    </View>
-                  </View>
-                  <View className="bg-[#4A5568] rounded-full px-3 py-1">
-                    <Text className="text-gray-300 text-xs font-medium">
-                      {category.exercises.length}
+                    <Ionicons name="fitness" size={16} color="#21BBD5" />
+                    <Text className="text-[#21BBD5] text-sm ml-1">
+                      {category.exercises.length} hareket mevcut
                     </Text>
                   </View>
                 </View>
               </View>
 
-              {/* Hareket Listesi - Enhanced Grid */}
-              <View className="flex-row flex-wrap -mx-1">
-                {category.exercises.map((hareket, hareketIndex) => (
-                  <View
-                    key={`${hareket.HareketId}-${hareketIndex}`}
-                    className="w-1/2 px-1 mb-2"
-                  >
-                    <TouchableOpacity
-                      className="bg-[#3A3D4A] rounded-2xl p-4 border border-[#4A5568]"
-                      style={{
-                        shadowColor: category.color,
-                        shadowOffset: { width: 0, height: 4 },
-                        shadowOpacity: 0.1,
-                        shadowRadius: 8,
-                        elevation: 3,
-                      }}
-                      activeOpacity={0.8}
-                      onPress={() => setIsCreateModalVisible(true)}
-                    >
-                      {/* Header */}
-                      <View className="flex-row items-center justify-between mb-3">
-                        <View
-                          className="w-8 h-8 rounded-lg items-center justify-center"
-                          style={{ backgroundColor: category.color + "20" }}
-                        >
-                          <View
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: category.color }}
-                          />
-                        </View>
-                        <View className="flex-row items-center">
-                          <Text className="text-gray-400 text-xs mr-2">
-                            {hareket.ZorlukSeviyesi}
-                          </Text>
-                          <Ionicons
-                            name="add-circle-outline"
-                            size={16}
-                            color={category.color}
-                          />
-                        </View>
+              <View>
+                <Text className="text-gray-300 text-sm font-semibold mb-2">
+                  Örnek Hareketler:
+                </Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {category.exercises
+                    .slice(0, 3)
+                    .map((hareket, hareketIndex) => (
+                      <View
+                        key={hareketIndex}
+                        className="bg-[#2A2C38] px-3 py-2 rounded flex-row items-center gap-2"
+                      >
+                        <Text className="text-white text-sm">
+                          {hareket.HareketAdi}
+                        </Text>
+                        <Text className="text-[#21BBD5] text-xs px-2 py-1 rounded bg-[#21BBD5]/20">
+                          {hareket.ZorlukSeviyesi}
+                        </Text>
                       </View>
-
-                      {/* Content */}
-                      <Text className="text-white text-sm font-semibold mb-1">
-                        {hareket.HareketAdi}
-                      </Text>
-                      <Text className="text-gray-500 text-xs">
-                        Programa eklemek için tıklayın
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
+                    ))}
+                  {category.exercises.length > 3 && (
+                    <Text className="text-[#21BBD5] text-xs bg-[#21BBD5]/20 px-2 py-1 rounded">
+                      +{category.exercises.length - 3} daha
+                    </Text>
+                  )}
+                </View>
               </View>
             </View>
           ))}
         </View>
 
-        {/* Alt Bilgi */}
-        <View className="mx-6 mb-8">
-          <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/20 rounded-2xl p-4">
-            <View className="flex-row items-center">
-              <Ionicons name="information-circle" size={20} color="#21BBD5" />
-              <Text className="text-[#21BBD5] text-sm font-semibold ml-2">
-                Nasıl Çalışır?
-              </Text>
-            </View>
-            <Text className="text-gray-300 text-sm mt-2 leading-5">
-              1. "Program Oluştur" butonuna tıklayın{"\n"}
-              2. Program adını girin{"\n"}
-              3. Yukarıdaki kategorilerden istediğiniz hareketleri seçin{"\n"}
-              4. Programınız "Hazır Programlar" sekmesinde görünecek
+        {/* Nasıl Kullanılır */}
+        <View className="bg-[#3A4857] rounded-xl p-4 mb-6">
+          <Text className="text-white text-base font-bold mb-2">
+            Nasıl Kullanılır?
+          </Text>
+          <View className="gap-1">
+            <Text className="text-gray-300 text-sm">
+              • "Yeni Program Oluştur" butonuna tıklayın
+            </Text>
+            <Text className="text-gray-300 text-sm">
+              • Program adı girin ve hareketleri seçin
+            </Text>
+            <Text className="text-gray-300 text-sm">
+              • Kaydet butonuna tıklayarak programınızı oluşturun
             </Text>
           </View>
         </View>

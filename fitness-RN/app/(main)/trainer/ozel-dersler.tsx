@@ -64,7 +64,7 @@ export default function OzelDerslerScreen() {
       case "scheduled":
         return "#21BBD5";
       case "completed":
-        return "#10B981";
+        return "#4ECDC4";
       case "cancelled":
         return "#EF4444";
       default:
@@ -91,7 +91,7 @@ export default function OzelDerslerScreen() {
         borderRadius: 16,
         padding: 20,
         marginBottom: 16,
-        backgroundColor: "#3A3D4A",
+        backgroundColor: "#3A4857",
         borderLeftWidth: 4,
         borderLeftColor: getStatusColor(item.status),
       }}
@@ -284,7 +284,7 @@ export default function OzelDerslerScreen() {
               padding: 16,
               flex: 1,
               marginRight: 8,
-              backgroundColor: "#3A3D4A",
+              backgroundColor: "#3A4857",
             }}
           >
             <View
@@ -321,7 +321,7 @@ export default function OzelDerslerScreen() {
               padding: 16,
               flex: 1,
               marginLeft: 8,
-              backgroundColor: "#3A3D4A",
+              backgroundColor: "#3A4857",
             }}
           >
             <View
@@ -336,7 +336,7 @@ export default function OzelDerslerScreen() {
                   style={{
                     fontSize: 24,
                     fontWeight: "bold",
-                    color: "#10B981",
+                    color: "#4ECDC4",
                   }}
                 >
                   {
@@ -351,7 +351,7 @@ export default function OzelDerslerScreen() {
               <Ionicons
                 name="checkmark-circle-outline"
                 size={24}
-                color="#10B981"
+                color="#4ECDC4"
               />
             </View>
           </View>
@@ -379,7 +379,7 @@ export default function OzelDerslerScreen() {
                 borderRadius: 20,
                 marginRight: 12,
                 backgroundColor:
-                  selectedFilter === filter.key ? "#21BBD5" : "#3A3D4A",
+                  selectedFilter === filter.key ? "#21BBD5" : "#3A4857",
               }}
             >
               <Text

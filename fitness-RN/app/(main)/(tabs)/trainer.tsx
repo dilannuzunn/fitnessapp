@@ -20,11 +20,13 @@ import { useCallback } from "react";
 
 // API_BASE_URL kaldırıldı, apiClient kullanılacak
 import { useAuthStore } from "@/store/authStore";
+import { trainerNotificationService } from "@/services/trainer/trainerNotificationService";
 
 export default function TrainerScreen() {
   const { clearAuth } = useAuthStore();
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const [userInfo, setUserInfo] = useState({
     name: "", // boş başlatıyoruz, API'den alacağız
@@ -54,9 +56,16 @@ export default function TrainerScreen() {
       console.log("🔐 Token:", token);
       console.log("👤 User ID:", userId);
 
+      // Trainer bilgilerini ve bildirim sayısını paralel olarak getir
+      const [data, notificationCount] = await Promise.all([
+        apiClient.get<any>(`/admin/Antrenor/${userId}`),
+        trainerNotificationService.getUnreadCount(),
+      ]);
 
-      const data = await apiClient.get<any>(`/admin/Antrenor/${userId}`);
       console.log("✅ Trainer data received:", data);
+      console.log("🔔 Unread notifications:", notificationCount);
+
+      setUnreadCount(notificationCount);
 
       // Kullanıcı bilgilerini güncelle
       setUserInfo((prev) => ({
@@ -93,7 +102,7 @@ export default function TrainerScreen() {
     useCallback(() => {
       console.log("🔄 Trainer screen focused, refreshing data...");
       fetchTrainer();
-    }, [fetchTrainer])
+    }, [fetchTrainer]),
   );
 
   const menuItems = [
@@ -151,19 +160,40 @@ export default function TrainerScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      <PageHeader
-        title="DIDPOOLFIT"
-        showBackButton={true}
-        showMenuButton={false}
-      />
+      {/* Custom Header */}
+      <View className="bg-[#2A2C38] pt-20 pb-6 px-6 flex-row items-center justify-between">
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color="white" />
+        </TouchableOpacity>
 
-      {/* Çıkış Butonu */}
-      <TouchableOpacity
-        onPress={handleLogout}
-        className="absolute top-16 right-6 z-50 px-4 py-4"
-      >
-        <Text className="text-[#21BBD5] font-semibold text-base">Çıkış</Text>
-      </TouchableOpacity>
+        <Text className="text-white text-2xl font-bold flex-1 text-center ml-4">
+          DIDPOOLFIT
+        </Text>
+
+        {/* Header Sağ Taraf - Bildirimler */}
+        <View className="flex-row items-center">
+          <TouchableOpacity
+            onPress={() => router.push("/(main)/trainer/bildirimler_hoca")}
+            className="relative mr-4"
+            activeOpacity={0.7}
+          >
+            <Ionicons name="notifications-outline" size={24} color="white" />
+            {unreadCount > 0 && (
+              <View className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full items-center justify-center">
+                <Text className="text-white text-xs font-bold">
+                  {unreadCount > 99 ? "99" : unreadCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={handleLogout}>
+            <Text className="text-[#21BBD5] font-semibold text-base">
+              Çıkış
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Kullanıcı Profil Kartı */}
@@ -191,8 +221,8 @@ export default function TrainerScreen() {
                 {isLoading
                   ? "Yükleniyor..."
                   : userInfo.uzmanliklar.length > 0
-                  ? userInfo.uzmanliklar.join(", ")
-                  : "Uzmanlık belirtilmemiş"}
+                    ? userInfo.uzmanliklar.join(", ")
+                    : "Uzmanlık belirtilmemiş"}
               </Text>
             </View>
 

@@ -1,6 +1,21 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 
-const API_BASE_URL = "http://localhost:5196/api";
+// React Native için API base URL'i - Platform bazlı yapılandırma
+const getApiBaseUrl = () => {
+  if (!__DEV__) {
+    return "http://localhost:5196/api"; // Production için
+  }
+
+  // Development ortamı için platform bazlı URL
+  if (Platform.OS === "android") {
+    return "http://10.0.2.2:5196/api"; // Android emulator için
+  } else {
+    return "http://localhost:5196/api"; // iOS simulator için
+  }
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 interface RequestOptions {
   headers?: Record<string, string>;
@@ -65,6 +80,9 @@ class ApiClient {
     options?: RequestOptions,
   ): Promise<T> {
     try {
+      console.log(`🌐 POST Request: ${this.baseUrl}${endpoint}`);
+      console.log("📦 Request Data:", data);
+
       const headers = await this.getHeaders(options);
       let body;
 
@@ -78,25 +96,35 @@ class ApiClient {
       } else {
         body = data ? JSON.stringify(data) : undefined;
       }
+
+      console.log("🔧 Request Headers:", headers);
+
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
         method: "POST",
         headers,
         body,
       });
 
+      console.log(`📡 Response Status: ${response.status}`);
+
       if (!response.ok) {
         const errorText = await response.text();
+        console.error("❌ Response Error:", errorText);
         throw new Error(errorText || `HTTP error! status: ${response.status}`);
       }
 
       // Response boş olabilir
       const contentType = response.headers.get("content-type");
-      if (contentType) {
-        return await response.json();
+      if (contentType && contentType.includes("application/json")) {
+        const result = await response.json();
+        console.log("✅ Response Data:", result);
+        return result;
       }
-      return (await response.text()) as any;
+      const result = await response.text();
+      console.log("✅ Response Text:", result);
+      return result as any;
     } catch (error) {
-      console.error(`POST ${endpoint} error:`, error);
+      console.error(`❌ POST ${endpoint} error:`, error);
       throw error;
     }
   }

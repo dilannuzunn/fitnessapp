@@ -1,5 +1,3 @@
-using FitnessApp.Models;
-
 namespace FitnessApp.Dto
 {
     public class GrupDersResponseDto

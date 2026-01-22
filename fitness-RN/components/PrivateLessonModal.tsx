@@ -5,6 +5,7 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
+  Alert,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PhoneNumberInput from "@/components/PhoneNumberInput";
@@ -14,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTrainerStore } from "@/store/trainerStore";
 import { useMemberStore } from "@/store/memberStore";
 import { type PrivateLessonResponse as PrivateLesson } from "@/services/admin/randevuService";
+import { validatePhoneNumber } from "@/utils/validationHelper";
 
 interface LessonSlot {
   date: string;
@@ -83,6 +85,13 @@ export default function PrivateLessonModal({
 
   const handleSave = () => {
     if (!memberName.trim() || !trainerName.trim() || !roomNumber.trim()) {
+      Alert.alert("Hata", "Lütfen tüm zorunlu alanları doldurun");
+      return;
+    }
+
+    // Telefon validasyonu (eğer doldurulmuşsa)
+    if (memberPhone.trim() && !validatePhoneNumber(memberPhone.trim())) {
+      Alert.alert("Hata", "Lütfen geçerli bir telefon numarası giriniz");
       return;
     }
 
@@ -126,7 +135,7 @@ export default function PrivateLessonModal({
   };
 
   const activeTrainer = trainers.find(
-    (t) => `${t.Ad} ${t.Soyad}` === trainerName
+    (t) => `${t.Ad} ${t.Soyad}` === trainerName,
   );
   const trainerMonthlyHours = 0;
 
@@ -179,13 +188,13 @@ export default function PrivateLessonModal({
                 // --- İSİM ÇAKIŞMA KONTROLÜ ---
                 // Seçilen isimle eşleşen tüm üyeleri bul
                 const matches = members.filter(
-                  (m) => `${m.Ad} ${m.Soyad}` === selectedName
+                  (m) => `${m.Ad} ${m.Soyad}` === selectedName,
                 );
 
                 if (matches.length > 1) {
                   // Aynı isimde birden fazla kişi var
                   console.log(
-                    `Aynı isimde ${matches.length} kişi bulundu. Telefon seçimi açılıyor.`
+                    `Aynı isimde ${matches.length} kişi bulundu. Telefon seçimi açılıyor.`,
                   );
                   setDuplicateMembers(matches);
                   setMemberPhone(""); // Telefonu sıfırla ki kullanıcı seçsin

@@ -1,14 +1,34 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { View, ScrollView, TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
 import { router } from "expo-router";
 import { useAuthStore } from "@/store/authStore";
+import { gymActivityService } from "@/services/member/gymActivityService";
 
 export default function AdminScreen() {
   const { clearAuth } = useAuthStore();
+  const [femaleCount, setFemaleCount] = useState(0);
+  const [maleCount, setMaleCount] = useState(0);
+  const [capacity, setCapacity] = useState(100);
+
+  useEffect(() => {
+    loadGymActivity();
+  }, []);
+
+  const loadGymActivity = async () => {
+    try {
+      const data = await gymActivityService.getCurrentlyInGym();
+      setFemaleCount(data.kadinSayisi);
+      setMaleCount(data.erkekSayisi);
+      setCapacity(data.kapasite);
+    } catch (error) {
+      console.error("Error loading gym activity:", error);
+    }
+  };
   const menuItems = [
     { title: "Salon\nBilgileri", icon: "business-outline" },
     { title: "Salon\nPaketleri", icon: "pricetag-outline" },
@@ -74,7 +94,51 @@ export default function AdminScreen() {
       </TouchableOpacity>
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="mx-6 mt-6 mb-8"></View>
+        <View className="mx-6 mt-6 mb-8">
+          {/* Salon Doluluk Oranı */}
+          <View className="bg-[#3A3D4A] rounded-xl p-4">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-white text-md font-semibold">
+                <Ionicons name="person" size={20} color="#ffffffff" />
+                Salon Doluluk Oranı
+              </Text>
+
+              <View className="flex-row items-center gap-4">
+                {/* Kadın */}
+                <View className="items-center">
+                  <View className="flex-row items-center mb-1">
+                    <Ionicons name="female" size={20} color="#21BBD5" />
+                    <Text className="px-1 text-white text-lg font-semibold">
+                      {femaleCount}
+                    </Text>
+                  </View>
+                  <Text className="text-gray-400 text-sm font-medium">
+                    %
+                    {capacity > 0
+                      ? Math.round((femaleCount / capacity) * 100)
+                      : 0}
+                  </Text>
+                </View>
+
+                {/* Erkek */}
+                <View className="items-center">
+                  <View className="flex-row items-center mb-1">
+                    <Ionicons name="male" size={20} color="#21BBD5" />
+                    <Text className="px-1 text-white text-lg font-semibold">
+                      {maleCount}
+                    </Text>
+                  </View>
+                  <Text className="text-gray-400 text-sm font-medium">
+                    %
+                    {capacity > 0
+                      ? Math.round((maleCount / capacity) * 100)
+                      : 0}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
 
         {/* Menü Grid */}
         <View className="mx-6 mb-6">

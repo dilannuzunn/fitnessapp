@@ -1,5 +1,5 @@
 using static FitnessApp.Enums.Enums;
-namespace FitnessApp.Models
+namespace backend.Models
 {
 
     public class Hareket

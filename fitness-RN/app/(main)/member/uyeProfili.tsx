@@ -15,6 +15,7 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useMemberProfileStore } from "@/store/member/memberProfileStore";
 import PhoneNumberInput from "@/components/PhoneNumberInput";
+import EmailInput from "@/components/EmailInput";
 import BirthDateInput from "@/components/BirthDateInput";
 import {
   formatGenderForDisplay,
@@ -22,6 +23,7 @@ import {
   getGenderAvatar,
   getGenderDisplayText,
 } from "@/utils/genderHelper";
+import { validateEmail, validatePhoneNumber } from "@/utils/validationHelper";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 
@@ -95,7 +97,7 @@ export default function UyeProfiliScreen() {
     if (status !== "granted") {
       Alert.alert(
         "İzin Gerekli",
-        "Fotoğraf seçmek için galeri erişim izni gerekiyor."
+        "Fotoğraf seçmek için galeri erişim izni gerekiyor.",
       );
       return;
     }
@@ -126,7 +128,7 @@ export default function UyeProfiliScreen() {
           if (cameraStatus.status !== "granted") {
             Alert.alert(
               "İzin Gerekli",
-              "Fotoğraf çekmek için kamera erişim izni gerekiyor."
+              "Fotoğraf çekmek için kamera erişim izni gerekiyor.",
             );
             return;
           }
@@ -160,6 +162,18 @@ export default function UyeProfiliScreen() {
       return;
     }
 
+    // Email validasyonu
+    if (editForm.email && !validateEmail(editForm.email)) {
+      Alert.alert("Hata", "Lütfen geçerli bir e-posta adresi giriniz");
+      return;
+    }
+
+    // Telefon validasyonu
+    if (editForm.phone && !validatePhoneNumber(editForm.phone)) {
+      Alert.alert("Hata", "Lütfen geçerli bir telefon numarası giriniz");
+      return;
+    }
+
     // Ad ve soyadı birleştir
     const fullName = `${editForm.firstName.trim()} ${editForm.lastName.trim()}`;
 
@@ -173,7 +187,7 @@ export default function UyeProfiliScreen() {
           editForm.profilePhoto,
           {
             encoding: "base64",
-          }
+          },
         );
         // Data URI formatında gönder
         profilePhotoBase64 = `data:image/jpeg;base64,${base64}`;
@@ -485,21 +499,13 @@ export default function UyeProfiliScreen() {
             </View>
 
             {/* Email */}
-            <View className="mb-6">
-              <Text className="text-white text-sm font-medium mb-2">
-                E-posta
-              </Text>
-              <TextInput
-                value={editForm.email}
-                onChangeText={(text) =>
-                  setEditForm({ ...editForm, email: text })
-                }
-                placeholder="email@example.com"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="email-address"
-                className="bg-[#3A4857] text-white p-4 rounded-xl"
-              />
-            </View>
+            <EmailInput
+              value={editForm.email}
+              onChangeText={(text) => setEditForm({ ...editForm, email: text })}
+              label="E-posta"
+              placeholder="email@example.com"
+              showValidation={true}
+            />
 
             {/* Telefon */}
             <PhoneNumberInput
@@ -507,6 +513,7 @@ export default function UyeProfiliScreen() {
               onChangeText={(text) => setEditForm({ ...editForm, phone: text })}
               label="Telefon"
               placeholder="0555 555 55 55"
+              showValidation={true}
             />
 
             {/* Doğum Tarihi */}

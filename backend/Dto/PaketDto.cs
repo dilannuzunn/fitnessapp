@@ -7,7 +7,7 @@ namespace FitnessApp.Dto
         public string paket_detayi { get; set; }
         public decimal fiyat { get; set; }
         public int sure_gun { get; set; }
-
+        public int ozel_ders_hakki { get; set; }
         public bool populer { get; set; }
 
         public List<string> ozellikler { get; set; }

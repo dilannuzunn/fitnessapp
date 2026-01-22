@@ -1,9 +1,4 @@
-using System.Net.Http.Json;
-using System.Text.Json;
 using backend.Models;
-using FitnessApp.Models;
-using Microsoft.Extensions.Configuration;
-
 public class GroqService
 {
     private readonly HttpClient _httpClient;

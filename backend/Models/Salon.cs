@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("salon")]
     public class Salon

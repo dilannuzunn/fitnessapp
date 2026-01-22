@@ -10,11 +10,14 @@ import {
 } from "react-native";
 import { Text } from "@/components/Text";
 import PhoneNumberInput from "@/components/PhoneNumberInput";
+import EmailInput from "@/components/EmailInput";
 import BirthDateInput from "@/components/BirthDateInput";
 import DateInput from "@/components/DateInput";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { trainerService, type Trainer } from "@/services/admin/antrenorService";
+import { validateEmail, validatePhoneNumber } from "@/utils/validationHelper";
 
 interface EditTrainerModalProps {
   visible: boolean;
@@ -39,6 +42,8 @@ export default function EditTrainerModal({
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [experience, setExperience] = useState("");
   const [certification, setCertification] = useState("");
+  const [selectedPdfUri, setSelectedPdfUri] = useState<string | null>(null);
+  const [selectedPdfName, setSelectedPdfName] = useState<string>("");
   const [hourlyRate, setHourlyRate] = useState("");
   const [availability, setAvailability] = useState<string[]>([]);
   const [bio, setBio] = useState("");
@@ -86,6 +91,8 @@ export default function EditTrainerModal({
       setSelectedSpecialties(trainer.specialties || []);
       setExperience(trainer.experience || "");
       setCertification(trainer.certification || "");
+      setSelectedPdfUri(null);
+      setSelectedPdfName("");
       setHourlyRate(trainer.hourlyRate || "");
       setBio(trainer.bio || "");
       setGender(trainer.gender || "");
@@ -98,7 +105,7 @@ export default function EditTrainerModal({
       setOffersPrivateLessons(false);
       setOffersGroupLessons(false);
       setMonthlyPrivateLessonHours(
-        trainer.monthlyPrivateLessonHours?.toString() || ""
+        trainer.monthlyPrivateLessonHours?.toString() || "",
       );
     } else {
       setFirstName("");
@@ -109,6 +116,8 @@ export default function EditTrainerModal({
       setSelectedSpecialties([]);
       setExperience("");
       setCertification("");
+      setSelectedPdfUri(null);
+      setSelectedPdfName("");
       setHourlyRate("");
       setAvailability([]);
       setBio("");
@@ -151,7 +160,7 @@ export default function EditTrainerModal({
       if (permission.status !== "granted") {
         Alert.alert(
           "İzin Gerekli",
-          "Fotoğraf seçmek için galeri izni gereklidir"
+          "Fotoğraf seçmek için galeri izni gereklidir",
         );
         return;
       }
@@ -172,6 +181,29 @@ export default function EditTrainerModal({
     }
   };
 
+  const pickPdf = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "application/pdf",
+        copyToCacheDirectory: true,
+      });
+
+      if (result.canceled) {
+        return;
+      }
+
+      if (result.assets && result.assets.length > 0) {
+        const file = result.assets[0];
+        setSelectedPdfUri(file.uri);
+        setSelectedPdfName(file.name);
+        Alert.alert("Başarılı", `Sertifika seçildi: ${file.name}`);
+      }
+    } catch (error) {
+      console.error("PDF seçim hatası:", error);
+      Alert.alert("Hata", "PDF seçilirken bir hata oluştu");
+    }
+  };
+
   const handleSave = useCallback(async () => {
     // Validation
     if (!firstName.trim() || !lastName.trim()) {
@@ -181,6 +213,18 @@ export default function EditTrainerModal({
 
     if (!email.trim()) {
       Alert.alert("Hata", "Email adresi zorunludur");
+      return;
+    }
+
+    // Email validasyonu
+    if (!validateEmail(email.trim())) {
+      Alert.alert("Hata", "Lütfen geçerli bir e-posta adresi giriniz");
+      return;
+    }
+
+    // Telefon validasyonu
+    if (phone.trim() && !validatePhoneNumber(phone.trim())) {
+      Alert.alert("Hata", "Lütfen geçerli bir telefon numarası giriniz");
       return;
     }
 
@@ -231,6 +275,7 @@ export default function EditTrainerModal({
       onLeave: onLeave, // boolean
       capacity: capacity,
       certification: certification,
+      certificationFile: selectedPdfUri, // Yeni seçilen PDF'in URI'si
       monthlyPrivateLessonHours: monthlyPrivateLessonHours
         ? parseInt(monthlyPrivateLessonHours)
         : 0,
@@ -279,7 +324,7 @@ export default function EditTrainerModal({
             style: "destructive",
             onPress: () => onDelete(trainer.id),
           },
-        ]
+        ],
       );
     }
   }, [trainer, onDelete]);
@@ -577,15 +622,29 @@ export default function EditTrainerModal({
 
               <View className="mb-6">
                 <Text className="text-white text-base font-medium mb-2">
-                  Sertifikalar
+                  Sertifika Belgesi (PDF)
                 </Text>
-                <RNTextInput
-                  className="bg-[#3A4857] text-white p-4 rounded-xl"
-                  value={certification}
-                  onChangeText={setCertification}
-                  placeholder="Sertifika bilgileri"
-                  placeholderTextColor="#9CA3AF"
-                />
+                <TouchableOpacity
+                  onPress={pickPdf}
+                  className="bg-[#3A4857] p-4 rounded-xl flex-row items-center justify-between"
+                >
+                  <View className="flex-1">
+                    <Text className="text-white text-sm">
+                      {selectedPdfName || "PDF Seç"}
+                    </Text>
+                    {selectedPdfName && (
+                      <Text className="text-gray-400 text-xs mt-1">
+                        Dosya seçildi
+                      </Text>
+                    )}
+                  </View>
+                  <Ionicons name="document-attach" size={24} color="#21BBD5" />
+                </TouchableOpacity>
+                {certification && !selectedPdfName && (
+                  <Text className="text-gray-400 text-xs mt-2">
+                    Mevcut: {certification.split("/").pop()}
+                  </Text>
+                )}
               </View>
 
               <View className="mb-6">

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("paketler")]
     public class Paket
@@ -28,6 +28,9 @@ namespace FitnessApp.Models
 
         [Column("sure_gun")]
         public int sure_gun { get; set; }
+
+        [Column("ozel_ders_hakki")]
+        public int ozel_ders_hakki { get; set; }
 
         [Column("populer")]
         public bool PopulerMi { get; set; }

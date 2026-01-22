@@ -4,7 +4,7 @@
 // import { Calendar, ChevronDown } from "lucide-react-native"; // lucide-react-native paketi yok
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
-import { Modal, ScrollView, TouchableOpacity, View } from "react-native";
+import { Alert, Modal, ScrollView, TouchableOpacity, View } from "react-native";
 import { Text } from "./Text";
 
 interface CustomDatePickerProps {
@@ -12,6 +12,11 @@ interface CustomDatePickerProps {
   onChange?: (date: string) => void;
   placeholder?: string;
   label?: string;
+  trainerWorkingHours?: {
+    startHour: number;
+    endHour: number;
+    workDays: number[];
+  };
 }
 
 export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
@@ -19,17 +24,28 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   onChange,
   placeholder,
   label,
+  trainerWorkingHours,
 }) => {
   const [show, setShow] = useState(false);
   const [showYearDropdown, setShowYearDropdown] = useState(false);
   const [showMonthDropdown, setShowMonthDropdown] = useState(false);
   const [selectedDate, setSelectedDate] = useState(
-    value ? new Date(value) : new Date()
+    value ? new Date(value) : new Date(),
   );
 
   const months = [
-    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
   ];
   const weekdays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
@@ -52,12 +68,47 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   const firstDayOfMonth = getFirstDayOfMonth(selectedDate);
   const startDay = firstDayOfMonth;
 
+  const isWorkingDay = (day: number): boolean => {
+    if (!trainerWorkingHours) return true;
+    const date = new Date(
+      selectedDate.getFullYear(),
+      selectedDate.getMonth(),
+      day,
+    );
+    const dayOfWeek = date.getDay();
+    return trainerWorkingHours.workDays.includes(dayOfWeek);
+  };
+
   const handleSelectDay = (day: number) => {
+    // Trainer bu gün çalışmıyorsa uyarı göster
+    if (!isWorkingDay(day)) {
+      const date = new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        day,
+      );
+      const dayNames = [
+        "Pazar",
+        "Pazartesi",
+        "Salı",
+        "Çarşamba",
+        "Perşembe",
+        "Cuma",
+        "Cumartesi",
+      ];
+      const dayName = dayNames[date.getDay()];
+      Alert.alert(
+        "Uyarı",
+        `Antrenör ${dayName} günleri çalışmamaktadır. Lütfen başka bir gün seçiniz.`,
+      );
+      return;
+    }
+
     const newDate = new Date(selectedDate);
     newDate.setDate(day);
     setSelectedDate(newDate);
-    onChange?.(newDate.toISOString().split('T')[0]);
-    setShow(false);
+    // Tarih seçiminde modal kapalı halde kalmalı, sadece selectedDate güncelle
+    // Tamam butonuna basıldığında onChange çağrılacak
   };
 
   const handleYearSelect = (year: number) => {
@@ -75,7 +126,11 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   };
 
   const calendarDays = [];
-  const prevMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1);
+  const prevMonth = new Date(
+    selectedDate.getFullYear(),
+    selectedDate.getMonth() - 1,
+    1,
+  );
   const prevMonthDays = getDaysInMonth(prevMonth);
 
   for (let i = startDay - 1; i >= 0; i--) {
@@ -106,20 +161,20 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   return (
     <>
       {label && (
-        <Text variant="medium" className="text-gray-600 text-sm mb-2">
-          {label}
-        </Text>
+        <Text className="text-white text-base font-medium mb-2">{label}</Text>
       )}
 
       <TouchableOpacity
         onPress={() => setShow(true)}
-        className="bg-white border border-gray-200 rounded-lg px-4 py-3 flex-row justify-between items-center"
+        className="bg-[#3A4857] border border-[#4A5568] rounded-lg px-4 py-3 flex-row justify-between items-center"
         activeOpacity={0.7}
       >
-        <Text className={value ? "text-gray-900" : "text-gray-400"}>
-          {value ? new Date(value).toLocaleDateString('tr-TR') : placeholderText}
+        <Text className={value ? "text-white" : "text-gray-400"}>
+          {value
+            ? new Date(value).toLocaleDateString("tr-TR")
+            : placeholderText}
         </Text>
-        <Ionicons name="calendar-outline" size={20} color="#6B7280" />
+        <Ionicons name="calendar-outline" size={20} color="#21BBD5" />
       </TouchableOpacity>
 
       <Modal
@@ -138,12 +193,12 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
             flex: 1,
             justifyContent: "center",
             alignItems: "center",
-            backgroundColor: "rgba(0,0,0,0.3)",
+            backgroundColor: "rgba(0,0,0,0.5)",
           }}
         >
           <View
             style={{
-              backgroundColor: "white",
+              backgroundColor: "#2A2C38",
               borderRadius: 16,
               padding: 20,
               width: "85%",
@@ -159,12 +214,12 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     setShowYearDropdown(!showYearDropdown);
                     setShowMonthDropdown(false);
                   }}
-                  className="flex-row items-center bg-gray-50 px-4 py-3 rounded-lg justify-center"
+                  className="flex-row items-center bg-[#3A4857] px-4 py-3 rounded-lg justify-center border border-[#4A5568]"
                 >
-                  <Text className="text-gray-700 font-medium mr-2">
+                  <Text className="text-white font-medium mr-2">
                     {selectedDate.getFullYear()}
                   </Text>
-                  <Ionicons name="chevron-down" size={16} color="#6B7280" />
+                  <Ionicons name="chevron-down" size={16} color="#21BBD5" />
                 </TouchableOpacity>
 
                 {showYearDropdown && (
@@ -174,16 +229,16 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                       top: 50,
                       left: 0,
                       right: 0,
-                      backgroundColor: "white",
+                      backgroundColor: "#3A4857",
                       borderWidth: 1,
-                      borderColor: "#e5e7eb",
+                      borderColor: "#4A5568",
                       borderRadius: 8,
                       maxHeight: 250,
                       shadowColor: "#000",
                       shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 0.1,
+                      shadowOpacity: 0.3,
                       shadowRadius: 4,
-                      elevation: 3,
+                      elevation: 5,
                       zIndex: 1000,
                     }}
                   >
@@ -197,8 +252,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                             paddingHorizontal: 16,
                             backgroundColor:
                               year === selectedDate.getFullYear()
-                                ? "#eff6ff"
-                                : "white",
+                                ? "#21BBD5"
+                                : "transparent",
                           }}
                         >
                           <Text
@@ -206,10 +261,12 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                               textAlign: "center",
                               color:
                                 year === selectedDate.getFullYear()
-                                  ? "#2563eb"
-                                  : "#374151",
+                                  ? "white"
+                                  : "#9CA3AF",
                               fontWeight:
-                                year === selectedDate.getFullYear() ? "600" : "400",
+                                year === selectedDate.getFullYear()
+                                  ? "600"
+                                  : "400",
                             }}
                           >
                             {year}
@@ -228,12 +285,12 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     setShowMonthDropdown(!showMonthDropdown);
                     setShowYearDropdown(false);
                   }}
-                  className="flex-row items-center bg-gray-50 px-4 py-3 rounded-lg justify-center"
+                  className="flex-row items-center bg-[#3A4857] px-4 py-3 rounded-lg justify-center border border-[#4A5568]"
                 >
-                  <Text className="text-gray-700 font-medium mr-2">
+                  <Text className="text-white font-medium mr-2">
                     {months[selectedDate.getMonth()]}
                   </Text>
-                  <Ionicons name="chevron-down" size={16} color="#6B7280" />
+                  <Ionicons name="chevron-down" size={16} color="#21BBD5" />
                 </TouchableOpacity>
 
                 {showMonthDropdown && (
@@ -243,16 +300,16 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                       top: 50,
                       left: 0,
                       right: 0,
-                      backgroundColor: "white",
+                      backgroundColor: "#3A4857",
                       borderWidth: 1,
-                      borderColor: "#e5e7eb",
+                      borderColor: "#4A5568",
                       borderRadius: 8,
                       maxHeight: 250,
                       shadowColor: "#000",
                       shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 0.1,
+                      shadowOpacity: 0.3,
                       shadowRadius: 4,
-                      elevation: 3,
+                      elevation: 5,
                       zIndex: 1000,
                     }}
                   >
@@ -266,8 +323,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                             paddingHorizontal: 16,
                             backgroundColor:
                               index === selectedDate.getMonth()
-                                ? "#eff6ff"
-                                : "white",
+                                ? "#21BBD5"
+                                : "transparent",
                           }}
                         >
                           <Text
@@ -275,10 +332,12 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                               textAlign: "center",
                               color:
                                 index === selectedDate.getMonth()
-                                  ? "#2563eb"
-                                  : "#374151",
+                                  ? "white"
+                                  : "#9CA3AF",
                               fontWeight:
-                                index === selectedDate.getMonth() ? "600" : "400",
+                                index === selectedDate.getMonth()
+                                  ? "600"
+                                  : "400",
                             }}
                           >
                             {month}
@@ -313,37 +372,42 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                   item.day === today.getDate() &&
                   selectedDate.getMonth() === today.getMonth() &&
                   selectedDate.getFullYear() === today.getFullYear();
+                const isWorkDay = item.isCurrentMonth && isWorkingDay(item.day);
+                const isDisabled = !item.isCurrentMonth || !isWorkDay;
 
                 return (
                   <View key={index} className="w-[14.28%] aspect-square p-0.5">
                     <TouchableOpacity
                       onPress={() => {
-                        if (item.isCurrentMonth) {
+                        if (isWorkDay) {
                           handleSelectDay(item.day);
                         }
                       }}
-                      disabled={!item.isCurrentMonth}
+                      disabled={isDisabled}
                       className={`
                         flex-1 items-center justify-center rounded-full
-                        ${isSelected ? "bg-cyan-400" : ""}
+                        ${isSelected ? "bg-[#21BBD5]" : ""}
                         ${
-                          isToday && !isSelected ? "border border-cyan-400" : ""
+                          isToday && !isSelected
+                            ? "border border-[#21BBD5]"
+                            : ""
                         }
                       `}
                     >
                       <Text
                         className={`
                           text-sm
-                          ${!item.isCurrentMonth ? "text-gray-300" : ""}
+                          ${!item.isCurrentMonth ? "text-gray-700" : ""}
+                          ${!isWorkDay && item.isCurrentMonth ? "text-gray-600" : ""}
                           ${
-                            item.isCurrentMonth && !isSelected
-                              ? "text-gray-700"
+                            item.isCurrentMonth && !isSelected && isWorkDay
+                              ? "text-gray-300"
                               : ""
                           }
                           ${isSelected ? "text-white font-medium" : ""}
                           ${
-                            isToday && !isSelected
-                              ? "text-cyan-500 font-medium"
+                            isToday && !isSelected && isWorkDay
+                              ? "text-[#21BBD5] font-medium"
                               : ""
                           }
                         `}
@@ -357,7 +421,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
             </View>
 
             {/* Footer butonları */}
-            <View className="flex-row justify-end mt-4 pt-4 border-t border-gray-100">
+            <View className="flex-row justify-end mt-4 pt-4 border-t border-[#4A5568]">
               <TouchableOpacity
                 onPress={() => {
                   setShow(false);
@@ -366,16 +430,16 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                 }}
                 className="px-4 py-2 mr-2"
               >
-                <Text className="text-gray-600">{cancelText}</Text>
+                <Text className="text-gray-400">{cancelText}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {
-                  onChange?.(selectedDate.toISOString().split('T')[0]);
+                  onChange?.(selectedDate.toISOString().split("T")[0]);
                   setShow(false);
                   setShowYearDropdown(false);
                   setShowMonthDropdown(false);
                 }}
-                className="px-4 py-2 bg-[#04C3ED] rounded-lg"
+                className="px-4 py-2 bg-[#21BBD5] rounded-lg"
               >
                 <Text className="text-white font-medium">{okText}</Text>
               </TouchableOpacity>

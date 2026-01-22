@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("hazir_programlar")]
     public class HazirProgram

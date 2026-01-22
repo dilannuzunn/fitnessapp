@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System;
-namespace FitnessApp.Models
+namespace backend.Models
 {
     [Table("hazir_program_hareketler")]
     public class HazirProgramHareket

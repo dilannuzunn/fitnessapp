@@ -1,8 +1,6 @@
 using FitnessApp.Data;
 using FitnessApp.Dto;
-using FitnessApp.Models;
-using static FitnessApp.Enums.Enums;
-
+using  backend.Models;
 namespace FitnessApp.Controllers.Uye
 {
     [Route("api/uye/[controller]")]

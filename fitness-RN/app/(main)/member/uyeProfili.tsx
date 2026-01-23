@@ -25,7 +25,6 @@ import {
 } from "@/utils/genderHelper";
 import { validateEmail, validatePhoneNumber } from "@/utils/validationHelper";
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system/legacy";
 
 export default function UyeProfiliScreen() {
   const { profile, loading, loadProfile, updateProfile } =
@@ -179,24 +178,9 @@ export default function UyeProfiliScreen() {
 
     // Cinsiyet enum formatına çevir (UI -> Backend format)
     const genderEnum = formatGenderForBackend(editForm.gender);
-    // Profil fotoğrafını base64'e çevir (eğer yeni fotoğraf seçildiyse)
-    let profilePhotoBase64 = undefined;
-    if (editForm.profilePhoto && editForm.profilePhoto.startsWith("file://")) {
-      try {
-        const base64 = await FileSystem.readAsStringAsync(
-          editForm.profilePhoto,
-          {
-            encoding: "base64",
-          },
-        );
-        // Data URI formatında gönder
-        profilePhotoBase64 = `data:image/jpeg;base64,${base64}`;
-      } catch (error) {
-        console.error("Fotoğraf dönüştürme hatası:", error);
-        Alert.alert("Hata", "Fotoğraf yüklenirken bir hata oluştu");
-        return;
-      }
-    }
+
+    // Fotoğraf dosya yolu (URI olarak, FormData'ya raw verilecek)
+    const profilePhotoUri = editForm.profilePhoto || undefined;
 
     const success = await updateProfile({
       name: fullName,
@@ -206,7 +190,7 @@ export default function UyeProfiliScreen() {
       gender: genderEnum,
       weight: editForm.weight || undefined,
       height: editForm.height || undefined,
-      profilePhoto: profilePhotoBase64 || editForm.profilePhoto || undefined,
+      profilePhoto: profilePhotoUri,
     });
 
     if (success) {

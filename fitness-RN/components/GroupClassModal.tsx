@@ -153,25 +153,33 @@ export default function GroupClassModal({
   }, [endTime, salons]);
 
   const validateEndTime = (start: string, end: string) => {
-    const salonMaxHour = parseInt(salons[0].CalismaSaatiBit.split(":")[0]);
-    const salonMaxMinute = parseInt(salons[0].CalismaSaatiBit.split(":")[1]);
+    // CalismaSaatiBit formatı "09.00.00" veya "21:00:00" olabilir
+    const capanisFormatter = salons[0].CalismaSaatiBit.includes(".")
+      ? salons[0].CalismaSaatiBit.split(".")
+      : salons[0].CalismaSaatiBit.split(":");
+
+    const salonMaxHour = parseInt(capanisFormatter[0]);
+    const salonMaxMinute = parseInt(capanisFormatter[1]);
     const endHour = parseInt(end.split(":")[0]);
     const endMinute = parseInt(end.split(":")[1]);
     const startHour = parseInt(start.split(":")[0]);
     const startMinute = parseInt(start.split(":")[1]);
 
+    // Bitiş saati başlangıç saatinden sonra mı?
     if (
+      endHour < startHour ||
+      (endHour === startHour && endMinute <= startMinute)
+    ) {
+      setEndTimeError("Bitiş saati başlangıç saatinden sonra olmalıdır");
+    }
+    // Bitiş saati salon kapanışından önce mi?
+    else if (
       endHour > salonMaxHour ||
       (endHour === salonMaxHour && endMinute > salonMaxMinute)
     ) {
       setEndTimeError(
-        `Lütfen ${salons[0].CalismaSaatiBit} önce bir saat seçiniz`,
+        `Bitiş saati salonun kapanış saatinden (${salons[0].CalismaSaatiBit}) önce olmalıdır`,
       );
-    } else if (
-      endHour < startHour ||
-      (endHour === startHour && endMinute < startMinute)
-    ) {
-      setEndTimeError("Lütfen ders başlangıç saatinden sonra bir saat seçiniz");
     } else {
       setEndTimeError("");
     }
@@ -336,14 +344,8 @@ export default function GroupClassModal({
                     );
                     setAvailableDays(trainerFromStore.availability);
                   } else {
-                    // Store'da yoksa backend'den çek
-                    console.log(
-                      "Fetching trainer days from backend for trainerId:",
-                      id,
-                    );
-                    const days = await trainerService.getTrainerDays(id, []);
-                    console.log("Got days from backend:", days);
-                    setAvailableDays(days);
+                    console.log("Antrenörün çalışma günü bulunmamaktadır.");
+                    setAvailableDays([]);
                   }
                 } catch (error) {
                   console.error("Antrenör günleri alınamadı", error);

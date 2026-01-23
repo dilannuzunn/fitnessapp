@@ -26,24 +26,33 @@ export interface CouponLimitRequest {
 }
 
 export interface CouponWinnerResponse {
-  UyeId: number;
-  AdSoyad: string;
-  Telefon: string;
-  KuponKodu: string;
+  kuponId: number;
+  kullaniciId: number;
+  adSoyad: string;
+  kuponKodu: string;
+  baslangicTarihi: string;
+  bitisTarihi: string;
+  aktif: boolean;
+  hediyeGun?: number;
 }
 
 export interface CouponWinner {
   id: number;
+  kuponId: number;
   name: string;
-  phone: string;
   couponCode: string;
+  baslangicTarihi: string;
+  bitisTarihi: string;
+  aktif: boolean;
+  suresiGecti: boolean;
+  hediyeGun?: number;
 }
 
 export const couponService = {
   // 100 girişe yaklaşan üyeleri getir
   async getMembersNearThreshold(): Promise<MemberNearThreshold[]> {
     const data = await apiClient.get<MemberNearThresholdResponse[]>(
-      "/admin/Uye/kupona-yakin"
+      "/admin/Uye/kupona-yakin",
     );
 
     // Backend'den gelen veriyi frontend formatına dönüştür
@@ -61,7 +70,7 @@ export const couponService = {
 
   // Kupon limitini güncelle
   async updateCouponLimit(
-    data: CouponLimitRequest
+    data: CouponLimitRequest,
   ): Promise<{ message: string }> {
     return await apiClient.put("/admin/Kupon", data);
   },
@@ -74,14 +83,64 @@ export const couponService = {
   // Kupon kazananları getir
   async getCouponWinners(): Promise<CouponWinner[]> {
     const data = await apiClient.get<CouponWinnerResponse[]>(
-      "/admin/Kupon/kazananlar"
+      "/admin/Kupon/kazananlar",
     );
 
-    return data.map((item) => ({
-      id: item.UyeId,
-      name: item.AdSoyad,
-      phone: item.Telefon,
-      couponCode: item.KuponKodu,
-    }));
+    console.log("Raw coupon winners response:", JSON.stringify(data, null, 2));
+
+    const mapped = data
+      .map((item) => {
+        const bitisTarihi = new Date(item.bitisTarihi);
+        const simdi = new Date();
+        const suresiGecti = bitisTarihi < simdi;
+
+        return {
+          id: item.kullaniciId,
+          kuponId: item.kuponId,
+          name: item.adSoyad,
+          couponCode: item.kuponKodu,
+          baslangicTarihi: item.baslangicTarihi,
+          bitisTarihi: item.bitisTarihi,
+          aktif: item.aktif,
+          suresiGecti: suresiGecti,
+        };
+      })
+      .filter((winner) => !winner.suresiGecti);
+
+    console.log("Mapped coupon winners:", JSON.stringify(mapped, null, 2));
+    return mapped;
+  },
+
+  // Üyenin kendi kuponlarını getir
+  async getMyKupons(): Promise<{ kupons: CouponWinner[]; limitGun: number }> {
+    // Member-only endpoint'i çağır
+    const data = await apiClient.get<{
+      kupons: CouponWinnerResponse[];
+      limitGun: number;
+    }>("/admin/Kupon/benim-kuponlarim");
+
+    // Backend'den gelen veriyi frontend formatına dönüştür
+    const mapped = data.kupons.map((item) => {
+      const bitisTarihi = new Date(item.bitisTarihi);
+      const simdi = new Date();
+      const suresiGecti = bitisTarihi < simdi;
+
+      return {
+        id: item.kullaniciId,
+        kuponId: item.kuponId,
+        name: "", // Member kendi kuponlarını alırken name gelmez
+        couponCode: item.kuponKodu,
+        baslangicTarihi: item.baslangicTarihi,
+        bitisTarihi: item.bitisTarihi,
+        aktif: item.aktif,
+        suresiGecti: suresiGecti,
+        hediyeGun: item.hediyeGun,
+      };
+    });
+
+    return {
+      kupons: mapped,
+      limitGun: data.limitGun,
+    };
   },
 };

@@ -20,7 +20,7 @@ export interface PackageRequest {
   paket_detayi: string;
   fiyat: number;
   sure_gun: number;
-  ozel_ders_saati?: number;
+  ozel_ders_hakki?: number;
   populer: boolean;
   ozellikler: string[];
 }
@@ -90,7 +90,11 @@ export function mapPackageToFrontend(pkg: PackageResponse) {
     isPopular: pkg.populer || pkg.PopulerMi || false,
     durationInDays: pkg.sure_gun,
     salon: pkg.Salon,
-    ozelDersSaati: pkg.ozel_ders_saati || 0,
+    // 🔹 ozel_ders_saati varsa sayı olarak, yoksa undefined bırak (EditModal null control yapacak)
+    ozelDersSaati:
+      pkg.ozel_ders_saati !== null && pkg.ozel_ders_saati !== undefined
+        ? pkg.ozel_ders_saati
+        : undefined,
   };
 }
 
@@ -100,9 +104,14 @@ export function mapPackageToBackend(
   salonId: number = 1,
 ): PackageRequest {
   // Süreyi güne çevir
-  let durationInDays = pkg.durationInDays || 30; // Varsayılan 30 gün
+  let durationInDays = 30; // Varsayılan değer
 
-  if (typeof pkg.duration === "string") {
+  // Eğer durationInDays direkt geçildiyse kullan
+  if (pkg.durationInDays && typeof pkg.durationInDays === "number") {
+    durationInDays = pkg.durationInDays;
+  }
+  // Eğer duration string ise parse et
+  else if (typeof pkg.duration === "string") {
     const duration = pkg.duration.toLowerCase();
     if (duration.includes("1 ay")) durationInDays = 30;
     else if (duration.includes("2 ay")) durationInDays = 60;
@@ -111,13 +120,17 @@ export function mapPackageToBackend(
     else if (duration.includes("1 yıl")) durationInDays = 365;
   }
 
+  // Fiyatı number'a convert et
+  const price =
+    typeof pkg.price === "string" ? parseFloat(pkg.price) : pkg.price;
+
   return {
     salon_id: salonId,
     paket_adi: pkg.name,
     paket_detayi: pkg.description || `${pkg.name} paketi`,
-    fiyat: pkg.price,
+    fiyat: price,
     sure_gun: durationInDays,
-    ozel_ders_saati: pkg.ozelDersSaati || 0,
+    ozel_ders_hakki: pkg.ozelDersSaati ? parseInt(pkg.ozelDersSaati) : 0,
     populer: pkg.isPopular || false,
     ozellikler: pkg.features || [],
   };

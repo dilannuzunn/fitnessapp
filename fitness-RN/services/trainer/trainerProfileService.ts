@@ -56,17 +56,11 @@ export const trainerProfileService = {
     }
   },
 
-  // Profil bilgilerini güncelle
+  // Profil bilgilerini güncelle (trainer kendi profilini update etme)
   async updateProfile(userId: string, formData: FormData): Promise<any> {
     try {
-      // userId'yi number'a çevir
-      const numericUserId = parseInt(userId, 10);
-      if (isNaN(numericUserId)) {
-        throw new Error("Geçersiz kullanıcı ID");
-      }
-
       const result = await apiClient.put<any>(
-        `/admin/Antrenor/${numericUserId}`,
+        `/kullanici/antrenor-guncelle`,
         formData
       );
       console.log("✅ Profile updated:", result);

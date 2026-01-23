@@ -10,6 +10,7 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import GradientButton from "@/components/GradientButton";
 import { useUserProfileStore } from "@/store/userProfileStore";
+import { useMemberProfileStore } from "@/store/member/memberProfileStore";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -19,9 +20,10 @@ import {
 } from "@/services/member/abonelikDetaylariService";
 
 export default function AbonelikDetaylariScreen() {
-  const updateProfile = useUserProfileStore((state) => state.updateProfile);
+  const { setProfile } = useMemberProfileStore();
+  const { profile: memberProfile } = useMemberProfileStore();
   const [abonelikDetay, setAbonelikDetay] = useState<UyeAbonelikDetay | null>(
-    null
+    null,
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,20 +42,35 @@ export default function AbonelikDetaylariScreen() {
       const data = await abonelikDetaylariService.getAbonelikDetay();
       setAbonelikDetay(data);
 
-      // UserStore'u güncelle
-      updateProfile({
+      // Paket kalan gün bilgisini store'a set et (LOCAL ONLY)
+      // Kupon hediye gün bilgisi kuponlarim.tsx'de zaten store'a yazıldıysa overwrite etmeyelim
+      setProfile({
         name: data.fullName,
-        remainingDays: data.remainingDays,
+        remainingDays: data.remainingDays, // Paket kalan gün
         totalVisits: data.visitCount,
         status: data.status,
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error loading abonelik detay:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Abonelik detayları yüklenirken hata oluştu"
-      );
+
+      // Firebase hatası nedeniyle abonelik detayları yüklenememişse bile,
+      // paket seçim işlemi başarılı olmuş olabilir - ekranı yenile
+      const errorMessage = err?.message || "";
+      if (
+        errorMessage.includes("Firebase") ||
+        errorMessage.includes("billing") ||
+        errorMessage.includes("403")
+      ) {
+        console.log("Firebase error detected, retrying...");
+        // 2 saniye sonra tekrar dene
+        setTimeout(() => loadAbonelikDetay(), 2000);
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Abonelik detayları yüklenirken hata oluştu",
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -125,42 +142,6 @@ export default function AbonelikDetaylariScreen() {
     );
   }
 
-  // Paket bulunamadı - paket seç state
-  if (!abonelikDetay) {
-    return (
-      <View className="flex-1 bg-[#2A2C38]">
-        <PageHeader
-          title="Abonelik Detayları"
-          showBackButton={true}
-          showMenuButton={false}
-        />
-        <ScrollView
-          className="flex-1 px-6 pt-8"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 120 }}
-        >
-          <View className="flex-1 items-center justify-center mt-24">
-            <Ionicons name="alert-circle-outline" size={64} color="#6B7280" />
-            <Text className="text-gray-400 text-lg mt-6 mb-3 text-center px-4">
-              Abonelik paketi bulunamadı
-            </Text>
-            <Text className="text-gray-500 text-sm text-center px-8 mb-10 leading-6">
-              Lütfen paket seçimi yapmak için aşağıdaki butona tıklayın
-            </Text>
-            <GradientButton
-              title="Paket Seç"
-              onPress={handleUpgradePackage}
-              size="md"
-              fullWidth={false}
-              className="px-12"
-            />
-          </View>
-        </ScrollView>
-        <RoleBasedBottomNav role="member" activeTab="home" />
-      </View>
-    );
-  }
-
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
@@ -184,8 +165,19 @@ export default function AbonelikDetaylariScreen() {
               <View className="flex-row items-center mb-4">
                 <Ionicons name="time-outline" size={18} color="cyan" />
                 <Text className="text-white text-base ml-3 font-semibold">
-                  {abonelikDetay.totalDays} Gün
+                  {abonelikDetay.totalDays +
+                    ((memberProfile?.remainingDays || 0) -
+                      abonelikDetay.remainingDays)}{" "}
+                  Gün
                 </Text>
+                {memberProfile &&
+                memberProfile.remainingDays > abonelikDetay.remainingDays ? (
+                  <Text className="text-green-300 text-xs ml-2 font-semibold">
+                    (+
+                    {memberProfile.remainingDays - abonelikDetay.remainingDays}g
+                    kupon)
+                  </Text>
+                ) : null}
               </View>
               <Text className="text-white text-2xl font-semibold mb-4">
                 ₺{abonelikDetay.price}
@@ -203,32 +195,64 @@ export default function AbonelikDetaylariScreen() {
         </View>
 
         {/* Status Overview Cards */}
-        <View className="flex-row gap-4 mb-8">
-          <View className="flex-1 bg-[#3A4857] rounded-xl p-5">
-            <View className="flex-row items-center mb-3">
-              <Text className="text-gray-400 text-xs font-medium">
-                KALAN GÜN
+        <View className="gap-4 mb-8">
+          <View className="flex-row gap-4">
+            <View className="flex-1 bg-[#3A4857] rounded-xl p-5">
+              <View className="flex-row items-center mb-3">
+                <Text className="text-gray-400 text-xs font-medium">
+                  KALAN GÜN
+                </Text>
+              </View>
+              <Text
+                className={`text-2xl font-bold ${getRemainingDaysColor(
+                  memberProfile?.remainingDays || abonelikDetay.remainingDays,
+                )}`}
+              >
+                {memberProfile?.remainingDays ?? abonelikDetay.remainingDays}
               </Text>
+              <Text className="text-gray-500 text-xs mt-2">gün</Text>
+              {memberProfile &&
+              memberProfile.remainingDays > abonelikDetay.remainingDays ? (
+                <View className="mt-3 pt-3 border-t border-gray-600">
+                  <Text className="text-yellow-300 text-xs font-semibold">
+                    Orijinal: {abonelikDetay.remainingDays}g
+                  </Text>
+                  <Text className="text-green-300 text-xs font-semibold mt-1">
+                    + Kupon:{" "}
+                    {memberProfile.remainingDays - abonelikDetay.remainingDays}g
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            <Text
-              className={`text-2xl font-bold ${getRemainingDaysColor(
-                abonelikDetay.remainingDays
-              )}`}
-            >
-              {abonelikDetay.remainingDays}
-            </Text>
-            <Text className="text-gray-500 text-xs mt-2">gün</Text>
+
+            <View className="flex-1 bg-[#3A4857] rounded-xl p-5">
+              <View className="flex-row items-center mb-3">
+                <Text className="text-gray-400 text-xs font-medium">
+                  ZİYARET
+                </Text>
+              </View>
+              <Text className="text-white text-2xl font-bold">
+                {abonelikDetay.visitCount}
+              </Text>
+              <Text className="text-gray-500 text-xs mt-2">toplam</Text>
+            </View>
           </View>
 
-          <View className="flex-1 bg-[#3A4857] rounded-xl p-5">
-            <View className="flex-row items-center mb-3">
-              <Text className="text-gray-400 text-xs font-medium">ZİYARET</Text>
+          {/* Özel Ders Saati Card - if available */}
+          {abonelikDetay.monthlyPrivateLessonHours > 0 && (
+            <View className="bg-[#3A4857] rounded-xl p-5">
+              <View className="flex-row items-center mb-3">
+                <Ionicons name="time-outline" size={18} color="#21BBD5" />
+                <Text className="text-gray-400 text-xs font-medium ml-2">
+                  ÖZEL DERS SAATİ
+                </Text>
+              </View>
+              <Text className="text-white text-2xl font-bold">
+                {abonelikDetay.monthlyPrivateLessonHours}
+              </Text>
+              <Text className="text-gray-500 text-xs mt-2">saat/ay</Text>
             </View>
-            <Text className="text-white text-2xl font-bold">
-              {abonelikDetay.visitCount}
-            </Text>
-            <Text className="text-gray-500 text-xs mt-2">toplam</Text>
-          </View>
+          )}
         </View>
 
         {/* Subscription Status */}
@@ -239,7 +263,7 @@ export default function AbonelikDetaylariScreen() {
             </Text>
             <View
               className={`${getStatusColor(
-                abonelikDetay.status || "Aktif"
+                abonelikDetay.status || "Aktif",
               )} px-4 py-2 rounded-full`}
             >
               <Text className="text-white text-xs font-bold">
@@ -296,9 +320,30 @@ export default function AbonelikDetaylariScreen() {
                 />
                 <Text className="text-gray-300 text-sm ml-4">Bitiş</Text>
               </View>
-              <Text className="text-white font-semibold">
-                {new Date(abonelikDetay.endDate).toLocaleDateString("tr-TR")}
-              </Text>
+              <View>
+                <Text className="text-white font-semibold text-right">
+                  {new Date(abonelikDetay.endDate).toLocaleDateString("tr-TR")}
+                </Text>
+                {memberProfile &&
+                memberProfile.remainingDays > abonelikDetay.remainingDays ? (
+                  <>
+                    <Text className="text-yellow-400 text-xs mt-2 text-right font-semibold">
+                      Kupon ile Yeni Bitiş:
+                    </Text>
+                    <Text className="text-yellow-300 text-xs mt-1 text-right font-bold">
+                      {new Date(
+                        new Date(abonelikDetay.endDate).getTime() +
+                          (memberProfile.remainingDays -
+                            abonelikDetay.remainingDays) *
+                            24 *
+                            60 *
+                            60 *
+                            1000,
+                      ).toLocaleDateString("tr-TR")}
+                    </Text>
+                  </>
+                ) : null}
+              </View>
             </View>
           </View>
         </View>
@@ -314,13 +359,26 @@ export default function AbonelikDetaylariScreen() {
 
           <View className="gap-4">
             {abonelikDetay.features.map((feature, index) => (
-              <View key={index} className="flex-row items-center">
-                <View className="bg-[#21BBD5] rounded-full w-6 h-6 items-center justify-center mr-4">
-                  <Ionicons name="checkmark" size={14} color="white" />
+              <View
+                key={index}
+                className="flex-row items-center justify-between"
+              >
+                <View className="flex-row items-center flex-1">
+                  <View className="bg-[#21BBD5] rounded-full w-6 h-6 items-center justify-center mr-4">
+                    <Ionicons name="checkmark" size={14} color="white" />
+                  </View>
+                  <Text className="text-gray-300 text-sm flex-1 leading-6">
+                    {feature}
+                  </Text>
                 </View>
-                <Text className="text-gray-300 text-sm flex-1 leading-6">
-                  {feature}
-                </Text>
+                {feature.toLowerCase().includes("özel ders") &&
+                  abonelikDetay.monthlyPrivateLessonHours > 0 && (
+                    <View className="bg-purple-600/30 border border-purple-500/50 px-3 py-1 rounded-lg ml-2">
+                      <Text className="text-purple-200 text-xs font-semibold">
+                        {abonelikDetay.monthlyPrivateLessonHours}h
+                      </Text>
+                    </View>
+                  )}
               </View>
             ))}
           </View>

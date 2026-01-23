@@ -43,15 +43,9 @@ export default function ChatbotScreen() {
     // İlk hoş geldin mesajı
     const welcomeMessage: Message = {
       id: "welcome",
-      text: "Merhaba! Ben fitness koçunuzum. Size beslenme, egzersiz ve sağlık konularında yardımcı olabilirim. Aşağıdaki konu başlıklarından birini seçebilir veya doğrudan soru sorabilirsiniz:",
+      text: "Merhaba! Ben Dodi. Size beslenme, egzersiz ve sağlık konularında yardımcı olmak için buradayım. Hangi konuda yardım almak istersiniz?",
       isBot: true,
       timestamp: new Date(),
-      options: [
-        "Beslenme önerisi",
-        "Egzersiz programı",
-        "Kilo verme ipuçları",
-        "Kas yapma tavsiyeleri",
-      ],
     };
     setMessages([welcomeMessage]);
   }, []);
@@ -66,7 +60,7 @@ export default function ChatbotScreen() {
     weight: number,
     height: number,
     age: number,
-    goal: string
+    goal: string,
   ) => {
     // Basit BMR hesaplama (Harris-Benedict formülü)
     const bmr = 88.362 + 13.397 * weight + 4.799 * height - 5.677 * age;
@@ -96,7 +90,7 @@ export default function ChatbotScreen() {
       setIsLoading(true);
       const response = await apiClient.post<{ reply: string }>(
         "/chat/ask-coach",
-        { Message: message }
+        { Message: message },
       );
       return response.reply;
     } catch (error: any) {
@@ -105,56 +99,6 @@ export default function ChatbotScreen() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const getMealPlan = (meal: string, calories: number) => {
-    const mealCalories = {
-      kahvaltı: Math.round(calories * 0.25),
-      "öğle yemeği": Math.round(calories * 0.35),
-      "akşam yemeği": Math.round(calories * 0.3),
-      "ara öğün": Math.round(calories * 0.1),
-    };
-
-    const targetCalories =
-      mealCalories[meal.toLowerCase() as keyof typeof mealCalories] ||
-      Math.round(calories * 0.25);
-
-    const mealPlans = {
-      kahvaltı: [
-        "• 1 dilim tam buğday ekmeği (80 kcal)",
-        "• 1 haşlanmış yumurta (70 kcal)",
-        "• 1 bardak süt (150 kcal)",
-        "• 1 adet orta boy muz (100 kcal)",
-        "• 10 adet badem (70 kcal)",
-      ],
-      "öğle yemeği": [
-        "• 150g ızgara tavuk (200 kcal)",
-        "• 1 kase bulgur pilavı (180 kcal)",
-        "• Bol yeşillikli salata (50 kcal)",
-        "• 1 kase ayran (80 kcal)",
-      ],
-      "akşam yemeği": [
-        "• 120g ızgara somon (250 kcal)",
-        "• 1 kase buharda sebze (80 kcal)",
-        "• 1 dilim tam buğday ekmeği (80 kcal)",
-        "• Yeşil salata (40 kcal)",
-      ],
-      "ara öğün": [
-        "• 1 adet orta boy elma (80 kcal)",
-        "• 15 adet çiğ badem (90 kcal)",
-        "• veya 1 kase yoğurt (120 kcal)",
-      ],
-    };
-
-    const plan =
-      mealPlans[meal.toLowerCase() as keyof typeof mealPlans] ||
-      mealPlans["ara öğün"];
-
-    return `${
-      meal.charAt(0).toUpperCase() + meal.slice(1)
-    } önerisi (${targetCalories} kcal):\n\n${plan.join(
-      "\n"
-    )}\n\nToplam tahmini kalori: ${targetCalories} kcal`;
   };
 
   const handleOptionSelect = async (option: string) => {
@@ -180,16 +124,6 @@ export default function ChatbotScreen() {
       text: aiResponse,
       isBot: true,
       timestamp: new Date(),
-      // İlk mesajda quick options sun
-      options:
-        messages.length <= 1
-          ? [
-              "Beslenme önerisi",
-              "Egzersiz programı",
-              "Kilo verme ipuçları",
-              "Kas yapma tavsiyeleri",
-            ]
-          : undefined,
     };
 
     setMessages((prev) => [...prev, botMessage]);
@@ -254,23 +188,6 @@ export default function ChatbotScreen() {
                 {message.text}
               </Text>
             </View>
-
-            {/* Quick Reply Options */}
-            {message.options && (
-              <View className="mt-4 flex-col">
-                {message.options.map((option, index) => (
-                  <TouchableOpacity
-                    key={index}
-                    onPress={() => handleOptionSelect(option)}
-                    className="bg-[#21BBD5]/20 border border-[#21BBD5] rounded-full px-4 py-3 mb-2 w-full"
-                  >
-                    <Text className="text-[#21BBD5] text-sm text-center">
-                      {option}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
           </View>
         ))}
 

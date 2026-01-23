@@ -6,6 +6,7 @@ import {
   Modal,
   TextInput as RNTextInput,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PhoneNumberInput from "@/components/PhoneNumberInput";
@@ -13,6 +14,7 @@ import EmailInput from "@/components/EmailInput";
 import TimeInput from "@/components/TimeInput";
 import { Ionicons } from "@expo/vector-icons";
 import { validateEmail, validatePhoneNumber } from "@/utils/validationHelper";
+import { salonService } from "@/services/admin/salonService";
 
 interface Salon {
   id: number;
@@ -35,19 +37,6 @@ interface EditSalonModalProps {
   onSave: (salonData: Salon) => void;
 }
 
-const availableFeatures = [
-  "Wi-Fi",
-  "Duş",
-  "Soyunma Odası",
-  "Serbest Ağırlık",
-  "Sauna",
-  "Otopark",
-  "Kafe",
-  "Havuz",
-  "Yüzme Havuzu",
-  "Grup Dersleri",
-];
-
 export default function EditSalonModal({
   visible,
   salon,
@@ -64,6 +53,29 @@ export default function EditSalonModal({
   const [workingHoursEnd, setWorkingHoursEnd] = useState("");
   const [website, setWebsite] = useState("");
   const [email, setEmail] = useState("");
+  const [availableFeatures, setAvailableFeatures] = useState<string[]>([]);
+  const [loadingFeatures, setLoadingFeatures] = useState(false);
+  const [showAddFeatureModal, setShowAddFeatureModal] = useState(false);
+  const [newFeature, setNewFeature] = useState("");
+
+  // Özellikleri yükle
+  useEffect(() => {
+    if (visible) {
+      loadAvailableFeatures();
+    }
+  }, [visible]);
+
+  const loadAvailableFeatures = async () => {
+    try {
+      setLoadingFeatures(true);
+      const features = await salonService.getAllOzellikler();
+      setAvailableFeatures(features.map((f: any) => f.Ad));
+    } catch (error) {
+      console.error("Failed to load features:", error);
+    } finally {
+      setLoadingFeatures(false);
+    }
+  };
 
   useEffect(() => {
     if (salon) {
@@ -88,6 +100,26 @@ export default function EditSalonModal({
         return [...prev, feature];
       }
     });
+  };
+
+  const handleAddFeature = () => {
+    if (!newFeature.trim()) {
+      Alert.alert("Hata", "Lütfen özellik adı girin");
+      return;
+    }
+
+    // Zaten var mı kontrol et
+    if (availableFeatures.includes(newFeature.trim())) {
+      Alert.alert("Hata", "Bu özellik zaten mevcut");
+      return;
+    }
+
+    // Yeni özelliği listeye ekle ve seç
+    setAvailableFeatures([...availableFeatures, newFeature.trim()]);
+    setSelectedFeatures([...selectedFeatures, newFeature.trim()]);
+    setNewFeature("");
+    setShowAddFeatureModal(false);
+    Alert.alert("Başarılı", "Yeni özellik eklendi");
   };
 
   const handleSave = useCallback(() => {
@@ -287,35 +319,108 @@ export default function EditSalonModal({
 
           {/* Özellikler */}
           <View className="mb-6">
-            <Text className="text-white text-lg font-bold mb-4">
-              Salon Özellikleri
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {availableFeatures.map((feature) => (
-                <TouchableOpacity
-                  key={feature}
-                  className={`px-4 py-2 rounded-full ${
-                    selectedFeatures.includes(feature)
-                      ? "bg-[#21BBD5]"
-                      : "bg-[#3A4857]"
-                  }`}
-                  onPress={() => toggleFeature(feature)}
-                >
-                  <Text
-                    className={`text-sm ${
-                      selectedFeatures.includes(feature)
-                        ? "text-white font-medium"
-                        : "text-gray-400"
-                    }`}
-                  >
-                    {feature}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            <View className="flex-row items-center justify-between mb-4">
+              <Text className="text-white text-lg font-bold">
+                Salon Özellikleri
+              </Text>
+              <TouchableOpacity
+                className="bg-[#21BBD5] px-3 py-2 rounded-lg flex-row items-center gap-2"
+                onPress={() => setShowAddFeatureModal(true)}
+              >
+                <Ionicons name="add" size={16} color="white" />
+                <Text className="text-white text-sm font-medium">Ekle</Text>
+              </TouchableOpacity>
             </View>
+
+            {loadingFeatures ? (
+              <ActivityIndicator color="#21BBD5" size="large" />
+            ) : (
+              <View className="flex-row flex-wrap gap-2">
+                {availableFeatures.length > 0 ? (
+                  availableFeatures.map((feature) => (
+                    <TouchableOpacity
+                      key={feature}
+                      className={`px-4 py-2 rounded-full flex-row items-center gap-2 ${
+                        selectedFeatures.includes(feature)
+                          ? "bg-[#21BBD5]"
+                          : "bg-[#3A4857]"
+                      }`}
+                      onPress={() => toggleFeature(feature)}
+                    >
+                      <Text
+                        className={`text-sm ${
+                          selectedFeatures.includes(feature)
+                            ? "text-white font-medium"
+                            : "text-gray-400"
+                        }`}
+                      >
+                        {feature}
+                      </Text>
+                      {selectedFeatures.includes(feature) && (
+                        <Ionicons name="checkmark" size={14} color="white" />
+                      )}
+                    </TouchableOpacity>
+                  ))
+                ) : (
+                  <Text className="text-gray-500 italic">
+                    Özellik bulunmamaktadır.
+                  </Text>
+                )}
+              </View>
+            )}
           </View>
         </ScrollView>
       </View>
+
+      {/* Yeni Özellik Ekleme Modal'ı */}
+      <Modal
+        visible={showAddFeatureModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        transparent={true}
+      >
+        <View className="flex-1 bg-black/50 items-center justify-center px-4">
+          <View className="bg-[#3A4857] rounded-2xl p-6 w-full max-w-xs">
+            <Text className="text-white text-lg font-bold mb-4">
+              Yeni Özellik Ekle
+            </Text>
+
+            <RNTextInput
+              className="bg-[#2A2C38] text-white p-4 rounded-xl mb-6 border border-[#4A5568]"
+              value={newFeature}
+              onChangeText={setNewFeature}
+              placeholder="Özellik adı (örn: Yoga Alanı)"
+              placeholderTextColor="#9CA3AF"
+            />
+
+            <View className="flex-row gap-3">
+              <TouchableOpacity
+                className="flex-1 bg-[#4A5568] py-3 rounded-lg"
+                onPress={() => {
+                  setShowAddFeatureModal(false);
+                  setNewFeature("");
+                }}
+              >
+                <Text className="text-white text-center font-medium">
+                  İptal
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                className={`flex-1 py-3 rounded-lg flex-row items-center justify-center gap-2 ${"bg-[#21BBD5]"}`}
+                onPress={handleAddFeature}
+              >
+                <>
+                  <Ionicons name="add" size={16} color="white" />
+                  <Text className="text-white text-center font-medium">
+                    Ekle
+                  </Text>
+                </>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Modal>
   );
 }

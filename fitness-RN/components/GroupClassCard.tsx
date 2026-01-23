@@ -24,7 +24,16 @@ export default function GroupClassCard({
     <View className="bg-[#3A4857] rounded-2xl p-5 mb-4">
       {/* Header with Class Name and Edit Button */}
       <View className="flex-row items-center justify-between mb-4">
-        <Text className="text-white font-bold text-xl">{groupClass.name}</Text>
+        <View className="flex-row items-center flex-1 gap-2">
+          <Text className="text-white font-bold text-xl">
+            {groupClass.name}
+          </Text>
+          {groupClass.currentCapacity >= groupClass.capacity && (
+            <View className="bg-[#e485de]/50 px-3 py-1 rounded-full">
+              <Text className="text-white text-xs font-semibold">Dolu</Text>
+            </View>
+          )}
+        </View>
         <TouchableOpacity
           className="bg-purple-500 px-4 py-2 rounded-full"
           onPress={() => onEdit(groupClass)}

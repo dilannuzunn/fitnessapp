@@ -30,46 +30,76 @@ export interface MovementResponse {
 export const movementService = {
   // Tüm hareketleri getir
   async getAllMovements(): Promise<MovementResponse[]> {
-    return await apiClient.get<MovementResponse[]>("/admin/Hareket");
+    try {
+      console.log("📡 GET /admin/hareket çağrılıyor...");
+      const data = await apiClient.get<MovementResponse[]>("/admin/hareket");
+      console.log("✅ Hareketler alındı:", data.length, "tane");
+      return data;
+    } catch (error) {
+      console.error("❌ Hareketler GET hatası:", error);
+      throw error;
+    }
   },
 
   // ID'ye göre hareket getir
   async getMovementById(id: number | string): Promise<MovementResponse> {
     const numericId = typeof id === "string" ? parseInt(id) : id;
-    console.log("GET hareket id:", numericId, `/admin/Hareket/${numericId}`);
-    return await apiClient.get<MovementResponse>(`/admin/Hareket/${numericId}`);
+    console.log("📡 GET hareket id:", numericId);
+    return await apiClient.get<MovementResponse>(`/admin/hareket/${numericId}`);
   },
 
   // Yeni hareket oluştur
   async createMovement(
-    movementData: MovementRequest
+    movementData: MovementRequest,
   ): Promise<{ message: string }> {
-    return await apiClient.post<{ message: string }>(
-      "/admin/Hareket",
-      movementData
-    );
+    try {
+      console.log("📡 POST /admin/hareket:", movementData);
+      const response = await apiClient.post<{ message: string }>(
+        "/admin/hareket",
+        movementData,
+      );
+      console.log("✅ Hareket oluşturuldu");
+      return response;
+    } catch (error) {
+      console.error("❌ Hareket POST hatası:", error);
+      throw error;
+    }
   },
 
   // Hareketi güncelle
   async updateMovement(
     id: number | string,
-    movementData: MovementRequest
+    movementData: MovementRequest,
   ): Promise<{ message: string }> {
     const numericId = typeof id === "string" ? parseInt(id) : id;
-    console.log("PUT hareket id:", numericId, `/admin/Hareket/${numericId}`);
-    return await apiClient.put<{ message: string }>(
-      `/admin/Hareket/${numericId}`,
-      movementData
-    );
+    try {
+      console.log("📡 PUT /admin/hareket/", numericId, ":", movementData);
+      const response = await apiClient.put<{ message: string }>(
+        `/admin/hareket/${numericId}`,
+        movementData,
+      );
+      console.log("✅ Hareket güncellendi");
+      return response;
+    } catch (error) {
+      console.error("❌ Hareket PUT hatası:", error);
+      throw error;
+    }
   },
 
   // Hareketi sil
   async deleteMovement(id: number | string): Promise<{ message: string }> {
     const numericId = typeof id === "string" ? parseInt(id) : id;
-    console.log("DELETE hareket id:", numericId, `/admin/Hareket/${numericId}`);
-    return await apiClient.delete<{ message: string }>(
-      `/admin/Hareket/${numericId}`
-    );
+    try {
+      console.log("📡 DELETE /admin/hareket/", numericId);
+      const response = await apiClient.delete<{ message: string }>(
+        `/admin/hareket/${numericId}`,
+      );
+      console.log("✅ Hareket silindi");
+      return response;
+    } catch (error) {
+      console.error("❌ Hareket DELETE hatası:", error);
+      throw error;
+    }
   },
 };
 

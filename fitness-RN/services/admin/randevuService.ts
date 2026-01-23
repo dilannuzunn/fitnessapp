@@ -12,39 +12,68 @@ export interface PrivateLessonResponse {
   id: number;
   date: string;
   time: string;
-  room: string;
   member: string;
   memberPhone?: string;
   trainer: string;
   status: "Planlandı" | "Onaylandı" | "İptal Edildi";
 }
 
+// Backend'den gelen raw response
+export interface PrivateLessonBackendResponse {
+  id: number;
+  date: string;
+  time: string;
+  member: string;
+  memberPhone?: string;
+  trainer: string;
+  status: "beklemede" | "onaylandi" | "iptal";
+}
+
+const mapStatus = (
+  backendStatus: string,
+): "Planlandı" | "Onaylandı" | "İptal Edildi" => {
+  switch (backendStatus) {
+    case "beklemede":
+      return "Planlandı";
+    case "onaylandi":
+      return "Onaylandı";
+    case "iptal":
+      return "İptal Edildi";
+    default:
+      return "Planlandı";
+  }
+};
+
 export const privateLessonService = {
   // Tüm özel dersleri getir
   async getAllPrivateLessons(): Promise<PrivateLessonResponse[]> {
-    return await apiClient.get<PrivateLessonResponse[]>(
-      "/admin/Randevular/ozel-ders"
+    const data = await apiClient.get<PrivateLessonBackendResponse[]>(
+      "/admin/Randevular/ozel-ders",
     );
+    return data.map((lesson) => ({
+      ...lesson,
+      status: mapStatus(lesson.status),
+    }));
   },
 
   // Özel ders oluştur
   async createPrivateLesson(
-    lessonData: PrivateLessonRequest
+    lessonData: PrivateLessonRequest,
   ): Promise<{ RandevuId: number; Message: string }> {
     return await apiClient.post<{ RandevuId: number; Message: string }>(
       "/admin/Randevular/ozel-ders",
-      lessonData
+      lessonData,
     );
   },
 
   // Özel dersi iptal et
   async cancelPrivateLesson(
     randevuId: number,
-    antrenorId: number
+    antrenorId: number,
   ): Promise<{ message: string; RandevuId: number }> {
     return await apiClient.put<{ message: string; RandevuId: number }>(
       `/admin/Randevular/iptal/${randevuId}?antrenorId=${antrenorId}`,
-      {} // PUT request için boş body gönder
+      {}, // PUT request için boş body gönder
     );
   },
 

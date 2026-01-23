@@ -216,23 +216,39 @@ namespace FitnessApp.Controllers
             uye.AcilDurumTel = guncelUye.AcilDurumTel;
             uye.Notlar = guncelUye.Notlar;
 
-            // 📸 FOTOĞRAF GÜNCELLEME
+            // 📸 FOTOĞRAF GÜNCELLEME (Firebase billing disabled - try-catch ile handle et)
             if (guncelUye.Fotograf != null && guncelUye.Fotograf.Length > 0)
             {
-                var uploader = new FirebaseUploader();
-
-                // Eski fotoğrafı sil
-                if (!string.IsNullOrEmpty(uye.Fotograf))
+                try
                 {
-                    await uploader.DeleteFileAsync(uye.Fotograf);
+                    var uploader = new FirebaseUploader();
+
+                    // Eski fotoğrafı sil
+                    if (!string.IsNullOrEmpty(uye.Fotograf))
+                    {
+                        try
+                        {
+                            await uploader.DeleteFileAsync(uye.Fotograf);
+                        }
+                        catch
+                        {
+                            // Eski fotoğraf silme hatası - devam et
+                        }
+                    }
+
+                    string folder = "uyeler/profiller";
+                    string fileName = $"{Guid.NewGuid()}{Path.GetExtension(guncelUye.Fotograf.FileName)}";
+
+                    using (var stream = guncelUye.Fotograf.OpenReadStream())
+                    {
+                        uye.Fotograf = await uploader.UploadFileAsync(stream, fileName, folder);
+                    }
                 }
-
-                string folder = "uyeler/profiller";
-                string fileName = $"{Guid.NewGuid()}{Path.GetExtension(guncelUye.Fotograf.FileName)}";
-
-                using (var stream = guncelUye.Fotograf.OpenReadStream())
+                catch (Exception ex)
                 {
-                    uye.Fotograf = await uploader.UploadFileAsync(stream, fileName, folder);
+                    // Firebase billing disabled veya başka hata - üye bilgilerini yine güncellesin
+                    System.Diagnostics.Debug.WriteLine($"Fotoğraf upload hatası (devam ediliyor): {ex.Message}");
+                    // uye.Fotograf'ı eski değerde bırak veya null'a al
                 }
             }
 

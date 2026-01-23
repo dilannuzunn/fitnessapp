@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   View,
   ScrollView,
@@ -7,6 +7,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
@@ -26,6 +27,7 @@ export default function HareketlerScreen() {
     loading,
     error,
     loadMovements,
+    resetMovements,
     addMovement: addMovementStore,
     updateMovement: updateMovementStore,
     deleteMovement,
@@ -41,17 +43,25 @@ export default function HareketlerScreen() {
   // Backend formatını UI formatına çevir - useMemo ile cache'le
   const movements: Movement[] = useMemo(
     () => rawMovements.map(mapMovementToFrontend),
-    [rawMovements]
+    [rawMovements],
   );
 
-  useEffect(() => {
-    loadMovements();
-  }, []);
+  // Sayfa her focus edildikten sonra veri yeniden yükle (cache sıfırla)
+  useFocusEffect(
+    useCallback(() => {
+      // Store'u sıfırla ve yeniden yükle
+      resetMovements();
+      // Timeout ile API call'ını delay et, state update'inin tamamlanması için
+      setTimeout(() => {
+        loadMovements();
+      }, 100);
+    }, [loadMovements, resetMovements]),
+  );
 
   useEffect(() => {
     // Kategorileri movements'tan ayıkla
     const uniqueCategories = Array.from(
-      new Set(movements.flatMap((m) => m.categories))
+      new Set(movements.flatMap((m) => m.categories)),
     ).sort();
     setCategories(uniqueCategories);
   }, [movements]);
@@ -81,7 +91,7 @@ export default function HareketlerScreen() {
       Alert.alert("Hata", "Geçersiz hareket ID'si. Silme işlemi yapılamaz.");
       return;
     }
-    const endpoint = `/admin/Hareket/${numericId}`;
+    const endpoint = `/admin/hareket/${numericId}`;
     console.log("Silme endpoint:", endpoint);
     Alert.alert(
       "Hareket Sil",
@@ -101,12 +111,28 @@ export default function HareketlerScreen() {
           },
           style: "destructive",
         },
-      ]
+      ],
     );
   };
 
   const handleSaveMovement = async (movement: Movement) => {
     try {
+      // YENİ HAREKET İSE DUPLICATE İSİM KONTROL ET
+      if (!selectedMovement || !selectedMovement.id) {
+        const duplicate = movements.find(
+          (m) => m.name.toLowerCase() === movement.name.toLowerCase(),
+        );
+
+        if (duplicate) {
+          Alert.alert(
+            "Duplicate Hareket",
+            `"${movement.name}" isimli hareket zaten sistemde kayıtlı. Lütfen farklı bir isim kullanın.`,
+            [{ text: "Tamam" }],
+          );
+          return;
+        }
+      }
+
       const movementData = mapMovementToBackend(movement);
 
       if (selectedMovement && selectedMovement.id) {

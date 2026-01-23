@@ -59,7 +59,11 @@ export default function EditMemberModal({
     [],
   );
   const [photo, setPhoto] = useState<string | null>(null);
-  // Fotoğraf seçme fonksiyonu
+
+  // Debug: Photo state değişikliğini log'la
+  useEffect(() => {
+    console.log("[EditMemberModal] Photo state changed to:", photo);
+  }, [photo]);
   const pickImage = async () => {
     try {
       const permission =
@@ -120,9 +124,6 @@ export default function EditMemberModal({
       setPhone(member.phone ?? phone);
       setEmail(member.email ?? email);
       setSelectedPackage(member.package ?? selectedPackage);
-      // Paket ID'sini bulmaya çalış
-      const foundPkg = packages.find((p) => p.name === member.package);
-      setSelectedPackageId(foundPkg?.id ?? selectedPackageId);
       setBirthDate(member.birthDate ?? birthDate);
 
       const incomingGender = member.gender;
@@ -136,7 +137,7 @@ export default function EditMemberModal({
           lowerGender === "female" ||
           lowerGender === "1"
         ) {
-          matchedGender = "Kadın"; // `genders` dizisindeki yazımla AYNI olmalı
+          matchedGender = "Kadın";
         }
       } else if (
         (member as any).Cinsiyet === 1 ||
@@ -149,27 +150,18 @@ export default function EditMemberModal({
 
       setEmergencyContact(member.emergencyContact ?? emergencyContact);
       setNotes(member.notes ?? notes);
+
+      // 🔴 FOTOĞRAFIN ÖNCELİĞİ: member.fotograf > member.Fotograf > null
       const incomingPhoto =
-        (member as any).fotograf ||
-        (member as any).Fotograf ||
-        (member as any).photo;
-      setPhoto(incomingPhoto || null);
-      // State'leri logla
-      setTimeout(() => {
-        console.log("[EditMemberModal] State:", {
-          firstName: nameParts[0] || firstName,
-          lastName: nameParts.slice(1).join(" ") || lastName,
-          phone: member.phone ?? phone,
-          email: member.email ?? email,
-          selectedPackage: member.package ?? selectedPackage,
-          selectedPackageId: foundPkg?.id ?? selectedPackageId,
-          birthDate: member.birthDate ?? birthDate,
-          gender: member.gender ?? gender,
-          emergencyContact: member.emergencyContact ?? emergencyContact,
-          notes: member.notes ?? notes,
-          photo: (member as any)?.photo ?? photo,
-        });
-      }, 500);
+        (member as any).fotograf || (member as any).Fotograf || null;
+      console.log("[EditMemberModal] Incoming photo:", incomingPhoto);
+
+      // Fotoğraf varsa HEMEN set et (henüz photo loading state ına girmeden)
+      if (incomingPhoto) {
+        setPhoto(incomingPhoto);
+      } else {
+        setPhoto(null);
+      }
     } else {
       // Yeni üye ekleme
       setFirstName("");
@@ -184,7 +176,15 @@ export default function EditMemberModal({
       setNotes("");
       setPhoto(null);
     }
-  }, [member, packages]);
+  }, [member]);
+
+  // Paket ID'sini packages load olunca ara (ayrı useEffect)
+  useEffect(() => {
+    if (member && packages.length > 0) {
+      const foundPkg = packages.find((p) => p.name === member.package);
+      setSelectedPackageId(foundPkg?.id ?? null);
+    }
+  }, [packages, member]);
 
   const handleSave = useCallback(() => {
     // Zorunlu alanlar kontrolü (notlar hariç hepsi dolu olmalı)
@@ -232,16 +232,20 @@ export default function EditMemberModal({
     }
     // Fotoğraf objesini hazırla
     let photoData = null;
+    // Photo seçilmişse ve file:// protokolüyle geliyorsa FormData'ya ekle
     if (photo && photo.startsWith("file://")) {
       const filename = photo.split("/").pop() || "profile.jpg";
       const match = /\.(\w+)$/.exec(filename);
       const type = match ? `image/${match[1]}` : `image/jpeg`;
-
-      photoData = {
+      photoData = { uri: photo, name: filename, type: type };
+      console.log("[EditMemberModal] Photo data prepared:", {
         uri: photo,
         name: filename,
-        type: type,
-      };
+        type,
+      });
+    } else if (photo && photo.startsWith("http")) {
+      // Backend'den gelen URL - değiştirilmemişse göndermeme
+      console.log("[EditMemberModal] Photo is from backend URL, not sending");
     }
     const cinsiyetEnum = gender === "Kadın" ? 1 : 0;
     // 4. FormData YERİNE Düz Obje Gönderiyoruz (Service bunu işleyecek)

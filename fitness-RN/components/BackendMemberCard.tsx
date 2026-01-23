@@ -35,11 +35,11 @@ export default function BackendMemberCard({
       {/* Profile Circle */}
       <View className="w-12 h-12 rounded-full mr-4 overflow-hidden">
         <Image
-          source={{
-            uri: member.Fotograf // Backend'den gelen URL
-              ? member.Fotograf
-              : imageSource,
-          }}
+          source={
+            member.Fotograf && member.Fotograf.startsWith("http")
+              ? { uri: member.Fotograf } // Backend URL
+              : imageSource // Default cinsiyet görseli
+          }
           className="w-12 h-12 rounded-full"
           resizeMode="cover"
         />

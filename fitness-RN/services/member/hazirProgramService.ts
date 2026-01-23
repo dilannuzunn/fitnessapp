@@ -38,7 +38,7 @@ class HazirProgramService {
 
   // Programa kullanıcıyı ekle
   async programaEkle(
-    programId: number
+    programId: number,
   ): Promise<{ success: boolean; message: string }> {
     try {
       const response = await apiClient.post<{
@@ -54,7 +54,7 @@ class HazirProgramService {
 
   // Programdan kullanıcıyı çıkar
   async programdanSil(
-    programId: number
+    programId: number,
   ): Promise<{ success: boolean; message: string }> {
     try {
       const response = await apiClient.delete<{
@@ -72,11 +72,32 @@ class HazirProgramService {
   async getEklenenProgramlar(): Promise<EklenenProgram[]> {
     try {
       const response = await apiClient.get<EklenenProgram[]>(
-        "/uye/HazirProgram/eklenen-programlar"
+        "/uye/HazirProgram/eklenen-programlar",
       );
       return response;
     } catch (error) {
       console.error("Eklenen programlar getirilemedi:", error);
+      throw error;
+    }
+  }
+
+  // Özel program oluştur ve backend'e kaydet
+  async ozelProgramOlustur(
+    programAdi: string,
+    hareketIds: number[],
+  ): Promise<{ success: boolean; message: string; programId: number }> {
+    try {
+      const response = await apiClient.post<{
+        success: boolean;
+        message: string;
+        programId: number;
+      }>("/uye/HazirProgram", {
+        ProgramAdi: programAdi,
+        HareketIds: hareketIds,
+      });
+      return response;
+    } catch (error) {
+      console.error("Özel program oluşturulurken hata:", error);
       throw error;
     }
   }

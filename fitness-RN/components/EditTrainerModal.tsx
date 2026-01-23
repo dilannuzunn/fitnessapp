@@ -91,8 +91,9 @@ export default function EditTrainerModal({
       setSelectedSpecialties(trainer.specialties || []);
       setExperience(trainer.experience || "");
       setCertification(trainer.certification || "");
-      setSelectedPdfUri(null);
-      setSelectedPdfName("");
+      // Existing sertifika varsa set et, yoksa null
+      setSelectedPdfUri(trainer.certification || null);
+      setSelectedPdfName(trainer.certification ? "sertifika.pdf" : "");
       setHourlyRate(trainer.hourlyRate || "");
       setBio(trainer.bio || "");
       setGender(trainer.gender || "");
@@ -102,8 +103,8 @@ export default function EditTrainerModal({
       setPhoto(trainer.photo || null);
       setCapacity(typeof trainer.capacity === "number" ? trainer.capacity : 0);
       setAvailability(trainer.availability || []); // Müsaitlik günlerini set et
-      setOffersPrivateLessons(false);
-      setOffersGroupLessons(false);
+      setOffersPrivateLessons(trainer.offersPrivateLessons || false);
+      setOffersGroupLessons(trainer.offersGroupLessons || false);
       setMonthlyPrivateLessonHours(
         trainer.monthlyPrivateLessonHours?.toString() || "",
       );
@@ -131,7 +132,7 @@ export default function EditTrainerModal({
       setMonthlyPrivateLessonHours("");
       setCapacity(0);
     }
-  }, [trainer]);
+  }, [trainer, visible]);
 
   const toggleAvailability = (day: string) => {
     setAvailability((prev) => {
@@ -239,17 +240,14 @@ export default function EditTrainerModal({
     }
 
     let photoData = null;
-    if (photo && photo.startsWith("file://")) {
-      const filename = photo.split("/").pop() || "profile.jpg";
-      const match = /\.(\w+)$/.exec(filename);
-      const type = match ? `image/${match[1]}` : `image/jpeg`;
-
-      photoData = {
-        uri: photo,
-        name: filename,
-        type: type,
-      };
-    }
+    // TODO: Firebase billing enable olunca photo göndermeyi aktifleştir
+    // Firebase billing disabled olduğu için geçici olarak fotoğraf göndermeyi devre dışı bıraktık
+    // if (trainer && photo && photo.startsWith("file://")) {
+    //   const filename = photo.split("/").pop() || "profile.jpg";
+    //   const match = /\.(\w+)$/.exec(filename);
+    //   const type = match ? `image/${match[1]}` : `image/jpeg`;
+    //   photoData = { uri: photo, name: filename, type: type };
+    // }
     let formattedDate = null;
     if (birthDate) {
       const parts = birthDate.split(".");
@@ -275,6 +273,7 @@ export default function EditTrainerModal({
       onLeave: onLeave, // boolean
       capacity: capacity,
       certification: certification,
+      // Sertifika PDF dosyası - yeni seçilen dosya varsa gönder
       certificationFile: selectedPdfUri, // Yeni seçilen PDF'in URI'si
       monthlyPrivateLessonHours: monthlyPrivateLessonHours
         ? parseInt(monthlyPrivateLessonHours)
@@ -310,6 +309,8 @@ export default function EditTrainerModal({
     onSave,
     certification,
     monthlyPrivateLessonHours,
+    selectedPdfUri,
+    selectedPdfName,
   ]);
 
   const handleDelete = useCallback(() => {

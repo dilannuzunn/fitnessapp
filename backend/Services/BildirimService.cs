@@ -12,6 +12,19 @@ namespace FitnessApp.Services
         {
             _context = context;
         }
+        // 🎁 Kupon kazanıldığında bildirim gönder
+public async Task SendKuponNotifications()
+{
+    await _context.Database.ExecuteSqlRawAsync("SELECT fn_kupon_bildirimi();");
+}
+public async Task DeactivateExpiredCoupons()
+{
+    await _context.Database.ExecuteSqlRawAsync(
+        "SELECT fn_suresi_gecen_kuponlari_pasif_yap();"
+    );
+}
+
+
 
         // Doğum günü bildirimi
         public async Task SendBirthdayNotifications()
@@ -24,6 +37,13 @@ namespace FitnessApp.Services
         {
             await _context.Database.ExecuteSqlRawAsync("SELECT fn_ozel_ders_12saat_hatirlatma();");
         }
+        public async Task DeactivateExpiredSubscriptions()
+{
+    await _context.Database.ExecuteSqlRawAsync(
+        "SELECT fn_suresi_gecen_abonelikleri_pasif_yap();"
+    );
+}
+
         public async Task SendNewSubscriptionWelcome()
 {
     await _context.Database.ExecuteSqlRawAsync("SELECT fn_yeni_abonelik_bildirimi();");

@@ -110,6 +110,23 @@ RecurringJob.AddOrUpdate<QrService>(
     service => service.RefreshAllQrAsync(),
     "0 0 * * *"
 );
+RecurringJob.AddOrUpdate<BildirimService>(
+    "kupon-bildirimi",
+    service => service.SendKuponNotifications(),
+    "*/10 * * * *"
+);
+
+RecurringJob.AddOrUpdate<BildirimService>(
+    "expired-coupon-check",
+    service => service.DeactivateExpiredCoupons(),
+    Cron.Daily
+);
+RecurringJob.AddOrUpdate<BildirimService>(
+    "abonelikleri-pasife-cek",
+    x => x.DeactivateExpiredSubscriptions(),
+    Cron.Daily
+);
+
 
 // Doğum günü bildirimlerini her gün 08:00'de çalıştır
 RecurringJob.AddOrUpdate<BildirimService>(

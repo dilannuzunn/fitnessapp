@@ -27,6 +27,10 @@ import { useAppointmentsStore } from "@/store/member/appointmentsStore";
 import { apiClient } from "@/services/apiClient";
 import { abonelikDetaylariService } from "@/services/member/abonelikDetaylariService";
 
+const loadAllAppointments = async () => {
+  await useAppointmentsStore.getState().loadAllAppointments();
+};
+
 export default function AntrenerlerScreen() {
   const [trainers, setTrainers] = useState<MemberTrainerResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,9 +48,7 @@ export default function AntrenerlerScreen() {
     { date: Date; times: string[] }[]
   >([]);
 
-  const { addMockPrivateLesson } = useAppointmentsStore();
-
-  // MOCK: Antrenörün kalan özel ders kotası
+  // MOCK: Antrenörün kalan özel ders kotası (admin tarafından belirlenir)
   const [trainerQuota] = useState({
     totalHours: 16,
     usedHours: 6,
@@ -85,6 +87,21 @@ export default function AntrenerlerScreen() {
   };
 
   const handleRequestLesson = (trainer: MemberTrainerResponse) => {
+    // Özel ders hakkı kontrolü
+    if (monthlyLessonHours <= 0) {
+      Alert.alert(
+        "Paket Hakkı Yok",
+        "Paketinizde özel ders hakkı bulunmamaktadır. Lütfen paket seçim sayfasından paket güncellemesi yapınız.",
+        [
+          {
+            text: "Tamam",
+            style: "cancel",
+          },
+        ],
+      );
+      return;
+    }
+
     setSelectedTrainer(trainer);
     setModalVisible(true);
     setLessonDate("");
@@ -161,6 +178,57 @@ export default function AntrenerlerScreen() {
       return;
     }
 
+    // Antrenörün çalışma saatlerini al
+    const trainerName = `${selectedTrainer.Ad} ${selectedTrainer.Soyad}`;
+    const mockWorkingHours = {
+      startHour: 8,
+      endHour: 20,
+      workDays: [1, 2, 3, 4, 5, 6],
+    };
+
+    // Seçilen derslerin antrenör çalışma saatleri içinde olup olmadığını kontrol et
+    for (const lesson of lessonSchedule) {
+      const lessonHour = parseInt(lesson.time.split(":")[0]);
+      const dayOfWeek = lesson.date.getDay();
+
+      if (!mockWorkingHours.workDays.includes(dayOfWeek)) {
+        Alert.alert(
+          "Çalışma Saati Dışı",
+          `Antrenör ${lesson.day} günleri çalışmamaktadır.`,
+        );
+        return;
+      }
+
+      if (
+        lessonHour < mockWorkingHours.startHour ||
+        lessonHour >= mockWorkingHours.endHour
+      ) {
+        Alert.alert(
+          "Çalışma Saati Dışı",
+          `${trainerName} ${mockWorkingHours.startHour}:00 - ${mockWorkingHours.endHour}:00 saatleri arasında çalışmaktadır.`,
+        );
+        return;
+      }
+    }
+
+    // Antrenörün kota kontrolü
+    if (trainerQuota.remainingHours < lessonSchedule.length) {
+      Alert.alert(
+        "Kota Yetersiz",
+        `Antrenörün ${trainerQuota.remainingHours} saat kota hakkı vardır, ancak ${lessonSchedule.length} saat ders talep ettiniz. Lütfen ders sayısını azaltınız.`,
+      );
+      return;
+    }
+
+    // Üyenin aylık özel ders hakkı kontrolü
+    if (monthlyLessonHours < lessonSchedule.length) {
+      Alert.alert(
+        "Paket Hakkı Yetersiz",
+        `Paketinizde ${monthlyLessonHours} saat özel ders hakkı vardır, ancak ${lessonSchedule.length} saat ders talep ettiniz. Lütfen ders sayısını azaltınız.`,
+      );
+      return;
+    }
+
     // Oluşturulacak dersler listesi
     const scheduleText = lessonSchedule
       .map(
@@ -207,31 +275,8 @@ export default function AntrenerlerScreen() {
                 notes,
               );
 
-              // Mock olarak store'a ekle (her ders için)
-              lessonsToCreate.forEach((lesson, index) => {
-                const mockLesson = {
-                  id: Date.now() + index, // Unique ID
-                  trainer: `${selectedTrainer.Ad} ${selectedTrainer.Soyad}`,
-                  trainerSpecialty:
-                    selectedTrainer.AntrenorBilgi?.Uzmanliklar?.join(", ") ||
-                    "Personal Trainer",
-                  date: lesson.startTime.toLocaleDateString("tr-TR", {
-                    day: "2-digit",
-                    month: "long",
-                    year: "numeric",
-                  }),
-                  time: lesson.startTime.toLocaleTimeString("tr-TR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }),
-                  duration: "60 dk",
-                  room: "Özel Ders Salonu",
-                  status: "Planlandı",
-                  bookingDate: new Date().toISOString(),
-                  goal: notes || undefined,
-                };
-                addMockPrivateLesson(mockLesson);
-              });
+              // Backend'den güncel verileri yükle
+              await loadAllAppointments();
 
               Alert.alert(
                 "Başarılı",
@@ -293,6 +338,37 @@ export default function AntrenerlerScreen() {
         className="flex-1 px-6 pt-6"
         showsVerticalScrollIndicator={false}
       >
+        {/* Kalan Ders Hakkı Göstergesi */}
+        <View className="bg-gradient-to-r from-[#21BBD5]/20 to-[#21BBD5]/5 border border-[#21BBD5]/40 rounded-2xl p-4 mb-6">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-1">
+              <Text className="text-gray-400 text-xs mb-1">
+                Kalan Özel Ders Hakkınız
+              </Text>
+              <View className="flex-row items-baseline">
+                <Text className="text-white text-3xl font-bold">
+                  {monthlyLessonHours}
+                </Text>
+                <Text className="text-gray-400 text-lg ml-1">/ 8</Text>
+              </View>
+              <Text className="text-gray-400 text-xs mt-2">
+                Maksimum {monthlyLessonHours} ders seçebilirsiniz
+              </Text>
+            </View>
+            <View className="bg-[#21BBD5]/20 rounded-xl p-3">
+              <Ionicons name="school" size={32} color="#21BBD5" />
+            </View>
+          </View>
+          <View className="bg-gray-700 h-2 rounded-full mt-3 overflow-hidden">
+            <View
+              className="bg-[#21BBD5] h-full"
+              style={{
+                width: `${(monthlyLessonHours / 8) * 100}%`,
+              }}
+            />
+          </View>
+        </View>
+
         {loading && (
           <View className="items-center py-12">
             <ActivityIndicator size="large" color="#21BBD5" />
@@ -494,6 +570,12 @@ export default function AntrenerlerScreen() {
                 lessonsPerWeek={2}
                 onScheduleChange={setLessonSchedule}
                 trainerBusySlots={trainerBusySlots}
+                trainerWorkingHours={{
+                  startHour: 8,
+                  endHour: 20,
+                  workDays: [1, 2, 3, 4, 5, 6],
+                }}
+                maxLessons={monthlyLessonHours}
               />
             )}
 

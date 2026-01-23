@@ -47,6 +47,17 @@ namespace FitnessApp.Controllers
             return Ok(result);
         }
 
+        // 🔹 2. Tüm özellikleri getir
+        [HttpGet("ozellikler")]
+        public async Task<IActionResult> GetAllOzellikler()
+        {
+            var ozellikler = await _context.SalonOzellikler
+                .OrderBy(o => o.Ad)
+                .ToListAsync();
+
+            return Ok(ozellikler.Select(o => new { o.OzellikId, o.Ad }));
+        }
+
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateSalon(int id, [FromBody] SalonDto salondto)
         {

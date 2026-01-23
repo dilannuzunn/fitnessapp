@@ -71,7 +71,7 @@ export default function MemberScreen() {
       path: "../member/grup-dersleri",
     },
     {
-      title: "Aktivite Takibi",
+      title: "Programlar",
       icon: "analytics-outline",
       path: "../member/antrenmanHareketleri",
     },

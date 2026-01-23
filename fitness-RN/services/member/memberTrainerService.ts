@@ -26,7 +26,7 @@ export interface MemberTrainerResponse {
 
 // Backend'den gelen format
 interface BackendTrainerResponse {
-  AntrenorId: number;
+  Id: number; // Backend'den gelen antrenör ID
   Ad: string;
   Soyad: string;
   Fotograf?: string;
@@ -43,29 +43,29 @@ export const memberTrainerService = {
   async getAllTrainers(): Promise<MemberTrainerResponse[]> {
     try {
       console.log("Fetching trainers from backend...");
-      const response = await apiClient.get<BackendTrainerResponse[]>(
-        "/admin/Antrenor"
-      );
+      const response =
+        await apiClient.get<BackendTrainerResponse[]>("/admin/Antrenor");
       console.log("Raw trainer response:", JSON.stringify(response, null, 2));
 
       // Backend response'unu frontend formatına dönüştür
       const mappedTrainers: MemberTrainerResponse[] = response.map(
         (trainer) => {
           // MOCK: Backend'den gelene kadar varsayılan çalışma günleri
-          const mockCalismaGunleri = trainer.CalismaGunleri && trainer.CalismaGunleri.length > 0
-            ? trainer.CalismaGunleri
-            : [
-                { Gun: "Pazartesi", Dolu: false },
-                { Gun: "Salı", Dolu: false },
-                { Gun: "Çarşamba", Dolu: false },
-                { Gun: "Perşembe", Dolu: false },
-                { Gun: "Cuma", Dolu: false },
-                { Gun: "Cumartesi", Dolu: false },
-                // Pazar için Dolu: true - izinli gün
-              ];
+          const mockCalismaGunleri =
+            trainer.CalismaGunleri && trainer.CalismaGunleri.length > 0
+              ? trainer.CalismaGunleri
+              : [
+                  { Gun: "Pazartesi", Dolu: false },
+                  { Gun: "Salı", Dolu: false },
+                  { Gun: "Çarşamba", Dolu: false },
+                  { Gun: "Perşembe", Dolu: false },
+                  { Gun: "Cuma", Dolu: false },
+                  { Gun: "Cumartesi", Dolu: false },
+                  // Pazar için Dolu: true - izinli gün
+                ];
 
           return {
-            Id: trainer.AntrenorId,
+            Id: trainer.Id, // Backend'den gelen Id'yi doğrudan kullan
             Ad: trainer.Ad,
             Soyad: trainer.Soyad,
             Email: "",
@@ -81,7 +81,7 @@ export const memberTrainerService = {
               CalismaGunleri: mockCalismaGunleri,
             },
           };
-        }
+        },
       );
 
       console.log("Mapped trainers:", mappedTrainers.length);

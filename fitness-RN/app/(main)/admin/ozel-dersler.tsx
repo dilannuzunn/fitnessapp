@@ -4,33 +4,23 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
-import PrivateLessonCard from "@/components/PrivateLessonCard";
-import PrivateLessonModal from "@/components/PrivateLessonModal";
 import { Ionicons } from "@expo/vector-icons";
 import {
   privateLessonService,
   PrivateLessonResponse as PrivateLesson,
 } from "@/services/admin/randevuService";
-import { useAuthStore } from "@/store/authStore";
 
 export default function OzelDerslerScreen() {
   const [activeTab, setActiveTab] = useState<
     "Hepsi" | "Planlandı" | "Onaylandı" | "İptal Edildi"
   >("Hepsi");
 
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingLesson, setEditingLesson] = useState<PrivateLesson | null>(
-    null
-  );
-
   const [privateLessons, setPrivateLessons] = useState<PrivateLesson[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { user } = useAuthStore();
 
   useEffect(() => {
     loadPrivateLessons();
@@ -40,11 +30,8 @@ export default function OzelDerslerScreen() {
     try {
       setLoading(true);
       setError(null);
-      // TODO: Backend ekibinden özel dersleri getirmek için endpoint istenmeli
-      // Örnek: GET /api/admin/Randevular/ozel-dersler
-      // const data = await privateLessonService.getAllPrivateLessons();
-      // setPrivateLessons(data);
-      setPrivateLessons([]);
+      const data = await privateLessonService.getAllPrivateLessons();
+      setPrivateLessons(data);
     } catch (err) {
       console.error("Error loading private lessons:", err);
       setError("Özel dersler yüklenirken hata oluştu");
@@ -58,82 +45,30 @@ export default function OzelDerslerScreen() {
     return lesson.status === activeTab;
   });
 
-  const handleEditLesson = (lesson: PrivateLesson) => {
-    setEditingLesson(lesson);
-    setModalVisible(true);
-  };
-
-  const handleApproveLesson = (lesson: PrivateLesson) => {
-    setPrivateLessons((prevLessons) =>
-      prevLessons.map((l) =>
-        l.id === lesson.id ? { ...l, status: "Onaylandı" as const } : l
-      )
-    );
-    console.log("Lesson approved:", lesson);
-  };
-
-  const handleCancelLesson = async (lesson: PrivateLesson) => {
-    Alert.alert(
-      "Dersi İptal Et",
-      `${lesson.member} adlı üyenin dersini iptal etmek istediğinizden emin misiniz?`,
-      [
-        { text: "Hayır", style: "cancel" },
-        {
-          text: "Evet, İptal Et",
-          onPress: async () => {
-            try {
-              // Backend'e iptal isteği gönder - AuthStore'dan antrenor ID al
-              const antrenorId = user?.kullanici_id
-                ? parseInt(user.kullanici_id)
-                : 1;
-              await privateLessonService.cancelPrivateLesson(
-                lesson.id,
-                antrenorId
-              );
-
-              // Local state'i güncelle
-              setPrivateLessons((prevLessons) =>
-                prevLessons.map((l) =>
-                  l.id === lesson.id
-                    ? { ...l, status: "İptal Edildi" as const }
-                    : l
-                )
-              );
-              Alert.alert("Başarılı", "Ders iptal edildi");
-            } catch (err) {
-              Alert.alert("Hata", "Ders iptal edilirken hata oluştu");
-              console.error("Error canceling lesson:", err);
-            }
-          },
-          style: "destructive",
-        },
-      ]
-    );
-  };
-
-  const handleAddNewLesson = () => {
-    setEditingLesson(null);
-    setModalVisible(true);
-  };
-
-  const handleSaveLesson = (lessonData: Omit<PrivateLesson, "id">) => {
-    if (editingLesson) {
-      // Düzenleme
-      setPrivateLessons((prevLessons) =>
-        prevLessons.map((lesson) =>
-          lesson.id === editingLesson.id ? { ...lesson, ...lessonData } : lesson
-        )
-      );
-    } else {
-      // Yeni ders ekleme
-      const newLesson: PrivateLesson = {
-        ...lessonData,
-        id: Math.max(...privateLessons.map((l) => l.id), 0) + 1,
-      };
-      setPrivateLessons((prevLessons) => [...prevLessons, newLesson]);
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Planlandı":
+        return "#06B6D4"; // Cyan açık
+      case "Onaylandı":
+        return "#0EA5E9"; // Sky blue
+      case "İptal Edildi":
+        return "#3B82F6"; // Blue
+      default:
+        return "#06B6D4"; // Cyan
     }
-    setModalVisible(false);
-    setEditingLesson(null);
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "Planlandı":
+        return "time-outline";
+      case "Onaylandı":
+        return "checkmark-circle";
+      case "İptal Edildi":
+        return "close-circle";
+      default:
+        return "ellipsis-horizontal";
+    }
   };
 
   const tabs = ["Hepsi", "Planlandı", "Onaylandı", "İptal Edildi"] as const;
@@ -158,7 +93,7 @@ export default function OzelDerslerScreen() {
               onPress={() => setActiveTab(tab)}
             >
               <Text
-                className={`text-center font-medium ${
+                className={`text-center font-medium text-sm ${
                   activeTab === tab ? "text-white" : "text-gray-400"
                 }`}
               >
@@ -195,48 +130,128 @@ export default function OzelDerslerScreen() {
 
       {!loading && (
         <ScrollView
-          className="flex-1 mx-6"
+          className="flex-1"
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32 }}
         >
           {filteredLessons.length > 0 ? (
-            filteredLessons.map((lesson) => (
-              <PrivateLessonCard
-                key={lesson.id}
-                lesson={lesson}
-                onEdit={handleEditLesson}
-                onApprove={handleApproveLesson}
-                onCancel={handleCancelLesson}
-              />
-            ))
+            <View className="gap-3">
+              {filteredLessons.map((lesson) => (
+                <View
+                  key={lesson.id}
+                  className="bg-gradient-to-r from-[#3A4857] to-[#2D3748] rounded-2xl p-5 border-l-4 border-t border-r border-b"
+                  style={{
+                    borderLeftColor: getStatusColor(lesson.status),
+                    borderTopColor: getStatusColor(lesson.status) + "30",
+                    borderRightColor: getStatusColor(lesson.status) + "30",
+                    borderBottomColor: getStatusColor(lesson.status) + "30",
+                  }}
+                >
+                  {/* Top Row: Date, Time, Status */}
+                  <View className="flex-row items-center justify-between mb-4">
+                    <View className="flex-row items-center flex-1">
+                      <View
+                        className="w-12 h-12 rounded-xl items-center justify-center mr-3"
+                        style={{
+                          backgroundColor: getStatusColor(lesson.status) + "20",
+                        }}
+                      >
+                        <Ionicons
+                          name="calendar-outline"
+                          size={24}
+                          color={getStatusColor(lesson.status)}
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <Text className="text-white font-bold text-base">
+                          {lesson.date}
+                        </Text>
+                        <Text className="text-[#21BBD5] font-semibold text-sm">
+                          {lesson.time}
+                        </Text>
+                      </View>
+                    </View>
+                    <View
+                      className="px-3 py-1.5 rounded-full flex-row items-center"
+                      style={{
+                        backgroundColor: getStatusColor(lesson.status) + "20",
+                      }}
+                    >
+                      <Ionicons
+                        name={getStatusIcon(lesson.status)}
+                        size={14}
+                        color={getStatusColor(lesson.status)}
+                        style={{ marginRight: 4 }}
+                      />
+                      <Text
+                        className="text-xs font-semibold"
+                        style={{ color: getStatusColor(lesson.status) }}
+                      >
+                        {lesson.status}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Member Info */}
+                  <View className="bg-[#1F2937]/50 rounded-xl p-3 mb-3">
+                    <View className="flex-row items-center">
+                      <Ionicons
+                        name="person-circle"
+                        size={20}
+                        color="#21BBD5"
+                      />
+                      <View className="ml-3 flex-1">
+                        <Text className="text-gray-400 text-xs mb-1">Üye</Text>
+                        <Text className="text-white font-semibold">
+                          {lesson.member}
+                        </Text>
+                        {lesson.memberPhone && (
+                          <Text className="text-gray-500 text-xs mt-1">
+                            {lesson.memberPhone}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Trainer Info */}
+                  <View className="bg-[#1F2937]/50 rounded-xl p-3">
+                    <View className="flex-row items-center">
+                      <Ionicons
+                        name="person-circle"
+                        size={20}
+                        color="#10B981"
+                      />
+                      <View className="ml-3 flex-1">
+                        <Text className="text-gray-400 text-xs mb-1">
+                          Antrenör
+                        </Text>
+                        <Text className="text-white font-semibold">
+                          {lesson.trainer}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </View>
           ) : (
             <View className="flex-1 items-center justify-center mt-20">
-              <Ionicons name="calendar-outline" size={64} color="#6B7280" />
-              <Text className="text-gray-400 text-lg mt-4 text-center">
+              <View className="w-20 h-20 rounded-full bg-[#3A4857] items-center justify-center mb-6">
+                <Ionicons name="calendar-outline" size={40} color="#6B7280" />
+              </View>
+              <Text className="text-gray-300 text-lg font-semibold mb-2">
+                Ders Yok
+              </Text>
+              <Text className="text-gray-500 text-sm text-center max-w-xs">
                 {activeTab === "Hepsi"
                   ? "Henüz özel ders bulunmuyor"
-                  : `${activeTab} durumunda ders bulunmuyor`}
+                  : `"${activeTab}" durumunda ders bulunmuyor`}
               </Text>
             </View>
           )}
         </ScrollView>
       )}
-
-      {/* Add Private Lesson FAB */}
-      <TouchableOpacity
-        className="absolute bottom-20 right-6 w-14 h-14 bg-[#21BBD5] rounded-full items-center justify-center shadow-lg"
-        style={{ elevation: 8 }}
-        onPress={handleAddNewLesson}
-      >
-        <Ionicons name="add" size={28} color="white" />
-      </TouchableOpacity>
-
-      {/* Private Lesson Modal */}
-      <PrivateLessonModal
-        visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        onSave={handleSaveLesson}
-        editingLesson={editingLesson}
-      />
     </View>
   );
 }

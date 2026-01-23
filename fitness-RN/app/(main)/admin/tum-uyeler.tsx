@@ -167,34 +167,44 @@ export default function TumUyelerScreen() {
               m.Id === memberId ||
               m.Telefon === (memberData.phone || memberData.Telefon),
           );
-          const oldPhotoUrl = existingMember?.Fotograf;
 
-          // 1. Backend'e gönder (Arka planda çalışsın)
+          // 1. Backend'e gönder
           await memberService.updateMember(memberId, memberData);
-          const finalPhoto =
-            memberData.fotograf?.uri || memberData.Fotograf || oldPhotoUrl;
-          // 2. EKRANI ANINDA GÜNCELLE (Service'i bekleme, tekrar load yapma)
+          console.log("Member updated on backend");
+
+          // 2. EKRANI ANINDA GÜNCELLE
+          // Backend'den update response almadığımız için, fotoğraf durumuna göre karar ver:
+          // - Eğer modal'da yeni fotoğraf seçilmemişse (fotograf: null), eski fotoğrafı koru
+          // - Yeni fotoğraf seçilmişse ama Firebase dosya object'i de göndermemiş olmayabilir
+
+          let finalPhoto = existingMember?.Fotograf;
+          if (
+            memberData.fotograf &&
+            typeof memberData.fotograf === "object" &&
+            memberData.fotograf.uri
+          ) {
+            // Modal'da dosya seçilmişse, yeni local path göster (backend upload olana kadar)
+            finalPhoto = memberData.fotograf.uri;
+            console.log("New photo selected, using local URI:", finalPhoto);
+          }
+          console.log("Final photo URL:", finalPhoto);
+
           // Modal'dan gelen veriyi, listedeki kartın formatına çeviriyoruz.
           const updatedListItem = {
             Id: memberId,
-            // Modal 'Ad' ve 'Soyad'ı ayrı gönderiyor (EditMemberModal'da yapmıştık)
             Ad: memberData.Ad || memberData.name.split(" ")[0],
             Soyad:
               memberData.Soyad || memberData.name.split(" ").slice(1).join(" "),
-            // Modal 'phone' diyor, Liste 'Telefon' bekliyor
             Telefon: memberData.phone || memberData.Telefon,
-            // Modal 'package' diyor, Liste 'PaketAdi' bekliyor
             PaketAdi: memberData.package || memberData.PaketAdi,
-            // Fotoğraf varsa onu da güncelle
             Fotograf: finalPhoto,
             Cinsiyet: memberData.Cinsiyet,
           };
 
-          // Store'daki özel fonksiyonu tetikle (Listeyi yeniden çekmeden RAM'de günceller)
+          // Store'daki özel fonksiyonu tetikle
           if (updateMemberLocally) {
             updateMemberLocally(updatedListItem);
           } else {
-            // Eğer store güncellenmediyse mecburen loadTabMembers (Yedek)
             await loadTabMembers();
           }
 

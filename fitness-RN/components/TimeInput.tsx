@@ -18,15 +18,15 @@ export default function TimeInput({
 }: TimeInputProps) {
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [selectedHour, setSelectedHour] = useState(
-    value ? parseInt(value.split(":")[0]) : 9
+    value ? parseInt(value.split(":")[0]) : 9,
   );
   const [selectedMinute, setSelectedMinute] = useState(
-    value ? parseInt(value.split(":")[1]) : 0
+    value ? parseInt(value.split(":")[1]) : 0,
   );
 
   const handleTimeChange = useCallback(() => {
     const formattedTime = `${String(selectedHour).padStart(2, "0")}:${String(
-      selectedMinute
+      selectedMinute,
     ).padStart(2, "0")}`;
     onChangeText(formattedTime);
     setShowTimePicker(false);

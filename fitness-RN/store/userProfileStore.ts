@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 interface UserProfile {
+  id?: number;
   name: string;
   gender: string;
   birthDate: string;
@@ -25,6 +26,7 @@ interface UserProfileStore {
 }
 
 const initialProfile: UserProfile = {
+  id: undefined,
   name: "",
   gender: "",
   birthDate: "",
@@ -87,6 +89,7 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
 
   setProfileFromMember: (memberData) => {
     const profile: UserProfile = {
+      id: memberData.id,
       name: memberData.name || "",
       gender: memberData.gender || "",
       birthDate: memberData.birthDate || "",

@@ -56,6 +56,7 @@ public class TokenAuthMiddleware
         var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, user.kullanici_id.ToString()),
+            new Claim("userId", user.kullanici_id.ToString()),
             new Claim(ClaimTypes.Role, user.rol.ToString()),
             new Claim(ClaimTypes.Name, $"{user.ad} {user.soyad}")
         };

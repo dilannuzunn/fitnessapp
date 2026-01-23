@@ -23,6 +23,8 @@ export interface Trainer {
   availability?: string[];
   bio?: string;
   monthlyPrivateLessonHours?: number;
+  offersPrivateLessons?: boolean;
+  offersGroupLessons?: boolean;
 }
 
 export interface TrainerResponse {
@@ -78,14 +80,25 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
     // Sertifika PDF Dosyası
     if (data.certificationFile && typeof data.certificationFile === "string") {
       // URI'den file object'i oluştur
-      const filename = data.certificationFile.split("/").pop() || "sertifika.pdf";
+      const filename =
+        data.certificationFile.split("/").pop() || "sertifika.pdf";
       const pdfFile = {
         uri: data.certificationFile,
         name: filename,
         type: "application/pdf",
       };
+      console.log(
+        "DEBUG: Sertifika PDF ekleniyor:",
+        filename,
+        data.certificationFile,
+      );
       // @ts-ignore
       formData.append("SertifikaYolu", pdfFile);
+    } else {
+      console.log(
+        "DEBUG: Sertifika PDF boş veya geçersiz:",
+        data.certificationFile,
+      );
     }
 
     // Uzmanlıklar (Liste) -> Controller: List<string> Uzmanlik
@@ -111,20 +124,31 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
     formData.append("AntrenorBilgi.SalonId", "1"); // Varsayılan Salon ID
     formData.append(
       "AntrenorBilgi.AylikUyeKapasitesi",
-      data.capacity?.toString() || "0"
+      data.capacity?.toString() || "0",
     );
 
     // Sertifika PDF Dosyası
     if (data.certificationFile && typeof data.certificationFile === "string") {
       // URI'den file object'i oluştur
-      const filename = data.certificationFile.split("/").pop() || "sertifika.pdf";
+      const filename =
+        data.certificationFile.split("/").pop() || "sertifika.pdf";
       const pdfFile = {
         uri: data.certificationFile,
         name: filename,
         type: "application/pdf",
       };
+      console.log(
+        "DEBUG (CREATE): Sertifika PDF ekleniyor:",
+        filename,
+        data.certificationFile,
+      );
       // @ts-ignore
       formData.append("AntrenorBilgi.SertifikaYolu", pdfFile);
+    } else {
+      console.log(
+        "DEBUG (CREATE): Sertifika PDF boş veya geçersiz:",
+        data.certificationFile,
+      );
     }
 
     // Uzmanlıklar -> AntrenorBilgi.Uzmanliklar
@@ -149,7 +173,7 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
 
 // Backend'den gelen trainer'ı frontend formatına dönüştür
 export const mapTrainerResponseToFrontend = (
-  trainer: TrainerResponse
+  trainer: TrainerResponse,
 ): Trainer => {
   // Doğum tarihini DD.MM.YYYY formatına çevir
   let formattedBirthDate: string | undefined = undefined;
@@ -177,7 +201,7 @@ export const mapTrainerResponseToFrontend = (
     Array.isArray(trainer.AntrenorBilgi.CalismaGunleri)
   ) {
     availability = trainer.AntrenorBilgi.CalismaGunleri.filter(
-      (g) => g && g.Gun && g.Gun.trim() !== "" && !g.Dolu
+      (g) => g && g.Gun && g.Gun.trim() !== "" && !g.Dolu,
     ).map((g) => g.Gun!.trim());
   }
 
@@ -205,6 +229,7 @@ export const mapTrainerResponseToFrontend = (
     hourlyRate: trainer.AntrenorBilgi?.SaatlikUcret?.toString() || "0",
     certification: trainer.AntrenorBilgi?.SertifikaYolu,
     capacity: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
+    monthlyPrivateLessonHours: 0,
     availability: availability,
     Soyad: undefined,
     Ad: undefined,
@@ -233,7 +258,7 @@ export interface TrainerRequest {
 }
 
 export const mapTrainerFrontendToBackend = (
-  trainerData: any
+  trainerData: any,
 ): TrainerRequest => {
   const nameParts = trainerData.name.trim().split(" ");
   const firstName = nameParts[0];
@@ -314,14 +339,14 @@ export const trainerService = {
   // Antrenör tarafından yönetilen özel dersleri getir
   async getTrainerAppointments(trainerId: number): Promise<any[]> {
     return await apiClient.get<any[]>(
-      `/admin/Randevular/antrenor/${trainerId}`
+      `/admin/Randevular/antrenor/${trainerId}`,
     );
   },
 
   // Antrenörün müsait günlerini getir
   async getTrainerDays(
     trainerId: number,
-    excludeDays: string[] = []
+    excludeDays: string[] = [],
   ): Promise<string[]> {
     try {
       console.log("getTrainerDays called with trainerId:", trainerId);
@@ -341,13 +366,13 @@ export const trainerService = {
       const availableDays = trainer.AntrenorBilgi.CalismaGunleri.filter((g) => {
         const isAvailable = !g.Dolu && g.Gun && g.Gun.trim() !== "";
         console.log(
-          `Day: ${g.Gun}, Dolu: ${g.Dolu}, Available: ${isAvailable}`
+          `Day: ${g.Gun}, Dolu: ${g.Dolu}, Available: ${isAvailable}`,
         );
         return isAvailable;
       })
         .map((g) => g.Gun!)
         .filter(
-          (day) => day && day.trim() !== "" && !excludeDays.includes(day)
+          (day) => day && day.trim() !== "" && !excludeDays.includes(day),
         );
 
       console.log("Available days:", availableDays);

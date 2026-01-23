@@ -47,6 +47,16 @@ export const salonService = {
   async updateSalon(id: number, salon: SalonRequest): Promise<void> {
     await apiClient.put(`/Salon/${id}`, salon);
   },
+
+  // 🔹 Tüm özelikleri getir
+  async getAllOzellikler(): Promise<Ozellik[]> {
+    return await apiClient.get<Ozellik[]>("/Salon/ozellikler");
+  },
+
+  // 🔹 Yeni özellik ekle
+  async createOzellik(ad: string): Promise<Ozellik> {
+    return await apiClient.post<Ozellik>("/Salon/ozellikler", { ad });
+  },
 };
 
 // Backend verisini frontend formatına çevir

@@ -1,5 +1,6 @@
 // services/member/appointmentsService.ts
 import { apiClient } from "@/services/apiClient";
+import { useAuthStore } from "@/store/authStore";
 
 // Backend'den gelen grup dersi response
 interface GrupDersBackendResponse {
@@ -184,21 +185,54 @@ export const appointmentsService = {
     notes?: string,
   ): Promise<any> {
     try {
-      // Backend Admin API'sini kullanıyor, admin tarafından ders oluşturuluyor
-      // Fakat üye kendi talebini oluşturamıyor - şu anda MOCK mod
-      console.log("Private lesson request created locally (MOCK mode)", {
+      // Mevcut kullanıcıyı al
+      const user = useAuthStore.getState().user;
+
+      if (!user) {
+        throw new Error("Kullanıcı oturumu bulunamadı");
+      }
+
+      const userId = parseInt(user.kullanici_id);
+
+      console.log("📝 Özel ders talebinde bulun:", {
         trainerId,
+        userId,
         lessonsCount: lessons.length,
-        notes,
       });
 
+      // Her ders için ayrı talep oluştur
+      const createdLessons = [];
+
+      for (const lesson of lessons) {
+        const requestPayload = {
+          AntrenorId: trainerId,
+          UyeId: userId,
+          SalonId: 1, // Default salon
+          BaslangicZamani: lesson.startTime.toISOString(),
+          BitisZamani: lesson.endTime.toISOString(),
+        };
+
+        console.log(
+          "🔄 Gönderilen istek:",
+          JSON.stringify(requestPayload, null, 2),
+        );
+
+        const data = await apiClient.post(
+          "/admin/Randevular/ozel-ders",
+          requestPayload,
+        );
+        createdLessons.push(data);
+      }
+
+      console.log("✅ Private lessons created:", createdLessons);
       return {
         success: true,
         message: "Özel ders talebiniz oluşturuldu",
-        lessonsCount: lessons.length,
+        lessonsCount: createdLessons.length,
+        lessons: createdLessons,
       };
     } catch (error) {
-      console.error("Create private lesson error:", error);
+      console.error("❌ Create private lesson error:", error);
       throw error;
     }
   },

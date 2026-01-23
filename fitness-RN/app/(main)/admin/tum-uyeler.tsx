@@ -478,7 +478,10 @@ export default function TumUyelerScreen() {
           className="absolute inset-0 bg-black/50 flex items-center justify-center"
           style={{ zIndex: 1000 }}
         >
-          <View className="bg-[#2A2C38] rounded-2xl p-6 w-11/12 max-h-3/4">
+          <View
+            className="bg-[#2A2C38] rounded-2xl p-6 w-11/12"
+            style={{ maxHeight: "80%" }}
+          >
             <View className="flex-row items-center justify-between mb-4">
               <Text className="text-white text-xl font-bold">Paket Seçin</Text>
               <TouchableOpacity onPress={() => setShowPackageModal(false)}>
@@ -493,7 +496,12 @@ export default function TumUyelerScreen() {
               </Text>
             )}
 
-            <ScrollView className="mb-6" nestedScrollEnabled>
+            <ScrollView
+              className="mb-6"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={true}
+              style={{ maxHeight: 300 }}
+            >
               {packageLoading ? (
                 <ActivityIndicator size="large" color="#21BBD5" />
               ) : availablePackages.length > 0 ? (

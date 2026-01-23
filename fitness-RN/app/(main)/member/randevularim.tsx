@@ -455,9 +455,7 @@ export default function RandevularimScreen() {
 
         <View className="flex-row items-center">
           <Ionicons name="time-outline" size={16} color="#21BBD5" />
-          <Text className="text-gray-400 text-sm ml-3">
-            {lesson.time} {lesson.duration && `(${lesson.duration})`}
-          </Text>
+          <Text className="text-gray-400 text-sm ml-3">{lesson.time}</Text>
         </View>
 
         <View className="flex-row items-center">

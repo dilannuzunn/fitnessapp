@@ -40,6 +40,11 @@ export default function AbonelikDetaylariScreen() {
 
       // Backend'den abonelik detaylarını getir
       const data = await abonelikDetaylariService.getAbonelikDetay();
+      console.log("Abonelik Detay Response:", {
+        packageName: data.packageName,
+        monthlyPrivateLessonHours: data.monthlyPrivateLessonHours,
+        features: data.features,
+      });
       setAbonelikDetay(data);
 
       // Paket kalan gün bilgisini store'a set et (LOCAL ONLY)
@@ -326,7 +331,7 @@ export default function AbonelikDetaylariScreen() {
                 </Text>
                 {memberProfile &&
                 memberProfile.remainingDays > abonelikDetay.remainingDays ? (
-                  <>
+                  <View>
                     <Text className="text-yellow-400 text-xs mt-2 text-right font-semibold">
                       Kupon ile Yeni Bitiş:
                     </Text>
@@ -341,7 +346,7 @@ export default function AbonelikDetaylariScreen() {
                             1000,
                       ).toLocaleDateString("tr-TR")}
                     </Text>
-                  </>
+                  </View>
                 ) : null}
               </View>
             </View>
@@ -349,40 +354,46 @@ export default function AbonelikDetaylariScreen() {
         </View>
 
         {/* Package Features */}
-        <View className="bg-[#3A4857] rounded-2xl p-6 mb-8">
-          <View className="flex-row items-center mb-6">
-            <Ionicons name="checkmark-circle" size={20} color="#21BBD5" />
-            <Text className="text-white text-lg font-semibold ml-3">
-              Paket Avantajları
-            </Text>
-          </View>
+        {abonelikDetay &&
+          abonelikDetay.features &&
+          abonelikDetay.features.length > 0 && (
+            <View className="bg-[#3A4857] rounded-2xl p-6 mb-8">
+              <View className="flex-row items-center mb-6">
+                <Ionicons name="checkmark-circle" size={20} color="#21BBD5" />
+                <Text className="text-white text-lg font-semibold ml-3">
+                  Paket Avantajları
+                </Text>
+              </View>
 
-          <View className="gap-4">
-            {abonelikDetay.features.map((feature, index) => (
-              <View
-                key={index}
-                className="flex-row items-center justify-between"
-              >
-                <View className="flex-row items-center flex-1">
-                  <View className="bg-[#21BBD5] rounded-full w-6 h-6 items-center justify-center mr-4">
-                    <Ionicons name="checkmark" size={14} color="white" />
-                  </View>
-                  <Text className="text-gray-300 text-sm flex-1 leading-6">
-                    {feature}
-                  </Text>
-                </View>
-                {feature.toLowerCase().includes("özel ders") &&
-                  abonelikDetay.monthlyPrivateLessonHours > 0 && (
-                    <View className="bg-purple-600/30 border border-purple-500/50 px-3 py-1 rounded-lg ml-2">
-                      <Text className="text-purple-200 text-xs font-semibold">
-                        {abonelikDetay.monthlyPrivateLessonHours}h
+              <View className="gap-4">
+                {abonelikDetay.features.map((feature, index) => (
+                  <View
+                    key={index}
+                    className="flex-row items-center justify-between"
+                  >
+                    <View className="flex-row items-center flex-1">
+                      <View className="bg-[#21BBD5] rounded-full w-6 h-6 items-center justify-center mr-4">
+                        <Ionicons name="checkmark" size={14} color="white" />
+                      </View>
+                      <Text className="text-gray-300 text-sm flex-1 leading-6">
+                        {feature}
                       </Text>
                     </View>
-                  )}
+                    {(feature.toLowerCase().includes("özel ders") ||
+                      feature.toLowerCase().includes("private")) &&
+                    abonelikDetay.monthlyPrivateLessonHours &&
+                    abonelikDetay.monthlyPrivateLessonHours > 0 ? (
+                      <View className="bg-purple-600/30 border border-purple-500/50 px-3 py-1 rounded-lg ml-2">
+                        <Text className="text-purple-200 text-xs font-semibold">
+                          {abonelikDetay.monthlyPrivateLessonHours}h/ay
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-        </View>
+            </View>
+          )}
 
         {/* Action Buttons */}
         <View className="gap-5 mb-8">
@@ -390,14 +401,7 @@ export default function AbonelikDetaylariScreen() {
             title="Diğer Paketleri Görüntüle"
             onPress={handleUpgradePackage}
             size="md"
-          >
-            <View className="flex-row items-center">
-              <Ionicons name="arrow-up-outline" size={20} color="white" />
-              <Text className="text-white text-lg font-semibold ml-3">
-                Diğer Paketleri Görüntüle
-              </Text>
-            </View>
-          </GradientButton>
+          />
         </View>
 
         {/* Info Card */}

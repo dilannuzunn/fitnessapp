@@ -28,6 +28,7 @@ const defaultProfile: MemberProfile = {
   remainingDays: 0,
   totalVisits: 0,
   status: "pasif",
+  profilePhoto: null,
 };
 
 export const useMemberProfileStore = create<MemberProfileStore>((set, get) => ({
@@ -41,12 +42,36 @@ export const useMemberProfileStore = create<MemberProfileStore>((set, get) => ({
       // Backend'den profil bilgilerini al (boy/kilo dahil)
       const profileData = await memberProfileService.getMyProfile();
 
-      set({ profile: profileData, loading: false });
+      // Cache'deki eski profil bilgisini al
+      const cached = await AsyncStorage.getItem("memberProfile");
+      const cachedProfile = cached ? JSON.parse(cached) : null;
+
+      // Paket bilgisi null ise, cache'deki eski değeri koru
+      // Fotoğraf da eğer backend'den gelmemişse cache'deki değeri koru
+      const mergedProfile = {
+        ...profileData,
+        package: profileData.package || cachedProfile?.package || "Paket Yok",
+        packageDetails:
+          profileData.packageDetails || cachedProfile?.packageDetails || "",
+        remainingDays:
+          profileData.remainingDays ?? cachedProfile?.remainingDays ?? 0,
+        profilePhoto:
+          profileData.profilePhoto || cachedProfile?.profilePhoto || null,
+      };
+
+      console.log("=== Merged Profile ===");
+      console.log("Backend profilePhoto:", profileData.profilePhoto);
+      console.log("Final profilePhoto:", mergedProfile.profilePhoto);
+
+      set({ profile: mergedProfile, loading: false });
 
       // Cache'e kaydet
-      await AsyncStorage.setItem("memberProfile", JSON.stringify(profileData));
-      
-      return profileData;
+      await AsyncStorage.setItem(
+        "memberProfile",
+        JSON.stringify(mergedProfile),
+      );
+
+      return mergedProfile;
     } catch (error) {
       console.error("Load profile error:", error);
       set({
@@ -65,7 +90,7 @@ export const useMemberProfileStore = create<MemberProfileStore>((set, get) => ({
       } catch (cacheError) {
         console.error("Cache load error:", cacheError);
       }
-      
+
       throw error;
     }
   },
@@ -73,18 +98,24 @@ export const useMemberProfileStore = create<MemberProfileStore>((set, get) => ({
   updateProfile: async (data: Partial<MemberProfile>) => {
     try {
       // Backend'e güncelleme gönder (boy/kilo dahil)
-      await memberProfileService.updateMyProfile(data);
+      const fotoUrl = await memberProfileService.updateMyProfile(data);
+
+      // Backend'den dönen fotoğraf URL'sini kullan
+      const updatedData = { ...data };
+      if (fotoUrl) {
+        updatedData.profilePhoto = fotoUrl;
+      }
 
       // Local state'i güncelle
       set((state) => ({
-        profile: { ...state.profile, ...data },
+        profile: { ...state.profile, ...updatedData },
       }));
 
       // Cache'i güncelle
-      const updatedProfile = { ...get().profile, ...data };
+      const updatedProfile = { ...get().profile, ...updatedData };
       await AsyncStorage.setItem(
         "memberProfile",
-        JSON.stringify(updatedProfile)
+        JSON.stringify(updatedProfile),
       );
 
       return true;

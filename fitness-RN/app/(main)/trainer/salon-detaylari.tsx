@@ -9,9 +9,8 @@ import {
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
-import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { apiClient } from "../../../services/apiClient";
+import { apiClient } from "@/services/apiClient";
 
 interface SalonOzellik {
   Ad: string;
@@ -33,9 +32,6 @@ interface Salon {
 }
 
 export default function SalonDetaylariScreen() {
-  const { role = "trainer" } = useLocalSearchParams<{ role?: string }>();
-  const userRole = (role as "admin" | "trainer" | "member") || "trainer";
-
   const [salonInfo, setSalonInfo] = useState<Salon | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,20 +44,21 @@ export default function SalonDetaylariScreen() {
     try {
       setLoading(true);
       setError(null);
-
-      const data = await apiClient.get<any>("/Salon");
+      const data = await apiClient.get<Salon[]>("/Salon");
       console.log(
         "🔍 Backend'den gelen salon data:",
-        JSON.stringify(data, null, 2)
+        JSON.stringify(data, null, 2),
       );
+      console.log("📊 Aktif üye sayısı:", data[0]?.aktif_uye_sayisi);
+      console.log("📊 Kapasite:", data[0]?.kapasite);
       if (Array.isArray(data) && data.length > 0) {
-        setSalonInfo(data[0]); // İlk salonu al
+        setSalonInfo(data[0]);
       } else {
         throw new Error("Salon bilgisi bulunamadı");
       }
     } catch (err: any) {
       console.error("Error loading salon info:", err);
-      setError(err.message || "Salon bilgileri yüklenirken hata oluştu");
+      setError("Salon bilgileri yüklenirken hata oluştu");
     } finally {
       setLoading(false);
     }
@@ -81,58 +78,32 @@ export default function SalonDetaylariScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#2A2C38" }}>
+    <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
         title="Salon Detayları"
-        showBackButton
+        showBackButton={true}
         showMenuButton={false}
       />
 
       <ScrollView
-        style={{ paddingHorizontal: 24, paddingTop: 24 }}
+        className="flex-1 px-6 pt-6"
         showsVerticalScrollIndicator={false}
       >
         {loading && (
-          <View style={{ alignItems: "center", paddingVertical: 48 }}>
+          <View className="items-center py-12">
             <ActivityIndicator size="large" color="#21BBD5" />
-            <Text style={{ color: "#9CA3AF", marginTop: 16 }}>
-              Yükleniyor...
-            </Text>
+            <Text className="text-gray-400 mt-4">Yükleniyor...</Text>
           </View>
         )}
 
         {error && (
-          <View
-            style={{
-              backgroundColor: "#7F1D1D",
-              borderRadius: 8,
-              padding: 16,
-              marginBottom: 16,
-            }}
-          >
-            <Text
-              style={{ color: "#FCA5A5", textAlign: "center", fontSize: 14 }}
-            >
-              {error}
-            </Text>
+          <View className="bg-red-900 rounded-lg p-4 mb-4">
+            <Text className="text-red-200 text-center text-sm">{error}</Text>
             <TouchableOpacity
-              style={{
-                backgroundColor: "#B91C1C",
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 8,
-                marginTop: 8,
-              }}
+              className="bg-red-700 px-3 py-2 rounded-lg mt-2"
               onPress={loadSalonInfo}
             >
-              <Text
-                style={{
-                  color: "white",
-                  textAlign: "center",
-                  fontSize: 14,
-                  fontWeight: "500",
-                }}
-              >
+              <Text className="text-white text-center text-sm font-medium">
                 Yeniden Yükle
               </Text>
             </TouchableOpacity>
@@ -142,43 +113,22 @@ export default function SalonDetaylariScreen() {
         {!loading && salonInfo && (
           <>
             {/* Salon Name */}
-            <View style={{ marginBottom: 32 }}>
-              <Text
-                style={{
-                  color: "#21BBD5",
-                  fontSize: 18,
-                  fontWeight: "bold",
-                  textAlign: "center",
-                }}
-              >
+            <View className="mb-8">
+              <Text className="text-cyan-400 text-lg font-bold text-center">
                 {salonInfo.ad}
               </Text>
             </View>
 
             {/* Contact Section */}
-            <View style={{ marginBottom: 24 }}>
-              <Text
-                style={{
-                  color: "white",
-                  fontSize: 18,
-                  fontWeight: "bold",
-                  marginBottom: 16,
-                }}
-              >
+            <View className="mb-6">
+              <Text className="text-white text-lg font-bold mb-4">
                 İletişim Bilgileri
               </Text>
 
               {/* Phone */}
               <TouchableOpacity
                 onPress={() => handleCall(salonInfo.telefon || "")}
-                style={{
-                  backgroundColor: "#3A4857",
-                  borderRadius: 12,
-                  padding: 16,
-                  marginBottom: 12,
-                  flexDirection: "row",
-                  alignItems: "center",
-                }}
+                className="bg-[#3A4857] rounded-xl p-4 mb-3 flex-row items-center"
               >
                 <Ionicons
                   name="call"
@@ -186,17 +136,9 @@ export default function SalonDetaylariScreen() {
                   color="#21BBD5"
                   style={{ marginRight: 12 }}
                 />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
-                    Telefon
-                  </Text>
-                  <Text
-                    style={{
-                      color: "white",
-                      fontSize: 16,
-                      fontWeight: "600",
-                    }}
-                  >
+                <View className="flex-1">
+                  <Text className="text-gray-400 text-sm">Telefon</Text>
+                  <Text className="text-white text-base font-semibold">
                     {salonInfo.telefon || "Bilgi yok"}
                   </Text>
                 </View>
@@ -207,14 +149,7 @@ export default function SalonDetaylariScreen() {
               {salonInfo.e_posta && (
                 <TouchableOpacity
                   onPress={() => handleEmail(salonInfo.e_posta || "")}
-                  style={{
-                    backgroundColor: "#3A4857",
-                    borderRadius: 12,
-                    padding: 16,
-                    marginBottom: 12,
-                    flexDirection: "row",
-                    alignItems: "center",
-                  }}
+                  className="bg-[#3A4857] rounded-xl p-4 mb-3 flex-row items-center"
                 >
                   <Ionicons
                     name="mail"
@@ -222,17 +157,9 @@ export default function SalonDetaylariScreen() {
                     color="#21BBD5"
                     style={{ marginRight: 12 }}
                   />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
-                      E-posta
-                    </Text>
-                    <Text
-                      style={{
-                        color: "white",
-                        fontSize: 16,
-                        fontWeight: "600",
-                      }}
-                    >
+                  <View className="flex-1">
+                    <Text className="text-gray-400 text-sm">E-posta</Text>
+                    <Text className="text-white text-base font-semibold">
                       {salonInfo.e_posta}
                     </Text>
                   </View>
@@ -243,14 +170,7 @@ export default function SalonDetaylariScreen() {
               {/* Address */}
               <TouchableOpacity
                 onPress={() => handleOpenMap(salonInfo.adres || "")}
-                style={{
-                  backgroundColor: "#3A4857",
-                  borderRadius: 12,
-                  padding: 16,
-                  marginBottom: 12,
-                  flexDirection: "row",
-                  alignItems: "flex-start",
-                }}
+                className="bg-[#3A4857] rounded-xl p-4 mb-3 flex-row items-start"
               >
                 <Ionicons
                   name="location"
@@ -258,16 +178,9 @@ export default function SalonDetaylariScreen() {
                   color="#21BBD5"
                   style={{ marginRight: 12, marginTop: 4 }}
                 />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: "#9CA3AF", fontSize: 14 }}>Adres</Text>
-                  <Text
-                    style={{
-                      color: "white",
-                      fontSize: 16,
-                      fontWeight: "600",
-                      lineHeight: 20,
-                    }}
-                  >
+                <View className="flex-1">
+                  <Text className="text-gray-400 text-sm">Adres</Text>
+                  <Text className="text-white text-base font-semibold leading-5">
                     {salonInfo.adres || "Bilgi yok"}
                   </Text>
                 </View>
@@ -283,13 +196,7 @@ export default function SalonDetaylariScreen() {
               {salonInfo.web_sitesi && (
                 <TouchableOpacity
                   onPress={() => Linking.openURL(salonInfo.web_sitesi!)}
-                  style={{
-                    backgroundColor: "#3A4857",
-                    borderRadius: 12,
-                    padding: 16,
-                    flexDirection: "row",
-                    alignItems: "center",
-                  }}
+                  className="bg-[#3A4857] rounded-xl p-4 flex-row items-center"
                 >
                   <Ionicons
                     name="globe"
@@ -297,17 +204,9 @@ export default function SalonDetaylariScreen() {
                     color="#21BBD5"
                     style={{ marginRight: 12 }}
                   />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
-                      Web Sitesi
-                    </Text>
-                    <Text
-                      style={{
-                        color: "white",
-                        fontSize: 16,
-                        fontWeight: "600",
-                      }}
-                    >
+                  <View className="flex-1">
+                    <Text className="text-gray-400 text-sm">Web Sitesi</Text>
+                    <Text className="text-white text-base font-semibold">
                       {salonInfo.web_sitesi}
                     </Text>
                   </View>
@@ -318,35 +217,15 @@ export default function SalonDetaylariScreen() {
 
             {/* Working Hours */}
             {salonInfo.CalismaSaatiBas && salonInfo.CalismaSaatiBit && (
-              <View style={{ marginBottom: 24 }}>
-                <Text
-                  style={{
-                    color: "white",
-                    fontSize: 18,
-                    fontWeight: "bold",
-                    marginBottom: 16,
-                  }}
-                >
+              <View className="mb-6">
+                <Text className="text-white text-lg font-bold mb-4">
                   Çalışma Saatleri
                 </Text>
 
-                <View
-                  style={{
-                    backgroundColor: "#3A4857",
-                    borderRadius: 12,
-                    padding: 16,
-                  }}
-                >
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View className="bg-[#3A4857] rounded-xl p-4">
+                  <View className="flex-row items-center">
                     <Ionicons name="time" size={24} color="#21BBD5" />
-                    <Text
-                      style={{
-                        color: "white",
-                        fontSize: 16,
-                        fontWeight: "600",
-                        marginLeft: 12,
-                      }}
-                    >
+                    <Text className="text-white text-base font-semibold ml-3">
                       {salonInfo.CalismaSaatiBas} - {salonInfo.CalismaSaatiBit}
                     </Text>
                   </View>
@@ -355,66 +234,32 @@ export default function SalonDetaylariScreen() {
             )}
 
             {/* Capacity */}
-            <View style={{ marginBottom: 24 }}>
-              <Text
-                style={{
-                  color: "white",
-                  fontSize: 18,
-                  fontWeight: "bold",
-                  marginBottom: 16,
-                }}
-              >
+            <View className="mb-6">
+              <Text className="text-white text-lg font-bold mb-4">
                 Kapasite Bilgileri
               </Text>
 
-              <View
-                style={{
-                  backgroundColor: "#3A4857",
-                  borderRadius: 12,
-                  padding: 16,
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <View className="bg-[#3A4857] rounded-xl p-4">
+                <View className="flex-row items-center">
                   <Ionicons name="people" size={24} color="#21BBD5" />
-                  <View style={{ marginLeft: 12, flex: 1 }}>
-                    <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
+                  <View className="ml-3 flex-1">
+                    <Text className="text-gray-400 text-sm">
                       Toplam Kapasite
                     </Text>
-                    <Text
-                      style={{
-                        color: "white",
-                        fontSize: 16,
-                        fontWeight: "600",
-                      }}
-                    >
+                    <Text className="text-white text-base font-semibold">
                       {salonInfo.kapasite} kişi
                     </Text>
                   </View>
                 </View>
                 {salonInfo.aktif_uye_sayisi !== undefined && (
-                  <View
-                    style={{
-                      marginTop: 12,
-                      paddingTop: 12,
-                      borderTopWidth: 1,
-                      borderTopColor: "#4B5563",
-                    }}
-                  >
-                    <View
-                      style={{ flexDirection: "row", alignItems: "center" }}
-                    >
+                  <View className="mt-3 pt-3 border-t border-[#4B5563]">
+                    <View className="flex-row items-center">
                       <Ionicons name="person-add" size={24} color="#10B981" />
-                      <View style={{ marginLeft: 12 }}>
-                        <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
+                      <View className="ml-3">
+                        <Text className="text-gray-400 text-sm">
                           Aktif Üye Sayısı
                         </Text>
-                        <Text
-                          style={{
-                            color: "#10B981",
-                            fontSize: 16,
-                            fontWeight: "600",
-                          }}
-                        >
+                        <Text className="text-green-500 text-base font-semibold">
                           {salonInfo.aktif_uye_sayisi} kişi
                         </Text>
                       </View>
@@ -426,45 +271,23 @@ export default function SalonDetaylariScreen() {
 
             {/* Features */}
             {salonInfo.ozellikler && salonInfo.ozellikler.length > 0 && (
-              <View style={{ marginBottom: 24 }}>
-                <Text
-                  style={{
-                    color: "white",
-                    fontSize: 18,
-                    fontWeight: "bold",
-                    marginBottom: 16,
-                  }}
-                >
+              <View className="mb-6">
+                <Text className="text-white text-lg font-bold mb-4">
                   Özellikler
                 </Text>
 
-                <View
-                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                >
+                <View className="flex-row flex-wrap gap-2">
                   {salonInfo.ozellikler.map((feature, index) => (
                     <View
                       key={index}
-                      style={{
-                        backgroundColor: "#3A4857",
-                        borderRadius: 20,
-                        paddingHorizontal: 16,
-                        paddingVertical: 8,
-                        flexDirection: "row",
-                        alignItems: "center",
-                      }}
+                      className="bg-[#3A4857] rounded-full px-4 py-2 flex-row items-center"
                     >
                       <Ionicons
                         name="checkmark-circle"
                         size={16}
                         color="#21BBD5"
                       />
-                      <Text
-                        style={{
-                          color: "white",
-                          fontSize: 14,
-                          marginLeft: 8,
-                        }}
-                      >
+                      <Text className="text-white text-sm ml-2">
                         {feature.Ad}
                       </Text>
                     </View>
@@ -475,32 +298,13 @@ export default function SalonDetaylariScreen() {
 
             {/* Description */}
             {salonInfo.aciklama && (
-              <View style={{ marginBottom: 24 }}>
-                <Text
-                  style={{
-                    color: "white",
-                    fontSize: 18,
-                    fontWeight: "bold",
-                    marginBottom: 16,
-                  }}
-                >
+              <View className="mb-6">
+                <Text className="text-white text-lg font-bold mb-4">
                   Salon Hakkında
                 </Text>
 
-                <View
-                  style={{
-                    backgroundColor: "#3A4857",
-                    borderRadius: 16,
-                    padding: 24,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: "#D1D5DB",
-                      fontSize: 14,
-                      lineHeight: 24,
-                    }}
-                  >
+                <View className="bg-[#3A4857] rounded-2xl p-6">
+                  <Text className="text-gray-300 text-sm leading-6">
                     {salonInfo.aciklama}
                   </Text>
                 </View>
@@ -510,7 +314,7 @@ export default function SalonDetaylariScreen() {
         )}
       </ScrollView>
 
-      <RoleBasedBottomNav role={userRole} activeTab="home" />
+      <RoleBasedBottomNav role="trainer" activeTab="home" />
     </View>
   );
 }

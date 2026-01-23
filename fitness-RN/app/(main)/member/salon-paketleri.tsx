@@ -33,6 +33,14 @@ export default function SalonPaketleriScreen() {
       setLoading(true);
       setError(null);
       const data = await memberPackageService.getAllPackages();
+      console.log(
+        "Paketler Loaded:",
+        data.map((p) => ({
+          paket_adi: p.paket_adi,
+          ozel_ders_hakki: p.ozel_ders_hakki,
+          Ozellikler: p.Ozellikler,
+        })),
+      );
       setPackages(data);
     } catch (err: any) {
       console.error("Error loading packages:", err);
@@ -188,14 +196,16 @@ export default function SalonPaketleriScreen() {
                             {feature}
                           </Text>
                         </View>
-                        {feature.toLowerCase().includes("özel ders") &&
-                          pkg.ozel_ders_hakki > 0 && (
-                            <View className="bg-[#21BBD5]/30 border border-blue-500/50 px-2 py-1 rounded-lg ml-2">
-                              <Text className="text-white text-xs font-semibold">
-                                {pkg.ozel_ders_hakki}h
-                              </Text>
-                            </View>
-                          )}
+                        {(feature.toLowerCase().includes("özel ders") ||
+                          feature.toLowerCase().includes("private")) &&
+                        pkg.ozel_ders_hakki &&
+                        pkg.ozel_ders_hakki > 0 ? (
+                          <View className="bg-[#21BBD5]/30 border border-blue-500/50 px-2 py-1 rounded-lg ml-2">
+                            <Text className="text-white text-xs font-semibold">
+                              {pkg.ozel_ders_hakki}h/ay
+                            </Text>
+                          </View>
+                        ) : null}
                       </View>
                     ))
                   ) : (

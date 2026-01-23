@@ -32,7 +32,20 @@ export default function UyeProfiliScreen() {
 
   useEffect(() => {
     loadProfile();
-  }, []);
+  }, [loadProfile]);
+
+  useEffect(() => {
+    console.log("=== Member Screen Profile ===");
+    console.log("Full Profile Object:", JSON.stringify(profile, null, 2));
+    console.log("Name:", profile.name);
+    console.log("Package:", profile.package);
+    console.log("Status:", profile.status);
+    console.log("Remaining Days:", profile.remainingDays);
+    console.log("Total Visits:", profile.totalVisits);
+    console.log("Height:", profile.height);
+    console.log("Weight:", profile.weight);
+    console.log("ProfilePhoto:", profile.profilePhoto);
+  }, [profile]);
 
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -208,7 +221,7 @@ export default function UyeProfiliScreen() {
         height: "",
         profilePhoto: null,
       });
-      // Güncellenmiş profil bilgilerini backend'den yükle
+      // Güncellenmiş profil bilgilerini backend'den yükle (cache refresh)
       await loadProfile();
     } else {
       Alert.alert("Hata", "Profil güncellenirken bir hata oluştu");
@@ -243,12 +256,21 @@ export default function UyeProfiliScreen() {
           {/* Profile Header */}
           <View className="items-center py-8 px-6">
             {/* Avatar */}
-            <View className="w-20 h-20 rounded-full mb-4 overflow-hidden">
+            <View className="w-20 h-20 rounded-full mb-4 overflow-hidden bg-gray-700">
               {profile.profilePhoto ? (
                 <Image
                   source={{ uri: profile.profilePhoto }}
-                  className="w-20 h-20"
+                  style={{ width: 80, height: 80 }}
                   resizeMode="cover"
+                  onLoad={() =>
+                    console.log(
+                      "✅ Photo loaded successfully:",
+                      profile.profilePhoto,
+                    )
+                  }
+                  onError={(error) =>
+                    console.log("❌ Photo load error:", error)
+                  }
                 />
               ) : (
                 <Image
@@ -257,7 +279,7 @@ export default function UyeProfiliScreen() {
                       ? require("@/assets/images/woman.png")
                       : require("@/assets/images/man.png")
                   }
-                  className="w-20 h-20 rounded-full"
+                  style={{ width: 80, height: 80 }}
                   resizeMode="cover"
                 />
               )}
@@ -430,8 +452,17 @@ export default function UyeProfiliScreen() {
                   {editForm.profilePhoto ? (
                     <Image
                       source={{ uri: editForm.profilePhoto }}
-                      className="w-24 h-24"
+                      style={{ width: 96, height: 96 }}
                       resizeMode="cover"
+                      onLoad={() =>
+                        console.log(
+                          "✅ Edit modal photo loaded:",
+                          editForm.profilePhoto,
+                        )
+                      }
+                      onError={(error) =>
+                        console.log("❌ Edit modal photo error:", error)
+                      }
                     />
                   ) : (
                     <Image
@@ -440,7 +471,7 @@ export default function UyeProfiliScreen() {
                           ? require("@/assets/images/woman.png")
                           : require("@/assets/images/man.png")
                       }
-                      className="w-24 h-24"
+                      style={{ width: 96, height: 96 }}
                       resizeMode="cover"
                     />
                   )}

@@ -479,7 +479,7 @@ export default function MonthlyCalendarScheduler({
           }`}
         >
           <Text className="text-white text-center font-semibold">
-            {currentStep === "days" ? "Devam Et" : "Onayla ve Oluştur"}
+            {currentStep === "days" ? "Devam Et" : "Onayla"}
           </Text>
         </TouchableOpacity>
       </View>

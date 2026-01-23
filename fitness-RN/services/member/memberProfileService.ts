@@ -3,6 +3,8 @@ import { apiClient } from "@/services/apiClient";
 
 // Backend'den gelen kullanıcı profil response (/api/kullanici/profil)
 interface KullaniciProfilResponse {
+  Id?: number;
+  KullaniciId?: number;
   Ad: string;
   Soyad: string;
   Email: string;
@@ -43,15 +45,22 @@ export const memberProfileService = {
   // Token'dan kullanıcının profil bilgilerini getir
   async getMyProfile(): Promise<MemberProfile> {
     try {
+      // AsyncStorage'dan auth user bilgilerini al
+      const AsyncStorage =
+        await import("@react-native-async-storage/async-storage");
+      const authUserStr = await AsyncStorage.default.getItem("authUser");
+      const authUser = authUserStr ? JSON.parse(authUserStr) : null;
+      const userId = authUser?.kullanici_id || authUser?.id || 0;
+
       // /api/kullanici/Kullanici/profil endpoint'ini kullan
       const profilData = await apiClient.get<KullaniciProfilResponse>(
-        "/kullanici/Kullanici/profil"
+        "/kullanici/Kullanici/profil",
       );
 
       const fullName = `${profilData.Ad} ${profilData.Soyad}`;
 
       const profile: MemberProfile = {
-        id: 0,
+        id: profilData.Id || profilData.KullaniciId || userId || 0,
         name: fullName,
         email: profilData.Email,
         phone: profilData.Telefon,
@@ -70,6 +79,8 @@ export const memberProfileService = {
 
       console.log("=== Backend Response ===");
       console.log("Full backend data:", profilData);
+      console.log("User ID:", userId);
+      console.log("Profile ID:", profile.id);
       console.log("DogumTarihi (backend):", profilData.DogumTarihi);
       console.log("Cinsiyet (backend):", profilData.Cinsiyet);
       console.log("Boy (backend):", profilData.Boy);
@@ -88,15 +99,15 @@ export const memberProfileService = {
   async isProfileComplete(): Promise<boolean> {
     try {
       const profile = await this.getMyProfile();
-      
+
       // Profil tamamlanmışlığı kontrolü: Boy ve Kilo girilmiş mi?
       const hasBasicMeasurements = !!(profile.height && profile.weight);
-      
+
       console.log("=== Profil Tamamlanma Kontrolü ===");
       console.log("Boy:", profile.height);
       console.log("Kilo:", profile.weight);
       console.log("Profil tamamlanmış mı:", hasBasicMeasurements);
-      
+
       return hasBasicMeasurements;
     } catch (error) {
       console.error("Profile complete check error:", error);
@@ -145,16 +156,29 @@ export const memberProfileService = {
         }
       }
 
-      // Profil fotoğrafı varsa ekle (base64 string olarak)
-      if (profileData.profilePhoto) {
-        requestBody.ProfilFotografi = profileData.profilePhoto;
-      }
+      // FormData oluştur (fotoğraf için multipart/form-data gerekli)
+      const formData = new FormData();
+      Object.entries(requestBody).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value.toString());
+        }
+      });
+
+      // TODO: Firebase billing enable olunca photo göndermeyi aktifleştir
+      // Firebase billing disabled olduğu için geçici olarak fotoğraf göndermeyi devre dışı bıraktık
+      // if (profileData.profilePhoto && profileData.profilePhoto.startsWith("file://")) {
+      //   const filename = profileData.profilePhoto.split("/").pop() || "profile.jpg";
+      //   const match = /\.(\w+)$/.exec(filename);
+      //   const type = match ? `image/${match[1]}` : `image/jpeg`;
+      //   const photoFile = { uri: profileData.profilePhoto, name: filename, type: type };
+      //   formData.append("Fotograf", photoFile);
+      // }
 
       console.log("=== Update Request ===");
-      console.log("Request Body:", JSON.stringify(requestBody, null, 2));
+      console.log("FormData appended (photo skipped due to Firebase billing)");
 
-      // /api/kullanici/Kullanici/uye-guncelle endpoint'ini kullan
-      await apiClient.put("/kullanici/Kullanici/uye-guncelle", requestBody);
+      // /api/kullanici/uye-guncelle endpoint'ini kullan (multipart/form-data)
+      await apiClient.put("/kullanici/uye-guncelle", formData);
     } catch (error) {
       console.error("Update member profile error:", error);
       throw error;

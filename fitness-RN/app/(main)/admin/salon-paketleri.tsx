@@ -25,6 +25,7 @@ interface Package {
   price: number;
   features: string[];
   isPopular: boolean;
+  ozelDersSaati?: number;
 }
 
 export default function SalonPaketleriScreen() {
@@ -89,13 +90,13 @@ export default function SalonPaketleriScreen() {
         // Eğer bu paket popüler yapılıyorsa, önce diğer popüler paketlerin popülerliğini kaldır
         if (packageData.isPopular) {
           const otherPopularPackages = packages.filter(
-            (pkg) => pkg.isPopular && pkg.id !== packageData.id
+            (pkg) => pkg.isPopular && pkg.id !== packageData.id,
           );
 
           for (const pkg of otherPopularPackages) {
             const unpopularData = mapPackageToBackend(
               { ...pkg, isPopular: false },
-              salonId || 1
+              salonId || 1,
             );
             await packageService.updatePackage(pkg.id, unpopularData);
           }
@@ -119,7 +120,7 @@ export default function SalonPaketleriScreen() {
         Alert.alert("Hata", "Paket kaydedilirken hata oluştu");
       }
     },
-    [isNewPackage, salonId, packages]
+    [isNewPackage, salonId, packages],
   );
 
   const handleDeletePackage = useCallback(
@@ -135,7 +136,7 @@ export default function SalonPaketleriScreen() {
         Alert.alert("Hata", "Paket silinirken hata oluştu");
       }
     },
-    [salonId]
+    [salonId],
   );
 
   const PackageCard = ({ pkg }: { pkg: Package }) => (
@@ -171,9 +172,22 @@ export default function SalonPaketleriScreen() {
 
       <View className="mb-6">
         {pkg.features.map((feature: string, index: number) => (
-          <View key={index} className="flex-row items-center mb-2">
-            <Ionicons name="checkmark-circle" size={16} color="#21BBD5" />
-            <Text className="text-white text-sm ml-2">{feature}</Text>
+          <View
+            key={index}
+            className="flex-row items-center justify-between mb-2"
+          >
+            <View className="flex-row items-center flex-1">
+              <Ionicons name="checkmark-circle" size={16} color="#21BBD5" />
+              <Text className="text-white text-sm ml-2 flex-1">{feature}</Text>
+            </View>
+            {feature.toLowerCase().includes("özel ders") &&
+              pkg.ozelDersSaati > 0 && (
+                <View className="bg-[#21BBD5]/30 border border-blue-500/50 px-2 py-1 rounded-lg ml-2">
+                  <Text className="text-white text-xs font-semibold">
+                    {pkg.ozelDersSaati}h
+                  </Text>
+                </View>
+              )}
           </View>
         ))}
       </View>

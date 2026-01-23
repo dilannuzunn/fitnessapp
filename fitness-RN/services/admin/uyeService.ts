@@ -143,17 +143,21 @@ const createFormData = (backendData: any) => {
   Object.entries(backendData).forEach(([key, value]) => {
     if (value !== undefined && value !== null) {
       // Fotoğraf kontrolü (uri, type, name içeren obje)
+      // Fotoğraf yükleme başarısız olması durumunda ve Firebase'e erişemezse
+      // fotoğrafı göndermemeyi tercih et
       if (
         key === "Fotograf" &&
         typeof value === "object" &&
         (value as any).uri
       ) {
+        // Fotoğraf varsa FormData'ya ekle
         // @ts-ignore
         formData.append(key, value);
-      } else {
-        // Diğer veriler string
+      } else if (key !== "Fotograf") {
+        // Diğer veriler string (fotoğraf hariç)
         formData.append(key, value.toString());
       }
+      // Fotoğraf null/undefined ise ekleme
     }
   });
   return formData;
@@ -516,14 +520,59 @@ export const memberService = {
   },
 
   // Üye güncelle
-  async updateMember(id: number, member: any): Promise<void> {
+  async updateMember(id: number, member: any): Promise<MemberDetailResponse> {
     try {
       console.log("=== SERVICE: UPDATE MEMBER ===");
       const cleanData = prepareMemberForBackend(member);
       const formData = createFormData(cleanData);
-      await apiClient.put(`/admin/Uye/duzenle/${id}`, formData);
+      const response = await apiClient.put<MemberDetailResponse>(
+        `/admin/Uye/duzenle/${id}`,
+        formData,
+      );
+
+      // Eğer paket değiştiyse abonelik de güncelle
+      // Ama güncelleme sırasında tüm paketleri çekmemek için
+      // updateMember içinde paket update'ı yapma - frontend'den manuel yapılabilir
+      // veya backend'e paket ID'sini FormData'ya ekle
+
+      return response;
     } catch (error) {
       console.error("Update error:", error);
+      throw error;
+    }
+  },
+
+  // Üyenin aboneliğini güncelle - mevcut aboneliği sonlandırıp yenisini oluştur
+  async updateMemberSubscription(
+    userId: number,
+    newPackageName: string,
+  ): Promise<void> {
+    try {
+      console.log(
+        "Updating subscription for user:",
+        userId,
+        "to package:",
+        newPackageName,
+      );
+
+      // Yeni paket bilgilerini al
+      const packageData = await this.getPackageByName(newPackageName);
+
+      if (!packageData) {
+        console.warn("Package not found:", newPackageName);
+        return;
+      }
+
+      // Pasif üyeyi aktif et endpoint'ini kullan (paket güncellemesi için)
+      // Backend'deki pasif-uye-aktifle endpoint'i aslında abonelik oluşturuyor
+      await apiClient.post<any>("/admin/Uye/pasif-uye-aktifle", {
+        KullaniciId: userId,
+        PaketId: packageData.id,
+      });
+
+      console.log("Member subscription updated successfully");
+    } catch (error) {
+      console.error("Update member subscription error:", error);
       throw error;
     }
   },

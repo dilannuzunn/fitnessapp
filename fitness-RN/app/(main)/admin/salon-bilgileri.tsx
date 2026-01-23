@@ -176,31 +176,42 @@ export default function SalonBilgileriScreen() {
           </View>
         )}
 
-        <View className="flex-row flex-wrap gap-3">
-          {salon.features && salon.features.length > 0 ? (
-            salon.features.map((feature: string, index: number) => (
-              <View
-                key={`feature-${index}`}
-                className="bg-[#3A4857] rounded-xl px-4 py-3 flex-row items-center self-start"
-                // self-start: İçerik kadar genişlik kaplamasını sağlar
-              >
-                <Ionicons name="checkmark-circle" size={20} color="#21BBD5" />
-                <Text className="text-white text-sm font-medium ml-2">
-                  {feature}
-                </Text>
-              </View>
-            ))
-          ) : (
-            <Text className="text-gray-500 italic">Özellik belirtilmemiş.</Text>
-          )}
-        </View>
+        {/* Özellikler Section */}
+        {salon.features && salon.features.length > 0 && (
+          <View className="mb-4">
+            <View className="flex-row items-center mb-3">
+              <Ionicons name="sparkles" size={20} color="#21BBD5" />
+              <Text className="text-gray-400 font-semibold text-base ml-2">
+                Özellikler
+              </Text>
+            </View>
+
+            <View className="flex-row flex-wrap justify-between">
+              {salon.features.map((feature: string, index: number) => (
+                <View
+                  key={`feature-${index}`}
+                  className="w-[48%] bg-gradient-to-br from-[#21BBD5]/20 to-[#21BBD5]/5 rounded-xl p-2 mb-2 border border-[#21BBD5]/40"
+                >
+                  <View className="flex-row items-center">
+                    <View className="w-8 h-8 bg-[#21BBD5]/40 rounded-full items-center justify-center mr-2">
+                      <Ionicons name="checkmark" size={14} color="#21BBD5" />
+                    </View>
+                    <Text className="text-white text-s font-semibold flex-1">
+                      {feature}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
         {/* Kapasite Card */}
         <View className="bg-[#3A4857] rounded-2xl p-6 mb-4 mt-4">
           <Text className="text-gray-400 font-semibold text-lg mb-2">
             Kapasite
           </Text>
-          <Text className="text-white text-4xl font-bold mb-2">
+          <Text className="text-white text-3xl font-bold mb-2">
             {salon.capacity}
           </Text>
 
@@ -212,7 +223,7 @@ export default function SalonBilgileriScreen() {
                 style={{
                   width: `${Math.min(
                     (salon.activeMembers / salon.capacity) * 100,
-                    100
+                    100,
                   )}%`,
                 }}
               />

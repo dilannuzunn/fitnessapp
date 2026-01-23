@@ -38,9 +38,8 @@ export default function KuponYonetimiScreen() {
   const [showCampaignModal, setShowCampaignModal] = useState(false);
   const [campaign, setCampaign] = useState<Campaign>({
     id: 1,
-    title: "100 Girişe 1 Ay Hediye",
-    description:
-      "Üyeler salona 100 kere girdikten sonra paketlerine ekstra 1 ay eklenir",
+    title: "Kampanya Yükleniyor...",
+    description: "Kampanya bilgileri yükleniyor...",
     entryThreshold: 100,
     bonusMonths: 1,
     startDate: "01.11.2025",
@@ -51,8 +50,7 @@ export default function KuponYonetimiScreen() {
   useEffect(() => {
     loadMembersNearThreshold();
     loadCampaign();
-    // TODO: Backend'de GET /api/admin/Kupon/kazananlar endpoint'i eklenmeli
-    // loadCouponWinners();
+    loadCouponWinners();
   }, []);
 
   const loadMembersNearThreshold = async () => {
@@ -74,7 +72,7 @@ export default function KuponYonetimiScreen() {
       const couponData = await couponService.getCouponLimit();
       setCampaign({
         id: couponData.LimitId,
-        title: "100 Girişe 1 Ay",
+        title: `${couponData.LimitGün} Girişe ${couponData.EkSüre} Ay`,
         description: `Üyeler salona ${couponData.LimitGün} kere girdikten sonra paketlerine ekstra ${couponData.EkSüre} ay eklenir`,
         entryThreshold: couponData.LimitGün,
         bonusMonths: couponData.EkSüre,
@@ -91,16 +89,18 @@ export default function KuponYonetimiScreen() {
   // Backend ekibinden istenmesi gereken endpoint:
   // GET /api/admin/Kupon/kazananlar
   // Response: [{ UyeId, AdSoyad, Telefon, KuponKodu }]
-  /*
   const loadCouponWinners = async () => {
     try {
       const data = await couponService.getCouponWinners();
+      console.log(
+        "Coupon winners state updated:",
+        JSON.stringify(data, null, 2),
+      );
       setCouponWinners(data);
     } catch (err) {
       console.error("Error loading coupon winners:", err);
     }
   };
-  */
 
   const handleDefineCoupon = (member: MemberNearThreshold) => {
     const memberId = member.id;
@@ -123,24 +123,15 @@ export default function KuponYonetimiScreen() {
               Alert.alert("Başarılı", result.message);
               // Listeyi yenile
               loadMembersNearThreshold();
-              // loadCouponWinners(); // Backend endpoint eksik
+              loadCouponWinners();
             } catch (err) {
               Alert.alert("Hata", "Kupon tanımlanırken hata oluştu");
               console.error("Error assigning coupon:", err);
             }
           },
         },
-      ]
+      ],
     );
-  };
-
-  const handleCopyCoupon = (winner: CouponWinner) => {
-    Alert.alert(
-      "Kupon Kodu",
-      `${winner.couponCode}\n\nKupon kodu panoya kopyalandı.`,
-      [{ text: "Tamam" }]
-    );
-    console.log("Copied coupon code:", winner.couponCode);
   };
 
   const handleOpenCampaignModal = () => {
@@ -245,14 +236,14 @@ export default function KuponYonetimiScreen() {
               <View className="flex-row items-center mb-4">
                 <Ionicons name="trophy" size={24} color="#F59E0B" />
                 <Text className="text-white font-bold text-lg ml-3">
-                  100 Giriş Eşiğine Yaklaşanlar
+                  {campaign.entryThreshold} Giriş Eşiğine Yaklaşanlar
                 </Text>
               </View>
 
-              {membersNearThreshold.map((member) => {
+              {membersNearThreshold.map((member, index) => {
                 return (
                   <View
-                    key={member.id}
+                    key={`member-${member.id}-${index}`}
                     className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
                   >
                     <View className="flex-1">
@@ -295,9 +286,9 @@ export default function KuponYonetimiScreen() {
                 </Text>
               </View>
 
-              {couponWinners.map((winner) => (
+              {couponWinners.map((winner, index) => (
                 <View
-                  key={winner.id}
+                  key={`winner-${winner.id}-${index}`}
                   className="flex-row items-center justify-between py-3 border-b border-gray-600 last:border-b-0"
                 >
                   <View className="flex-1">
@@ -308,15 +299,6 @@ export default function KuponYonetimiScreen() {
                       {winner.couponCode}
                     </Text>
                   </View>
-
-                  <TouchableOpacity
-                    className="bg-gray-600 px-4 py-2 rounded-full"
-                    onPress={() => handleCopyCoupon(winner)}
-                  >
-                    <Text className="text-white font-medium text-sm">
-                      Kopyala
-                    </Text>
-                  </TouchableOpacity>
                 </View>
               ))}
 

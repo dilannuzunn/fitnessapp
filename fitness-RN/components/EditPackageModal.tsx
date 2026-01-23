@@ -50,7 +50,10 @@ export default function EditPackageModal({
       const durationMatch = pkg.duration.match(/\d+/);
       setEditDuration(durationMatch ? durationMatch[0] : "");
       setEditPrice(pkg.price.toString());
-      setEditOzelDersSaati((pkg.ozelDersSaati || 0).toString());
+      // ozelDersSaati varsa string'e çevir, yoksa boş string bırak
+      setEditOzelDersSaati(
+        pkg.ozelDersSaati != null ? pkg.ozelDersSaati.toString() : "",
+      );
       setEditFeatures([...pkg.features]);
       setIsPopular(pkg.isPopular);
     } else if (isNew) {
@@ -75,12 +78,17 @@ export default function EditPackageModal({
   }, []);
 
   const handleSave = useCallback(() => {
+    // Sürevi gün cinsinden hesapla
+    const durationNum = parseInt(editDuration) || 1;
+    const durationInDays = durationNum * 30; // Ay -> Gün (1 Ay = 30 gün)
+
     if (isNew) {
       // Yeni paket ekle
       onSave({
         id: Date.now(), // Geçici ID
         name: editName,
         duration: `${editDuration} Ay`,
+        durationInDays: durationInDays,
         price: parseInt(editPrice),
         ozelDersSaati: parseInt(editOzelDersSaati) || 0,
         features: editFeatures,
@@ -92,6 +100,7 @@ export default function EditPackageModal({
         id: pkg.id,
         name: editName,
         duration: `${editDuration} Ay`,
+        durationInDays: durationInDays,
         price: parseInt(editPrice),
         ozelDersSaati: parseInt(editOzelDersSaati) || 0,
         features: editFeatures,
@@ -185,24 +194,26 @@ export default function EditPackageModal({
               />
             </View>
           </View>
-          <View className="mb-6">
-            <Text className="text-white text-base font-medium mb-2">
-              Özel Ders Saati
-            </Text>
-            <RNTextInput
-              className="bg-[#3A4857] text-white p-4 rounded-xl"
-              value={editOzelDersSaati}
-              onChangeText={(text) => {
-                // Sadece rakam girişine izin ver
-                if (/^\d*$/.test(text)) {
-                  setEditOzelDersSaati(text);
-                }
-              }}
-              placeholder="Kaç saat (örn: 4)"
-              keyboardType="numeric"
-              placeholderTextColor="#9CA3AF"
-            />
-          </View>
+          {editFeatures.includes("Özel Ders İmkanı") && (
+            <View className="mb-6">
+              <Text className="text-white text-base font-medium mb-2">
+                Özel Ders Saati
+              </Text>
+              <RNTextInput
+                className="bg-[#3A4857] text-white p-4 rounded-xl"
+                value={editOzelDersSaati}
+                onChangeText={(text) => {
+                  // Sadece rakam girişine izin ver
+                  if (/^\d*$/.test(text)) {
+                    setEditOzelDersSaati(text);
+                  }
+                }}
+                placeholder="Kaç saat (örn: 4)"
+                keyboardType="numeric"
+                placeholderTextColor="#9CA3AF"
+              />
+            </View>
+          )}
           <View className="mb-6">
             <TouchableOpacity
               className="flex-row items-center p-4 bg-[#3A4857] rounded-xl"

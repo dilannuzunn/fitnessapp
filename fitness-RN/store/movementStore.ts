@@ -15,6 +15,7 @@ interface MovementStore {
   updateMovement: (id: number, movementData: any) => Promise<void>;
   deleteMovement: (id: number) => Promise<void>;
   getMovementById: (id: number) => MovementResponse | undefined;
+  resetMovements: () => void;
 }
 
 export const useMovementStore = create<MovementStore>((set, get) => ({
@@ -66,6 +67,10 @@ export const useMovementStore = create<MovementStore>((set, get) => ({
     } catch (error) {
       throw error;
     }
+  },
+
+  resetMovements: () => {
+    set({ movements: [], loading: false, error: null });
   },
 
   getMovementById: (id) => {

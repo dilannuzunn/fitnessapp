@@ -16,7 +16,9 @@ import { useMovementStore } from "@/store/movementStore";
 import { type MovementResponse as Movement } from "@/services/shared/hareketService";
 import { useUserProgramsStore } from "@/store/userProgramsStore";
 import { useProgramStore } from "@/store/programStore";
-import hazirProgramService, { type HazirProgram } from "@/services/member/hazirProgramService";
+import hazirProgramService, {
+  type HazirProgram,
+} from "@/services/member/hazirProgramService";
 
 export default function AntrenmanHareketleriScreen() {
   const { movements, loadMovements } = useMovementStore();
@@ -28,12 +30,13 @@ export default function AntrenmanHareketleriScreen() {
 
   // Extract unique categories from movements
   const categories = Array.from(
-    new Set(movements.map((m) => m.Kategori))
+    new Set(movements.flatMap((m) => m.KategoriAdlari || [])),
   ).filter(Boolean);
 
-  // Backend'den hazır programları yükle
+  // Backend'den hazır programları ve hareketleri yükle
   useEffect(() => {
     loadHazirProgramlar();
+    loadMovements();
   }, []);
 
   const loadHazirProgramlar = async () => {
@@ -59,7 +62,7 @@ export default function AntrenmanHareketleriScreen() {
   // Kategoriye göre hareketleri grupla
   const groupedMovements = categories.map((category) => ({
     title: category,
-    data: movements.filter((m) => m.Kategori === category),
+    data: movements.filter((m) => m.KategoriAdlari?.includes(category)),
   }));
 
   const handleCreateCustomProgram = () => {
@@ -77,19 +80,21 @@ export default function AntrenmanHareketleriScreen() {
   const handleSaveReadyProgram = async (program: HazirProgram) => {
     try {
       setLoading(true);
-      const response = await hazirProgramService.programaEkle(program.ProgramId);
-      
+      const response = await hazirProgramService.programaEkle(
+        program.ProgramId,
+      );
+
       if (response.success) {
         Alert.alert(
           "Başarılı",
-          `${program.ProgramAdi} programı spor programlarınıza eklendi!`
+          `${program.ProgramAdi} programı spor programlarınıza eklendi!`,
         );
       }
     } catch (error: any) {
       console.error("Program eklenirken hata:", error);
       Alert.alert(
         "Hata",
-        error?.message || "Program eklenirken bir hata oluştu."
+        error?.message || "Program eklenirken bir hata oluştu.",
       );
     } finally {
       setLoading(false);
@@ -104,7 +109,7 @@ export default function AntrenmanHareketleriScreen() {
   const handleMovementToggle = (movement: Movement) => {
     if (selectedMovements.some((m) => m.HareketId === movement.HareketId)) {
       setSelectedMovements(
-        selectedMovements.filter((m) => m.HareketId !== movement.HareketId)
+        selectedMovements.filter((m) => m.HareketId !== movement.HareketId),
       );
     } else {
       setSelectedMovements([...selectedMovements, movement]);
@@ -125,6 +130,7 @@ export default function AntrenmanHareketleriScreen() {
       return;
     }
 
+    // 1. Lokal store'a ekle (anlık UI update için)
     const newProgram = {
       id: Date.now().toString(),
       name: programName.trim(),
@@ -139,21 +145,41 @@ export default function AntrenmanHareketleriScreen() {
       })),
     };
 
-    console.log("Kaydedilen program:", newProgram);
     addProgram(newProgram);
-    console.log("addProgram çağrıldı");
+    console.log("Lokal store'a eklendi:", newProgram);
 
-    // Reset states
-    setIsSelectionMode(false);
-    setSelectedMovements([]);
-    setIsNamingModalVisible(false);
-    setProgramName("");
-    setProgramDescription("");
-
-    Alert.alert(
-      "Başarılı",
-      "Program başarıyla oluşturuldu ve spor programınıza eklendi!"
-    );
+    // 2. Backend'e gönder
+    const hareketIds = selectedMovements.map((m) => m.HareketId);
+    
+    hazirProgramService
+      .ozelProgramOlustur(programName.trim(), hareketIds)
+      .then((response) => {
+        console.log("Backend'den response:", response);
+        
+        if (response.success) {
+          // 3. Backend'e eklenen programa ekle
+          return hazirProgramService.programaEkle(response.programId);
+        }
+        throw new Error("Program oluşturulamadı");
+      })
+      .then(() => {
+        Alert.alert(
+          "Başarılı",
+          "Program başarıyla oluşturuldu ve spor programınıza eklendi!",
+        );
+      })
+      .catch((error) => {
+        console.error("Program kaydetme hatası:", error);
+        Alert.alert("Hata", "Program kaydedilirken bir hata oluştu.");
+      })
+      .finally(() => {
+        // Reset states
+        setIsSelectionMode(false);
+        setSelectedMovements([]);
+        setIsNamingModalVisible(false);
+        setProgramName("");
+        setProgramDescription("");
+      });
   };
 
   return (
@@ -164,7 +190,7 @@ export default function AntrenmanHareketleriScreen() {
             ? isSelectionMode
               ? "Hareket Seç"
               : "Kendi Programını Oluştur"
-            : "Antrenman Hareketleri"
+            : "Programlar"
         }
         showBackButton={true}
         showMenuButton={false}
@@ -228,7 +254,9 @@ export default function AntrenmanHareketleriScreen() {
                           <View className="flex-row items-center">
                             <Ionicons name="time" size={16} color="#21BBD5" />
                             <Text className="text-[#21BBD5] text-sm ml-1">
-                              {new Date(program.OlusturulmaTarihi).toLocaleDateString('tr-TR')}
+                              {new Date(
+                                program.OlusturulmaTarihi,
+                              ).toLocaleDateString("tr-TR")}
                             </Text>
                           </View>
                         </View>
@@ -241,16 +269,16 @@ export default function AntrenmanHareketleriScreen() {
                         Hareketler:
                       </Text>
                       <View className="flex-row flex-wrap gap-2">
-                        {program.Hareketler
-                          .slice(0, 3)
-                          .map((hareket, index) => (
+                        {program.Hareketler.slice(0, 3).map(
+                          (hareket, index) => (
                             <Text
                               key={index}
                               className="text-gray-400 text-xs bg-[#2A2C38] px-2 py-1 rounded"
                             >
                               {hareket.hareket_adi}
                             </Text>
-                          ))}
+                          ),
+                        )}
                         {program.Hareketler.length > 3 && (
                           <Text className="text-[#21BBD5] text-xs bg-[#21BBD5]/20 px-2 py-1 rounded">
                             +{program.Hareketler.length - 3} daha
@@ -264,7 +292,7 @@ export default function AntrenmanHareketleriScreen() {
                       onPress={() => handleSaveReadyProgram(program)}
                       disabled={loading}
                       className={`py-3 rounded-lg flex-row items-center justify-center ${
-                        loading ? 'bg-gray-500' : 'bg-[#21BBD5]'
+                        loading ? "bg-gray-500" : "bg-[#21BBD5]"
                       }`}
                     >
                       <Ionicons
@@ -273,7 +301,7 @@ export default function AntrenmanHareketleriScreen() {
                         color="white"
                       />
                       <Text className="text-white font-semibold ml-2">
-                        {loading ? 'Ekleniyor...' : 'Programı Ekle'}
+                        {loading ? "Ekleniyor..." : "Programı Ekle"}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -341,7 +369,7 @@ export default function AntrenmanHareketleriScreen() {
               className="flex-1 px-4"
               renderItem={({ item: movement }) => {
                 const isSelected = selectedMovements.some(
-                  (m) => m.HareketId === movement.HareketId
+                  (m) => m.HareketId === movement.HareketId,
                 );
                 return (
                   <TouchableOpacity
@@ -359,13 +387,18 @@ export default function AntrenmanHareketleriScreen() {
                           <Text className="text-white font-semibold text-base mr-2">
                             {movement.HareketAdi}
                           </Text>
-                          {/* Kategori */}
+                          {/* Kategoriler */}
                           <View className="flex-row flex-wrap gap-1">
-                            <View className="bg-[#21BBD5]/20 px-2 py-1 rounded">
-                              <Text className="text-[#21BBD5] text-xs font-semibold">
-                                {movement.Kategori}
-                              </Text>
-                            </View>
+                            {movement.KategoriAdlari?.map((kategori, idx) => (
+                              <View
+                                key={idx}
+                                className="bg-[#21BBD5]/20 px-2 py-1 rounded"
+                              >
+                                <Text className="text-[#21BBD5] text-xs font-semibold">
+                                  {kategori}
+                                </Text>
+                              </View>
+                            ))}
                           </View>
                         </View>
 

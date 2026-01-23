@@ -10,11 +10,17 @@ import hazirProgramService, {
 } from "@/services/member/hazirProgramService";
 
 export default function SporProgramimScreen() {
-  const { addedPrograms, removeProgram } = useUserProgramsStore();
+  const { loadPrograms } = useUserProgramsStore();
   const [backendPrograms, setBackendPrograms] = useState<EklenenProgram[]>([]);
   const [loading, setLoading] = useState(false);
+  const [expandedPrograms, setExpandedPrograms] = useState<{
+    [key: number]: boolean;
+  }>({});
 
   useEffect(() => {
+    // Lokal programları yükle (optional - backward compat)
+    loadPrograms();
+    // Backend programlarını yükle
     loadEklenenProgramlar();
   }, []);
 
@@ -32,11 +38,11 @@ export default function SporProgramimScreen() {
     }
   };
 
-  console.log("Spor Programım sayfasında addedPrograms:", addedPrograms);
+  console.log("Spor Programım sayfasında backendPrograms:", backendPrograms);
 
   const handleRemoveProgram = async (
     programId: number,
-    programName: string
+    programName: string,
   ) => {
     Alert.alert(
       "Program Sil",
@@ -49,9 +55,8 @@ export default function SporProgramimScreen() {
           onPress: async () => {
             try {
               setLoading(true);
-              const response = await hazirProgramService.programdanSil(
-                programId
-              );
+              const response =
+                await hazirProgramService.programdanSil(programId);
               if (response.success) {
                 Alert.alert("Başarılı", "Program başarıyla silindi.");
                 loadEklenenProgramlar(); // Listeyi yenile
@@ -60,38 +65,25 @@ export default function SporProgramimScreen() {
               console.error("Program silinirken hata:", error);
               Alert.alert(
                 "Hata",
-                error?.message || "Program silinirken bir hata oluştu."
+                error?.message || "Program silinirken bir hata oluştu.",
               );
             } finally {
               setLoading(false);
             }
           },
         },
-      ]
+      ],
     );
   };
 
-  const handleCreateProgram = () => {
-    Alert.alert(
-      "Program Oluştur",
-      "Kendi spor programınızı oluşturmak istiyor musunuz?",
-      [
-        { text: "İptal", style: "cancel" },
-        {
-          text: "Oluştur",
-          onPress: () => {
-            // TODO: Program oluşturma sayfasına yönlendir
-            Alert.alert(
-              "Bilgi",
-              "Program oluşturma özelliği yakında eklenecek"
-            );
-          },
-        },
-      ]
-    );
-  };
+  const allPrograms = backendPrograms;
 
-  const allPrograms = [...backendPrograms, ...addedPrograms];
+  const toggleProgramExpand = (programId: number) => {
+    setExpandedPrograms((prev) => ({
+      ...prev,
+      [programId]: !prev[programId],
+    }));
+  };
 
   if (loading) {
     return (
@@ -124,17 +116,9 @@ export default function SporProgramimScreen() {
             Henüz Program Eklemediniz
           </Text>
           <Text className="text-gray-400 text-center text-base leading-6 mb-8">
-            Antrenman hareketleri sayfasından size uygun programları seçip
-            ekleyebilirsiniz.
+            Alt menüdeki programlar sayfasından, size uygun bir hazır program
+            seçebilir veya kendi programınızı oluşturabilirsiniz.
           </Text>
-          <TouchableOpacity
-            className="bg-[#21BBD5] px-8 py-4 rounded-xl"
-            onPress={handleCreateProgram}
-          >
-            <Text className="text-white text-base font-semibold">
-              Program Oluştur
-            </Text>
-          </TouchableOpacity>
         </View>
 
         <RoleBasedBottomNav role="member" activeTab="program" />
@@ -151,140 +135,140 @@ export default function SporProgramimScreen() {
       />
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Backend'den Gelen Programlar */}
+        {/* Backend'den Gelen Tüm Programlar (Hazır + Özel) */}
         {backendPrograms.length > 0 && (
           <View className="px-6 mb-6">
-            <Text className="text-white text-xl font-bold mb-4 mt-4">
-              Hazır Programlarım
-            </Text>
-            {backendPrograms.map((program) => (
-              <View
-                key={program.ProgramId}
-                className="bg-[#3A4857] rounded-2xl p-5 mb-4"
-              >
-                {/* Program Header */}
-                <View className="flex-row justify-between items-start mb-3">
-                  <View className="flex-1">
-                    <Text className="text-white text-lg font-semibold mb-1">
-                      {program.ProgramAdi}
-                    </Text>
-                    <Text className="text-gray-400 text-sm mb-2">
-                      {program.Hareketler.length} hareket
-                    </Text>
-                  </View>
+            <View className="flex-row items-center mb-6 mt-4">
+              <Ionicons name="sparkles" size={24} color="#21BBD5" />
+              <Text className="text-white text-2xl font-bold ml-2">
+                Spor Programlarım
+              </Text>
+            </View>
+
+            {backendPrograms.map((program) => {
+              return (
+                <View
+                  key={program.ProgramId}
+                  className="mb-5 bg-gradient-to-br from-[#3A4857] to-[#2A3C4A] rounded-3xl border border-[#4A5A6A] overflow-hidden relative "
+                >
+                  {/* Trash İkonu - Sağ Üst Köşe */}
                   <TouchableOpacity
                     onPress={() =>
                       handleRemoveProgram(program.ProgramId, program.ProgramAdi)
                     }
                     disabled={loading}
-                    className="ml-3"
+                    className="absolute top-3 right-3 z-20"
                   >
                     <Ionicons
-                      name="trash-outline"
-                      size={20}
+                      name="trash"
+                      size={18}
                       color={loading ? "#9CA3AF" : "#EF4444"}
                     />
                   </TouchableOpacity>
-                </View>
 
-                {/* Program Content - Always Expanded */}
-                <View className="border-t border-gray-600 pt-4 mt-4">
-                  <Text className="text-white text-base font-semibold mb-4">
-                    Hareket Listesi ({program.Hareketler.length} hareket)
-                  </Text>
-
-                  <View className="gap-3">
-                    {program.Hareketler.map((hareket, index) => (
-                      <View key={index} className="bg-[#2A2C38] rounded-xl p-4">
-                        <View className="flex-row justify-between items-start mb-2">
-                          <Text className="text-white text-base font-semibold flex-1">
-                            {index + 1}. {hareket.HareketAdi}
-                          </Text>
-                          <View className="bg-[#21BBD5] px-3 py-1 rounded-full">
-                            <Text className="text-white text-xs font-medium">
-                              {hareket.Bolge}
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {/* Local'den Gelen Özel Programlar */}
-        {addedPrograms.length > 0 && (
-          <View className="px-6 mb-6">
-            <Text className="text-white text-xl font-bold mb-4">
-              Özel Programlarım
-            </Text>
-            {addedPrograms.map((program) => (
-              <View
-                key={program.id}
-                className="bg-[#3A4857] rounded-2xl p-5 mb-4"
-              >
-                {/* Program Header */}
-                <View className="flex-row justify-between items-start mb-3">
-                  <View className="flex-1">
-                    <Text className="text-white text-lg font-semibold mb-1">
-                      {program.name}
-                    </Text>
-                    <Text className="text-gray-400 text-sm mb-2">
-                      {program.description}
-                    </Text>
-                  </View>
+                  {/* Chevron İkonu - Sağ Alt Köşe */}
                   <TouchableOpacity
-                    onPress={() => {
-                      Alert.alert(
-                        "Program Sil",
-                        `${program.name} programını silmek istediğinize emin misiniz?`,
-                        [
-                          { text: "İptal", style: "cancel" },
-                          {
-                            text: "Sil",
-                            style: "destructive",
-                            onPress: () => removeProgram(program.id),
-                          },
-                        ]
-                      );
-                    }}
-                    className="ml-3"
+                    onPress={() => toggleProgramExpand(program.ProgramId)}
+                    className="absolute bottom-3 right-3 z-10 bg-[#21BBD5]/20 rounded-full p-2"
                   >
-                    <Ionicons name="trash-outline" size={20} color="#EF4444" />
+                    <Ionicons
+                      name={
+                        expandedPrograms[program.ProgramId]
+                          ? "chevron-up"
+                          : "chevron-down"
+                      }
+                      size={16}
+                      color="#21BBD5"
+                    />
                   </TouchableOpacity>
-                </View>
-
-                {/* Program Content - Always Expanded */}
-                <View className="border-t border-gray-600 pt-4 mt-4">
-                  <Text className="text-white text-base font-semibold mb-4">
-                    Hareket Listesi ({program.exercises.length} hareket)
-                  </Text>
-
-                  <View className="gap-3">
-                    {program.exercises.map((exercise, index) => (
-                      <View key={index} className="bg-[#2A2C38] rounded-xl p-4">
-                        <View className="flex-row justify-between items-start mb-2">
-                          <Text className="text-white text-base font-semibold flex-1">
-                            {index + 1}. {exercise.name}
-                          </Text>
-                          <View className="bg-[#21BBD5] px-3 py-1 rounded-full">
-                            <Text className="text-white text-xs font-medium">
-                              {exercise.sets} Set × {exercise.reps}
-                            </Text>
-                          </View>
+                  {/* Program Header */}
+                  <TouchableOpacity
+                    onPress={() => toggleProgramExpand(program.ProgramId)}
+                    className="p-5 flex-row justify-between items-center bg-gradient-to-r from-[#3A4857] to-[#2A3C4A]"
+                  >
+                    <View className="flex-1 pr-12">
+                      <View className="flex-row items-center mb-2">
+                        <View className="bg-[#21BBD5]/20 rounded-full p-2 mr-3">
+                          <Ionicons name="fitness" size={18} color="#21BBD5" />
                         </View>
-                        <Text className="text-gray-400 text-sm">
-                          {exercise.description}
+                        <Text className="text-white text-xl font-bold flex-1">
+                          {program.ProgramAdi}
                         </Text>
                       </View>
-                    ))}
-                  </View>
+                      <View className="flex-row items-center gap-2 ml-11">
+                        <Ionicons name="flash" size={14} color="#FFE66D" />
+                        <Text className="text-gray-300 text-xs">
+                          {program.Hareketler.length} Hareket
+                        </Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Haraketler - Expandable */}
+                  {expandedPrograms[program.ProgramId] && (
+                    <View className="px-6 pt-4 pb-10 border-t border-[#4A5A6A]">
+                      <View className="gap-2 mb-4">
+                        {program.Hareketler.map((hareket, index) => {
+                          const bolgeColor = "#21BBD5"; // Sabit mavi renk
+
+                          return (
+                            <View
+                              key={index}
+                              className="bg-[#1F2937] rounded-2xl p-4 border border-[#374151] overflow-hidden"
+                            >
+                              {/* Colored Left Border */}
+                              <View
+                                className="absolute left-0 top-0 bottom-0 w-1"
+                                style={{ backgroundColor: bolgeColor }}
+                              />
+
+                              <View className="flex-row items-center pl-2">
+                                {/* Index Badge */}
+                                <View
+                                  className="w-7 h-7 rounded-full justify-center items-center mr-3 font-bold"
+                                  style={{ backgroundColor: `${bolgeColor}25` }}
+                                >
+                                  <Text
+                                    className="font-bold text-sm"
+                                    style={{ color: bolgeColor }}
+                                  >
+                                    {index + 1}
+                                  </Text>
+                                </View>
+
+                                {/* Hareket Info */}
+                                <View className="flex-1">
+                                  <Text className="text-white text-base font-semibold">
+                                    {hareket.HareketAdi}
+                                  </Text>
+                                </View>
+
+                                {/* Bölge Badge */}
+                                {hareket.Bolge && (
+                                  <View
+                                    className="px-3 py-1.5 rounded-full ml-2"
+                                    style={{
+                                      backgroundColor: `${bolgeColor}20`,
+                                    }}
+                                  >
+                                    <Text
+                                      className="text-xs font-bold"
+                                      style={{ color: bolgeColor }}
+                                    >
+                                      {hareket.Bolge}
+                                    </Text>
+                                  </View>
+                                )}
+                              </View>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
         )}
 

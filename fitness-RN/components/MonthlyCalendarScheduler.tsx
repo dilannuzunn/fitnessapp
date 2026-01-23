@@ -15,6 +15,12 @@ interface MonthlyCalendarSchedulerProps {
   lessonsPerWeek: number;
   onScheduleChange: (schedule: LessonSchedule[]) => void;
   trainerBusySlots?: { date: Date; times: string[] }[]; // Antrenörün dolu saatleri
+  trainerWorkingHours?: {
+    startHour: number;
+    endHour: number;
+    workDays: number[];
+  }; // Antrenörün çalışma saatleri (0-6: Pazar-Cumartesi)
+  maxLessons?: number; // Üyenin seçebileceği maksimum ders sayısı
 }
 
 const WEEK_DAYS = [
@@ -46,10 +52,12 @@ export default function MonthlyCalendarScheduler({
   lessonsPerWeek,
   onScheduleChange,
   trainerBusySlots = [],
+  trainerWorkingHours,
+  maxLessons,
 }: MonthlyCalendarSchedulerProps) {
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [selectedTimes, setSelectedTimes] = useState<{ [key: string]: string }>(
-    {}
+    {},
   );
   const [currentStep, setCurrentStep] = useState<"days" | "times">("days");
 
@@ -87,14 +95,27 @@ export default function MonthlyCalendarScheduler({
     return weeks;
   }, []);
 
+  const isDayAvailable = (dayName: string): boolean => {
+    if (!trainerWorkingHours) return true;
+    // Pazar=0, Pazartesi=1, ..., Cumartesi=6
+    const dayIndex = WEEK_DAYS.indexOf(dayName);
+    return trainerWorkingHours.workDays.includes(dayIndex);
+  };
+
   const toggleDay = (dayName: string) => {
+    if (!isDayAvailable(dayName)) return;
+
     if (selectedDays.includes(dayName)) {
       setSelectedDays(selectedDays.filter((d) => d !== dayName));
       const newTimes = { ...selectedTimes };
       delete newTimes[dayName];
       setSelectedTimes(newTimes);
     } else {
-      if (selectedDays.length < lessonsPerWeek) {
+      const maxSelectableDays =
+        maxLessons !== undefined
+          ? Math.min(lessonsPerWeek, maxLessons)
+          : lessonsPerWeek;
+      if (selectedDays.length < maxSelectableDays) {
         setSelectedDays([...selectedDays, dayName]);
       }
     }
@@ -105,9 +126,28 @@ export default function MonthlyCalendarScheduler({
   };
 
   const isTimeAvailable = (date: Date, time: string): boolean => {
-    // MOCK: Antrenörün bazı saatleri dolu
+    // Antrenörün çalışma saatleri kontrol et
+    if (trainerWorkingHours) {
+      const dayOfWeek = date.getDay();
+      const hour = parseInt(time.split(":")[0]);
+
+      // Çalışma gününde mi kontrol et
+      if (!trainerWorkingHours.workDays.includes(dayOfWeek)) {
+        return false;
+      }
+
+      // Çalışma saatlerinde mi kontrol et
+      if (
+        hour < trainerWorkingHours.startHour ||
+        hour >= trainerWorkingHours.endHour
+      ) {
+        return false;
+      }
+    }
+
+    // Antrenörün dolu saatleri kontrol et
     const busySlot = trainerBusySlots.find(
-      (slot) => slot.date.toDateString() === date.toDateString()
+      (slot) => slot.date.toDateString() === date.toDateString(),
     );
     if (busySlot && busySlot.times.includes(time)) {
       return false;
@@ -193,8 +233,10 @@ export default function MonthlyCalendarScheduler({
           <View className="flex-row flex-wrap gap-2 mb-4">
             {WEEK_DAYS.map((day) => {
               const isSelected = selectedDays.includes(day);
+              const isDayWorking = isDayAvailable(day);
               const isDisabled =
-                !isSelected && selectedDays.length >= lessonsPerWeek;
+                !isDayWorking ||
+                (!isSelected && selectedDays.length >= lessonsPerWeek);
 
               return (
                 <TouchableOpacity
@@ -205,8 +247,8 @@ export default function MonthlyCalendarScheduler({
                     isSelected
                       ? "bg-[#21BBD5]"
                       : isDisabled
-                      ? "bg-gray-700 opacity-50"
-                      : "bg-[#3A4857] border border-gray-600"
+                        ? "bg-gray-700 opacity-50"
+                        : "bg-[#3A4857] border border-gray-600"
                   }`}
                 >
                   <Text
@@ -214,8 +256,8 @@ export default function MonthlyCalendarScheduler({
                       isSelected
                         ? "text-white"
                         : isDisabled
-                        ? "text-gray-500"
-                        : "text-gray-300"
+                          ? "text-gray-500 line-through"
+                          : "text-gray-300"
                     }`}
                   >
                     {day}
@@ -332,7 +374,9 @@ export default function MonthlyCalendarScheduler({
             Adım 2: Her Gün İçin Ders Saati Seçin
           </Text>
           <Text className="text-gray-400 text-xs mb-4">
-            Her hafta aynı saatlerde ders yapacaksınız
+            Her hafta aynı saatlerde ders yapacaksınız{" "}
+            {trainerWorkingHours &&
+              `(${trainerWorkingHours.startHour}:00 - ${trainerWorkingHours.endHour}:00)`}
           </Text>
 
           <ScrollView className="max-h-96">
@@ -353,7 +397,7 @@ export default function MonthlyCalendarScheduler({
                     const isSelected = selectedTimes[day] === time;
                     // İlk haftanın bu günü için kontrol et (mock)
                     const firstWeekDay = calendar[0].find(
-                      (d) => d.dayName === day
+                      (d) => d.dayName === day,
                     );
                     const isAvailable = firstWeekDay
                       ? isTimeAvailable(firstWeekDay.date, time)
@@ -368,8 +412,8 @@ export default function MonthlyCalendarScheduler({
                           isSelected
                             ? "bg-[#21BBD5]"
                             : !isAvailable
-                            ? "bg-red-900/30 border border-red-500/50"
-                            : "bg-[#3A4857] border border-gray-600"
+                              ? "bg-red-900/30 border border-red-500/50"
+                              : "bg-[#3A4857] border border-gray-600"
                         }`}
                       >
                         <Text
@@ -377,8 +421,8 @@ export default function MonthlyCalendarScheduler({
                             isSelected
                               ? "text-white font-bold"
                               : !isAvailable
-                              ? "text-red-400 line-through"
-                              : "text-gray-300"
+                                ? "text-red-400 line-through"
+                                : "text-gray-300"
                           }`}
                         >
                           {time}

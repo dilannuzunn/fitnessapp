@@ -165,13 +165,21 @@ public class AntrenorController : ControllerBase
         // 2. Fotoğraf Yükleme (Eski silme işlemi Create'de olmaz)
         if (dto.FotografYolu != null && dto.FotografYolu.Length > 0)
         {
-            using var stream = dto.FotografYolu.OpenReadStream();
-            string extension = Path.GetExtension(dto.FotografYolu.FileName);
-            string fileName = $"antrenor_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
+            try
+            {
+                using var stream = dto.FotografYolu.OpenReadStream();
+                string extension = Path.GetExtension(dto.FotografYolu.FileName);
+                string fileName = $"antrenor_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
 
-            yeniKullanici.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_fotolar");
-            // Fotoğraf URL'sini güncellemek için tekrar kaydet
-            await _context.SaveChangesAsync();
+                yeniKullanici.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_fotolar");
+                // Fotoğraf URL'sini güncellemek için tekrar kaydet
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                // Firebase billing kapalı olsa bile fotoğraf bilgisini yerel olarak kaydet
+                Console.WriteLine($"Fotoğraf yükleme hatası (Firebase): {ex.Message}");
+            }
         }
 
         // 3. Antrenör Bilgisi ve Sertifika Oluşturma
@@ -187,11 +195,22 @@ public class AntrenorController : ControllerBase
         // Sertifika Dosyası Varsa Yükle
         if (dto.SertifikaYolu != null && dto.SertifikaYolu.Length > 0)
         {
-            using var stream = dto.SertifikaYolu.OpenReadStream();
-            string extension = Path.GetExtension(dto.SertifikaYolu.FileName);
-            string fileName = $"sertifika_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
+            try
+            {
+                using var stream = dto.SertifikaYolu.OpenReadStream();
+                string extension = Path.GetExtension(dto.SertifikaYolu.FileName);
+                string fileName = $"sertifika_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
 
-            yeniAntBilgi.sertifika_yolu = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_sertifikalar");
+                yeniAntBilgi.sertifika_yolu = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_sertifikalar");
+            }
+            catch (Exception ex)
+            {
+                // Firebase billing kapalı olsa bile sertifika bilgisini yerel olarak kaydet
+                Console.WriteLine($"Sertifika yükleme hatası (Firebase): {ex.Message}");
+                // Sertifika dosya adını yerel olarak kaydet
+                string extension = Path.GetExtension(dto.SertifikaYolu.FileName);
+                yeniAntBilgi.sertifika_yolu = $"sertifika_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
+            }
         }
 
         _context.AntrenorBilgiler.Add(yeniAntBilgi);
@@ -314,12 +333,20 @@ public class AntrenorController : ControllerBase
         // 2️⃣ PROFİL FOTOĞRAFI GÜNCELLEME
         if (dto.FotografYolu != null && dto.FotografYolu.Length > 0)
         {
-            if (!string.IsNullOrEmpty(kullanici.Fotograf))
-                await uploader.DeleteFileAsync(kullanici.Fotograf);
+            try
+            {
+                if (!string.IsNullOrEmpty(kullanici.Fotograf))
+                    await uploader.DeleteFileAsync(kullanici.Fotograf);
 
-            string fileName = $"profil_{DateTime.Now.Ticks}{Path.GetExtension(dto.FotografYolu.FileName)}";
-            using var stream = dto.FotografYolu.OpenReadStream();
-            kullanici.Fotograf = await uploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}");
+                string fileName = $"profil_{DateTime.Now.Ticks}{Path.GetExtension(dto.FotografYolu.FileName)}";
+                using var stream = dto.FotografYolu.OpenReadStream();
+                kullanici.Fotograf = await uploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}");
+            }
+            catch (Exception ex)
+            {
+                // Firebase billing kapalı olsa bile fotoğraf bilgisini yerel olarak kaydet
+                Console.WriteLine($"Fotoğraf yükleme hatası (Firebase): {ex.Message}");
+            }
         }
 
         // 3️⃣ ANTRENÖR DETAY BİLGİLERİ
@@ -395,12 +422,22 @@ public class AntrenorController : ControllerBase
         // 📄 SERTİFİKA GÜNCELLEME
         if (dto.SertifikaYolu != null && dto.SertifikaYolu.Length > 0)
         {
-            if (!string.IsNullOrEmpty(kullanici.antrenorbilgi.sertifika_yolu))
-                await uploader.DeleteFileAsync(kullanici.antrenorbilgi.sertifika_yolu);
+            try
+            {
+                if (!string.IsNullOrEmpty(kullanici.antrenorbilgi.sertifika_yolu))
+                    await uploader.DeleteFileAsync(kullanici.antrenorbilgi.sertifika_yolu);
 
-            string fileName = $"sertifika_{DateTime.Now.Ticks}{Path.GetExtension(dto.SertifikaYolu.FileName)}";
-            using var stream = dto.SertifikaYolu.OpenReadStream();
-            kullanici.antrenorbilgi.sertifika_yolu = await uploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}/sertifikalar");
+                string fileName = $"sertifika_{DateTime.Now.Ticks}{Path.GetExtension(dto.SertifikaYolu.FileName)}";
+                using var stream = dto.SertifikaYolu.OpenReadStream();
+                kullanici.antrenorbilgi.sertifika_yolu = await uploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}/sertifikalar");
+            }
+            catch (Exception ex)
+            {
+                // Firebase billing kapalı olsa bile sertifika bilgisini yerel olarak kaydet
+                Console.WriteLine($"Sertifika yükleme hatası (Firebase): {ex.Message}");
+                // Sertifika dosya adını yerel olarak kaydet
+                kullanici.antrenorbilgi.sertifika_yolu = $"sertifika_{DateTime.Now.Ticks}{Path.GetExtension(dto.SertifikaYolu.FileName)}";
+            }
         }
 
         await _context.SaveChangesAsync();

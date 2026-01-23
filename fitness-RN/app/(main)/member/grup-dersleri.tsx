@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   ScrollView,
@@ -6,6 +6,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import { useMemberGroupClassStore } from "@/store/member/memberGroupClassStore";
@@ -25,6 +26,13 @@ export default function MemberGroupClassesScreen() {
   useEffect(() => {
     loadGroupClasses();
   }, []);
+
+  // Sayfa focus olduğunda veri yeniden yükle
+  useFocusEffect(
+    useCallback(() => {
+      loadGroupClasses();
+    }, [loadGroupClasses]),
+  );
 
   const handleEnroll = async (classId: number, isEnrolled: boolean) => {
     let success: boolean;
@@ -164,9 +172,9 @@ export default function MemberGroupClassesScreen() {
 
                 {/* Enroll Button */}
                 <TouchableOpacity
-                  onPress={() =>
-                    handleEnroll(groupClass.id, groupClass.isEnrolled)
-                  }
+                  onPress={() => {
+                    handleEnroll(groupClass.id, groupClass.isEnrolled);
+                  }}
                   className={`py-3 rounded-lg ${
                     groupClass.isEnrolled ? "bg-red-500" : "bg-[#21BBD5]"
                   }`}

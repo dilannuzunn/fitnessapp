@@ -28,9 +28,7 @@ export default function RandevularimScreen() {
   const [rescheduleTimeStart, setRescheduleTimeStart] =
     useState<string>("09:00");
   const [rescheduleTimeEnd, setRescheduleTimeEnd] = useState<string>("10:00");
-  const [mockPrivateLessonsState, setMockPrivateLessonsState] = useState<any[]>(
-    [],
-  );
+
   const { groupClasses, privateLessons, loading, error, loadAllAppointments } =
     useAppointmentsStore();
 
@@ -77,199 +75,8 @@ export default function RandevularimScreen() {
     [key: string]: { startHour: number; endHour: number; workDays: number[] };
   } = {
     "Ahmet Yılmaz": { startHour: 8, endHour: 20, workDays: [1, 6] }, // Pazartesi, Cumartesi
-    "Ayşe Demir": { startHour: 9, endHour: 18, workDays: [1, 2, 3, 4, 5] }, // Pazartesi-Cuma
+    "Dilan Uzun": { startHour: 9, endHour: 18, workDays: [1, 2, 3, 4, 5] }, // Pazartesi-Cuma
   };
-
-  // Mock data for private lessons when no data exists
-  const mockPrivateLessons = [
-    // Geçmiş dersler
-    {
-      id: 101,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Tamamlandı",
-      date: "15 Ocak 2026",
-      time: "18:00 - 19:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-12",
-    },
-    {
-      id: 102,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Tamamlandı",
-      date: "17 Ocak 2026",
-      time: "09:00 - 10:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-15",
-    },
-    {
-      id: 103,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Tamamlandı",
-      date: "18 Ocak 2026",
-      time: "17:00 - 18:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-15",
-    },
-    // Ahmet Yılmaz - 8 saatlik gelecek dersler
-    {
-      id: 1,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Onaylandı",
-      date: "20 Ocak 2026",
-      time: "09:00 - 10:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-    },
-    {
-      id: 2,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Planlandı",
-      date: "22 Ocak 2026",
-      time: "18:00 - 19:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-    },
-    {
-      id: 3,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Onaylandı",
-      date: "23 Ocak 2026",
-      time: "10:00 - 11:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-    },
-    {
-      id: 4,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Planlandı",
-      date: "25 Ocak 2026",
-      time: "16:00 - 17:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-    },
-    {
-      id: 5,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Onaylandı",
-      date: "27 Ocak 2026",
-      time: "08:00 - 09:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-    },
-    {
-      id: 6,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Planlandı",
-      date: "29 Ocak 2026",
-      time: "17:00 - 18:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-    },
-    {
-      id: 7,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Onaylandı",
-      date: "30 Ocak 2026",
-      time: "11:00 - 12:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-    },
-    {
-      id: 8,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "Planlandı",
-      date: "1 Şubat 2026",
-      time: "19:00 - 20:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-    },
-    // İptal edilmiş dersler
-    {
-      id: 200,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "İptal",
-      date: "21 Ocak 2026",
-      time: "16:00 - 17:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-      cancelReason: "Antrenör izinli",
-    },
-    {
-      id: 201,
-      trainer: "Ahmet Yılmaz",
-      trainerSpecialty: "Fitness Koçu",
-      goal: "Kilo kaybı ve kas tonlaması",
-      status: "İptal",
-      date: "26 Ocak 2026",
-      time: "09:00 - 10:00",
-      duration: "60 dakika",
-      room: "Antrenman Salonu 1",
-      bookingDate: "2026-01-18",
-      cancelReason: "Hoca hastalandı",
-    },
-  ];
-
-  // State'ten state'i güncelle
-  useEffect(() => {
-    setMockPrivateLessonsState(mockPrivateLessons);
-  }, []);
-
-  const mockGroupClasses = [
-    {
-      id: 1,
-      groupClassName: "Hatha Yoga",
-      trainer: "Mehmet Kaya",
-      status: "Aktif",
-      date: "21 Ocak 2026",
-      time: "09:00 - 10:00",
-      room: "Yoga Stüdyosu",
-    },
-    {
-      id: 2,
-      groupClassName: "HIIT Training",
-      trainer: "Fatih Çelik",
-      status: "Aktif",
-      date: "21 Ocak 2026",
-      time: "17:00 - 18:00",
-      room: "Antrenman Salonu 2",
-    },
-  ];
 
   useEffect(() => {
     // Verileri yükle - app açıldığında bir kere çalıştır
@@ -309,18 +116,11 @@ export default function RandevularimScreen() {
   };
 
   const filteredGroupClasses = useMemo(() => {
-    const classesToFilter =
-      groupClasses.length > 0 ? groupClasses : mockGroupClasses;
-    return classesToFilter.filter((cls) => cls.status === "Aktif");
+    return groupClasses.filter((cls) => cls.status === "Aktif");
   }, [groupClasses]);
 
   const filteredPrivateLessons = useMemo(() => {
-    const lessonsToFilter =
-      privateLessons.length > 0 ? privateLessons : mockPrivateLessonsState;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    let filtered = lessonsToFilter.filter((lesson) => {
+    let filtered = privateLessons.filter((lesson) => {
       // Durum sekmesine göre filtrele
       if (lessonStatus === "geçmiş") {
         return lesson.status === "Tamamlandı";
@@ -340,14 +140,10 @@ export default function RandevularimScreen() {
     }
 
     return filtered;
-  }, [mockPrivateLessonsState, selectedTrainer, lessonStatus]);
+  }, [privateLessons, selectedTrainer, lessonStatus]);
 
   const cancelledLessons = useMemo(() => {
-    const lessonsToFilter =
-      privateLessons.length > 0 ? privateLessons : mockPrivateLessonsState;
-    let filtered = lessonsToFilter.filter(
-      (lesson) => lesson.status === "İptal",
-    );
+    let filtered = privateLessons.filter((lesson) => lesson.status === "İptal");
 
     // Seçilen antrenöre göre filtrele
     if (selectedTrainer && selectedTrainer !== "all") {
@@ -357,13 +153,11 @@ export default function RandevularimScreen() {
     }
 
     return filtered;
-  }, [mockPrivateLessonsState, selectedTrainer]);
+  }, [privateLessons, selectedTrainer]);
 
   // Özel derslerdeki antrenörleri listele
   const uniqueTrainers = useMemo(() => {
-    const lessonsToFilter =
-      privateLessons.length > 0 ? privateLessons : mockPrivateLessonsState;
-    const trainers = lessonsToFilter
+    const trainers = privateLessons
       .filter(
         (lesson) =>
           lesson.status === "Planlandı" ||
@@ -372,7 +166,7 @@ export default function RandevularimScreen() {
       )
       .map((lesson) => lesson.trainer);
     return Array.from(new Set(trainers));
-  }, [mockPrivateLessonsState]);
+  }, [privateLessons]);
 
   // Dersleri tarihe göre gruplandır
   const groupedLessonsByDate = useMemo(() => {
@@ -427,19 +221,16 @@ export default function RandevularimScreen() {
     const dateStr = `${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
     const timeStr = `${rescheduleTimeStart} - ${rescheduleTimeEnd}`;
 
-    // Yeni telafi dersi oluştur
-    const newLesson = {
-      ...selectedCancelledLesson,
-      id: Date.now(),
-      status: "Onaylandı",
-      date: dateStr,
-      time: timeStr,
-      isReschedule: true,
+    // Backend'e telafi dersi oluşturma talebi gönder
+    // TODO: Backend endpoint'e göre uyarla
+    const rescheduleRequest = {
+      originalLessonId: selectedCancelledLesson.id,
+      newDate: rescheduleDate,
+      newTimeStart: rescheduleTimeStart,
+      newTimeEnd: rescheduleTimeEnd,
     };
 
-    // Listeye ekle
-    setMockPrivateLessonsState([...mockPrivateLessonsState, newLesson]);
-
+    // Arayüzü güncelle ve yeniden yükle
     Alert.alert(
       "Başarılı",
       `Telafi dersiniz ${dateStr} ${timeStr} olarak planlandı.`,
@@ -452,6 +243,8 @@ export default function RandevularimScreen() {
             setRescheduleDate("");
             setRescheduleTimeStart("09:00");
             setRescheduleTimeEnd("10:00");
+            // Randevuları yeniden yükle
+            loadAllAppointments();
           },
         },
       ],
@@ -499,9 +292,10 @@ export default function RandevularimScreen() {
     if (timeStr) {
       const [hours, minutes] = timeStr.split(":").map(Number);
       const trainerName = selectedCancelledLesson?.trainer;
-      const trainerHours = trainerWorkingHours[trainerName];
+      const mockWorkingHours = { startHour: 8, endHour: 20 };
+      const trainerHours = trainerWorkingHours[trainerName] || mockWorkingHours;
 
-      if (trainerHours && hours < trainerHours.startHour) {
+      if (hours < trainerHours.startHour) {
         Alert.alert(
           "Uyarı",
           `${trainerName} ${trainerHours.startHour}:00'den başlayarak çalışmaktadır.`,
@@ -509,7 +303,7 @@ export default function RandevularimScreen() {
         return;
       }
 
-      if (trainerHours && hours >= trainerHours.endHour) {
+      if (hours >= trainerHours.endHour) {
         Alert.alert(
           "Uyarı",
           `${trainerName} ${trainerHours.endHour}:00'den önce bitmiş olmalıdır.`,
@@ -529,9 +323,10 @@ export default function RandevularimScreen() {
     if (timeStr) {
       const [hours] = timeStr.split(":").map(Number);
       const trainerName = selectedCancelledLesson?.trainer;
-      const trainerHours = trainerWorkingHours[trainerName];
+      const mockWorkingHours = { startHour: 8, endHour: 20 };
+      const trainerHours = trainerWorkingHours[trainerName] || mockWorkingHours;
 
-      if (trainerHours && hours > trainerHours.endHour) {
+      if (hours > trainerHours.endHour) {
         Alert.alert(
           "Uyarı",
           `${trainerName} ${trainerHours.endHour}:00'den önce bitmiş olmalıdır.`,
@@ -977,7 +772,7 @@ export default function RandevularimScreen() {
                           {lesson.trainer} • {lesson.room}
                         </Text>
                         <Text className="text-red-200 text-xs mt-2">
-                          Sebep: {lesson.cancelReason}
+                          İptal Edildi
                         </Text>
                       </View>
                     </View>

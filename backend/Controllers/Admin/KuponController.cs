@@ -126,6 +126,37 @@ public async Task<IActionResult> DefineCoupon(int userId)
             return Ok(kazananlar);
         }
 
+        [HttpGet("benim-kuponlarim")]
+        public async Task<IActionResult> GetMyKupons()
+        {
+            var userId = int.Parse(User.FindFirst("userId")?.Value ?? "0");
+            if (userId == 0)
+                return Unauthorized();
+            
+            var kupons = await _context.Kuponlar
+                .Where(k => k.KullaniciId == userId)
+                .Select(k => new
+                {
+                    kuponId = k.KuponId,
+                    kullaniciId = k.KullaniciId,
+                    kuponKodu = k.KuponKodu,
+                    baslangicTarihi = k.BaslangicTarihi,
+                    bitisTarihi = k.BitisTarihi,
+                    aktif = k.Aktif
+                })
+                .ToListAsync();
+            
+            var limitData = await _context.Set<KuponLimit>()
+                .Select(l => new { l.LimitGün })
+                .FirstOrDefaultAsync();
+            
+            return Ok(new
+            {
+                kupons,
+                limitGun = limitData?.LimitGün ?? 100
+            });
+        }
+
 
         [AdminAuthorize]
         [HttpPut]

@@ -27,7 +27,7 @@ export const trainerPrivateLessonService = {
   async getAllPrivateLessons(): Promise<TrainerPrivateLesson[]> {
     try {
       const data = await apiClient.get<ApiPrivateLesson[]>(
-        "/antrenor/OzelDers/ozel-derslerim"
+        "/antrenor/OzelDers/ozel-derslerim",
       );
       console.log("✅ Private lessons loaded:", data);
       return data.map(mapApiLessonToFrontend);
@@ -41,12 +41,14 @@ export const trainerPrivateLessonService = {
   async getScheduledLessons(): Promise<TrainerPrivateLesson[]> {
     try {
       const data = await apiClient.get<ApiPrivateLesson[]>(
-        "/antrenor/OzelDers/planlanmis"
+        "/antrenor/OzelDers/planlanmis",
       );
+      console.log("hata: ", data);
       console.log("✅ Scheduled lessons loaded:", data);
       return data.map(mapApiLessonToFrontend);
     } catch (error) {
       console.error("❌ Get scheduled lessons error:", error);
+
       throw error;
     }
   },
@@ -54,7 +56,7 @@ export const trainerPrivateLessonService = {
 
 // Backend'den gelen veriyi frontend formatına çevir
 export const mapApiLessonToFrontend = (
-  item: ApiPrivateLesson
+  item: ApiPrivateLesson,
 ): TrainerPrivateLesson => {
   const startDate = new Date(item.Baslangic);
   const endDate = new Date(item.Bitis);
@@ -77,7 +79,7 @@ export const mapApiLessonToFrontend = (
 
 // Durum mapping
 const mapStatus = (
-  durum: number | string
+  durum: number | string,
 ): "scheduled" | "completed" | "cancelled" => {
   if (durum === 0 || durum === "beklemede") return "scheduled";
   if (durum === 1 || durum === "onaylandi") return "completed";

@@ -111,6 +111,7 @@ export default function TrainerScreen() {
     { title: "Hazır Programlar", icon: "calendar-outline" },
     { title: "Grup Dersleri", icon: "people-circle-outline" },
     { title: "Özel Dersler", icon: "person-outline" },
+    { title: "Telafi Dersleri", icon: "refresh-outline" },
     { title: "MyQR", icon: "qr-code-outline" },
   ];
 
@@ -135,6 +136,9 @@ export default function TrainerScreen() {
           break;
         case "MyQR":
           router.push("/(main)/trainer/qr-kod");
+          break;
+        case "Telafi Dersleri":
+          router.push("/(main)/trainer/telafi-dersleri");
           break;
         case "Özel Ders Detay":
           router.push("/(main)/trainer/ozel-ders-detay");
@@ -233,7 +237,7 @@ export default function TrainerScreen() {
         {/* Menü Grid */}
         <View className="mx-6 mb-6">
           <View className="flex-row flex-wrap justify-between">
-            {menuItems.map((item, index) => (
+            {menuItems.slice(0, 6).map((item, index) => (
               <MenuCard
                 key={index}
                 title={item.title}
@@ -241,6 +245,14 @@ export default function TrainerScreen() {
                 onPress={() => handleTabPress(item.title)}
               />
             ))}
+          </View>
+          {/* MyQR Kartı - Tam Ortalanmış */}
+          <View className="flex-row justify-center">
+            <MenuCard
+              title={menuItems[6].title}
+              icon={menuItems[6].icon}
+              onPress={() => handleTabPress(menuItems[6].title)}
+            />
           </View>
         </View>
       </ScrollView>

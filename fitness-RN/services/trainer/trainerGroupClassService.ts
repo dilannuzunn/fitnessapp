@@ -14,6 +14,12 @@ export interface ApiGrupDers {
     BaslangicSaati: string;
     BitisSaati: string;
     Tarih: string;
+    KatilimciSayisi: number;
+    Son5Katilimci: {
+      Ad: string;
+      Soyad: string;
+      Fotograf?: string | null;
+    }[];
   }[];
 }
 
@@ -26,13 +32,23 @@ export interface TrainerGroupClass {
   capacity: number;
   currentStudents: number;
   description: string;
-  participants: string[];
-}
-
-// Katılımcı tipi
-export interface Participant {
-  ad: string;
-  soyad: string;
+  participants: {
+    ad: string;
+    soyad: string;
+    fotograf?: string | null;
+  }[];
+  dersGunleriDetay: {
+    gun: string;
+    baslangicSaati: string;
+    bitisSaati: string;
+    tarih: string;
+    katilimciSayisi: number;
+    son5Katilimci: {
+      ad: string;
+      soyad: string;
+      fotograf?: string | null;
+    }[];
+  }[];
 }
 
 export const trainerGroupClassService = {
@@ -49,32 +65,6 @@ export const trainerGroupClassService = {
       throw error;
     }
   },
-
-  // Belirli bir dersin katılımcılarını getir
-  async getClassParticipants(classId: string): Promise<string[]> {
-    try {
-      const data = await apiClient.get<Participant[]>(
-        `/antrenor/GrupDers/${classId}/son-5-katilimci`
-      );
-      return data.map((k) => `${k.ad} ${k.soyad}`) || [];
-    } catch (error) {
-      console.error("❌ Get class participants error:", error);
-      return [];
-    }
-  },
-
-  // Belirli bir dersin katılımcı sayısını getir
-  async getClassParticipantCount(classId: string): Promise<number> {
-    try {
-      const data = await apiClient.get<Participant[]>(
-        `/antrenor/GrupDers/${classId}/son-5-katilimci`
-      );
-      return data.length || 0;
-    } catch (error) {
-      console.error("❌ Get participant count error:", error);
-      return 0;
-    }
-  },
 };
 
 // TimeSpan formatından saat:dakika formatına çevirme
@@ -86,15 +76,39 @@ export const formatTimeSpan = (timeSpan: string): string => {
 
 // Backend'den gelen veriyi frontend formatına map etme
 export const mapApiGrupDersToFrontend = (
-  apiDers: ApiGrupDers,
-  currentStudents: number = 0
+  apiDers: ApiGrupDers
 ): TrainerGroupClass => {
+  // En yakın tarihteki dersin katılımcılarını bul
+  const closestDay = apiDers.DersGunleri.reduce((closest, current) => {
+    const currentDate = new Date(current.Tarih).getTime();
+    const closestDate = new Date(closest.Tarih).getTime();
+    return Math.abs(currentDate - Date.now()) <
+      Math.abs(closestDate - Date.now())
+      ? current
+      : closest;
+  });
+
+  // En yakın dersin katılımcı sayısı ve listesi
+  const nearestParticipantCount = closestDay
+    ? closestDay.KatilimciSayisi || 0
+    : 0;
+
+  const nearestParticipants = closestDay
+    ? (closestDay.Son5Katilimci || []).map(
+        (k) => ({
+          ad: k.Ad || "",
+          soyad: k.Soyad || "",
+          fotograf: k.Fotograf
+        })
+      )
+    : [];
+
   return {
     id: String(apiDers.GrupDersId || 0),
     name: apiDers.DersIsmi || "İsimsiz Ders",
     description: apiDers.Aciklama || "Açıklama yok",
     capacity: apiDers.MaxKatilimci || 0,
-    currentStudents,
+    currentStudents: nearestParticipantCount,
     date:
       apiDers.DersGunleri && apiDers.DersGunleri.length > 0
         ? apiDers.DersGunleri
@@ -116,6 +130,20 @@ export const mapApiGrupDersToFrontend = (
             })
             .join(", ")
         : "Zaman belirtilmemiş",
-    participants: [],
+    participants: nearestParticipants,
+    dersGunleriDetay: apiDers.DersGunleri.map((g) => ({
+      gun: g.Gun || "-",
+      baslangicSaati: formatTimeSpan(g.BaslangicSaati),
+      bitisSaati: formatTimeSpan(g.BitisSaati),
+      tarih: g.Tarih ? new Date(g.Tarih).toLocaleDateString("tr-TR") : "-",
+      katilimciSayisi: g.KatilimciSayisi || 0,
+      son5Katilimci: (g.Son5Katilimci || []).map(
+        (k) => ({
+          ad: k.Ad || "",
+          soyad: k.Soyad || "",
+          fotograf: k.Fotograf
+        })
+      ),
+    })),
   };
 };

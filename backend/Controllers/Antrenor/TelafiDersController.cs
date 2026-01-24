@@ -5,7 +5,7 @@ using static FitnessApp.Enums.Enums;
 
 namespace FitnessApp.Controllers.Antrenor
 {
-    [Route("api/[controller]")]
+    [Route("api/antrenor/telafi-dersler")]
     [ApiController]
     public class TelafiDersController : ControllerBase
     {

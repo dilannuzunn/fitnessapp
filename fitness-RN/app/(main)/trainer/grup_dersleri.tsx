@@ -6,6 +6,7 @@ import {
   Animated,
   ActivityIndicator,
   Alert,
+  Image,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
@@ -89,21 +90,27 @@ const AccordionItem = ({
             item.participants.map((participant, index) => (
               <View
                 key={index}
-                className={`flex-row items-center py-2 ${
+                className={`flex-row items-center py-3 ${
                   index === item.participants.length - 1
                     ? ""
                     : "border-b border-[#4A5568]"
                 }`}
               >
-                <View className="w-8 h-8 rounded-2xl bg-[#4ECDC4] items-center justify-center mr-3">
-                  <Text className="text-white text-xs font-bold">
-                    {participant
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")}
-                  </Text>
-                </View>
-                <Text className="text-gray-300 text-sm">{participant}</Text>
+                {participant.fotograf ? (
+                  <Image
+                    source={{ uri: participant.fotograf }}
+                    className="w-10 h-10 rounded-full mr-3"
+                  />
+                ) : (
+                  <View className="w-10 h-10 rounded-full bg-[#4ECDC4] items-center justify-center mr-3">
+                    <Text className="text-white text-xs font-bold">
+                      {`${participant.ad.charAt(0)}${participant.soyad.charAt(0)}`.toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+                <Text className="text-gray-300 text-sm">
+                  {`${participant.ad} ${participant.soyad}`}
+                </Text>
               </View>
             ))
           ) : (

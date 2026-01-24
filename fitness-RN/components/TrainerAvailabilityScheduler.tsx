@@ -1,16 +1,24 @@
-import React, { useState } from "react";
-import { View, TouchableOpacity, ScrollView, Alert } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
+import { trainerAvailabilityService } from "@/services/trainer/trainerAvailabilityService";
+
+interface TimeSlotWithId {
+  id?: number; // Backend'den gelen ID
+  start: string;
+  end: string;
+}
 
 interface DaySchedule {
   day: string;
-  timeRanges: { start: string; end: string }[];
+  timeRanges: TimeSlotWithId[];
 }
 
 interface TrainerAvailabilitySchedulerProps {
   onScheduleChange: (schedule: DaySchedule[]) => void;
   workingDays?: string[]; // Antrenörün çalıştığı günler
+  onDeleteSuccess?: () => void; // Silme başarılı olduğunda callback
 }
 
 export default function TrainerAvailabilityScheduler({
@@ -24,6 +32,7 @@ export default function TrainerAvailabilityScheduler({
     "Cumartesi",
     "Pazar",
   ],
+  onDeleteSuccess,
 }: TrainerAvailabilitySchedulerProps) {
   const fullDayNames = [
     "Pazartesi",
@@ -42,6 +51,13 @@ export default function TrainerAvailabilityScheduler({
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [startTime, setStartTime] = useState<string>("09:00");
   const [endTime, setEndTime] = useState<string>("10:00");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Component mount edildiğinde mevcut müsaitlikleri yükle
+  useEffect(() => {
+    loadExistingAvailability();
+  }, []);
 
   const timeSlots = [
     "09:00",
@@ -73,6 +89,29 @@ export default function TrainerAvailabilityScheduler({
   };
 
   const totalHours = calculateTotalHours();
+
+  // Backend'den mevcut müsaitlikleri yükle
+  const loadExistingAvailability = async () => {
+    try {
+      setIsLoading(true);
+      const haftalikProgram = await trainerAvailabilityService.getWeeklyAvailability();
+      const daySchedules = trainerAvailabilityService.convertToDaySchedule(haftalikProgram);
+      
+      // Mevcut çalışma günlerini güncelle
+      const calismaGunleri = await trainerAvailabilityService.getWorkingDays();
+      if (calismaGunleri.length > 0) {
+        // workingDays prop'u güncellemek için onScheduleChange'i çağır
+      }
+      
+      setWeeklySchedule(daySchedules);
+      onScheduleChange(daySchedules);
+    } catch (error) {
+      console.error("Müsaitlik yüklenirken hata:", error);
+      // Sessizce hata yoksay - MOCK veriyle devam et
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Zaman aralığı ekle
   const addTimeRange = () => {
@@ -146,24 +185,113 @@ export default function TrainerAvailabilityScheduler({
     return workingDays.includes(day);
   };
 
+  // Backend'e müsaitlik takvimini kaydet
+  const saveToBackend = async () => {
+    try {
+      setIsSaving(true);
+      await trainerAvailabilityService.saveWeeklyAvailability(weeklySchedule);
+      Alert.alert(
+        "Başarılı",
+        "Müsaitlik takvimiz başarıyla kaydedildi"
+      );
+    } catch (error) {
+      console.error("Müsaitlik kaydedilirken hata:", error);
+      Alert.alert(
+        "Hata",
+        "Müsaitlik takvimi kaydedilirken bir hata oluştu. Lütfen tekrar deneyin."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Backend'ten müsaitlik ID'sine göre sil
+  const handleDeleteSlot = async (id?: number, dayName?: string, startTime?: string, endTime?: string) => {
+    if (!id) {
+      Alert.alert("Hata", "Bu müsaitlik kaydı silinemedi. Lütfen sayfayı yenileyip tekrar deneyin.");
+      return;
+    }
+
+    Alert.alert(
+      "Silmeyi Onayla",
+      `${dayName} günü ${startTime} - ${endTime} aralığını silmek istiyor musunuz? Bu saatteki randevular iptal edilecektir.`,
+      [
+        {
+          text: "İptal",
+          onPress: () => {},
+          style: "cancel",
+        },
+        {
+          text: "Sil",
+          onPress: async () => {
+            try {
+              setIsLoading(true);
+              const result = await trainerAvailabilityService.deleteAvailability(id);
+              
+              // Yerel state'ten sil
+              const updatedSchedule = weeklySchedule.map((day) => ({
+                ...day,
+                timeRanges: day.timeRanges.filter((range) => range.id !== id),
+              }));
+              setWeeklySchedule(updatedSchedule);
+              onScheduleChange(updatedSchedule);
+
+              Alert.alert(
+                "Başarılı",
+                `Müsaitlik silindi.${result.iptalEdilenRandevuSayisi ? `\n${result.detay}` : ""}`
+              );
+
+              if (onDeleteSuccess) {
+                onDeleteSuccess();
+              }
+            } catch (error: any) {
+              console.error("Silme hatası:", error);
+              
+              // Backend'den gelen hata mesajını göster
+              const errorMessage = error?.response?.data?.message || 
+                                 error?.message || 
+                                 "Müsaitlik silinirken bir hata oluştu.";
+              
+              Alert.alert("Hata", errorMessage);
+            } finally {
+              setIsLoading(false);
+            }
+          },
+          style: "destructive",
+        },
+      ]
+    );
+  };
+
   return (
     <View className="mb-6">
-      {/* Başlık ve İlerleme */}
-      <View className="mb-4">
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-white text-lg font-bold">
-            Haftalık Müsaitlik Programı
+      {isLoading && (
+        <View className="items-center justify-center py-8">
+          <ActivityIndicator color="#21BBD5" size="large" />
+          <Text className="text-gray-400 text-sm mt-2">
+            Müsaitlik takvimi yükleniyor...
           </Text>
-          <View className="bg-[#21BBD5]/20 px-3 py-1 rounded-full">
-            <Text className="text-[#21BBD5] text-sm font-semibold">
-              {totalHours} saat/hafta
+        </View>
+      )}
+
+      {!isLoading && (
+        <>
+          {/* Başlık ve İlerleme */}
+          <View className="mb-4">
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="text-white text-lg font-bold">
+                Haftalık Müsaitlik Programı
+              </Text>
+              <View className="bg-[#21BBD5]/20 px-3 py-1 rounded-full">
+                <Text className="text-[#21BBD5] text-sm font-semibold">
+                  {totalHours} saat/hafta
+                </Text>
+              </View>
+            </View>
+            <Text className="text-gray-400 text-sm">
+              Her hafta tekrar eden zaman aralıklarınızı belirleyin
             </Text>
           </View>
-        </View>
-        <Text className="text-gray-400 text-sm">
-          Her hafta tekrar eden zaman aralıklarınızı belirleyin
-        </Text>
-      </View>
 
       {/* Zaman Aralığı Ekleme Formu */}
       <View className="bg-[#3A4857] rounded-lg p-4 mb-4">
@@ -363,7 +491,9 @@ export default function TrainerAvailabilityScheduler({
                         </Text>
                       </View>
                       <TouchableOpacity
-                        onPress={() => removeTimeRange(daySchedule.day, index)}
+                        onPress={() =>
+                          handleDeleteSlot(range.id, daySchedule.day, range.start, range.end)
+                        }
                       >
                         <Ionicons
                           name="trash-outline"
@@ -390,6 +520,8 @@ export default function TrainerAvailabilityScheduler({
           </Text>
         </View>
       </View>
+        </>
+      )}
     </View>
   );
 }

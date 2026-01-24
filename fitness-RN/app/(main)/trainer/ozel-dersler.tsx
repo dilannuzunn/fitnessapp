@@ -6,6 +6,7 @@ import {
   FlatList,
   Alert,
   Modal,
+  ActivityIndicator,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
@@ -14,6 +15,7 @@ import TrainerAvailabilityScheduler from "@/components/TrainerAvailabilitySchedu
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTrainerPrivateLessonStore } from "@/store/trainer/trainerPrivateLessonStore";
+import { trainerAvailabilityService } from "@/services/trainer/trainerAvailabilityService";
 import type { TrainerPrivateLesson } from "@/services/trainer/trainerPrivateLessonService";
 
 export default function OzelDerslerScreen() {
@@ -28,14 +30,16 @@ export default function OzelDerslerScreen() {
   } = useTrainerPrivateLessonStore();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
   const [availabilitySchedule, setAvailabilitySchedule] = useState<any[]>([]);
+  const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
+  const [isSavingAvailability, setIsSavingAvailability] = useState(false);
 
   // MOCK: Antrenörün aylık özel ders saati ve kalan kota
-  const [monthlyPrivateLessonHours] = useState(16); // Aylık toplam limit
-  const [usedLessonHours] = useState(6); // Şu ana kadar kullanılan saat
+  const [monthlyPrivateLessonHours, setMonthlyPrivateLessonHours] = useState(16); // Aylık toplam limit
+  const [usedLessonHours, setUsedLessonHours] = useState(6); // Şu ana kadar kullanılan saat
   const remainingHours = monthlyPrivateLessonHours - usedLessonHours;
 
   // MOCK: Antrenörün çalışma günleri (backend'den gelecek)
-  const [trainerWorkingDays] = useState<string[]>([
+  const [trainerWorkingDays, setTrainerWorkingDays] = useState<string[]>([
     "Pazartesi",
     "Salı",
     "Çarşamba",
@@ -45,16 +49,62 @@ export default function OzelDerslerScreen() {
 
   useEffect(() => {
     loadPrivateLessons();
+    loadAvailabilityData();
   }, [loadPrivateLessons]);
 
-  const handleSaveAvailability = () => {
-    // MOCK: Backend'e kaydet
-    console.log("MOCK - Müsaitlik kaydedildi:", availabilitySchedule);
-    Alert.alert(
-      "Başarılı",
-      `${availabilitySchedule.length} saat müsaitlik kaydedildi (Mock)`,
-    );
-    setShowAvailabilityModal(false);
+  // Backend'den müsaitlik ve çalışma günü verilerini yükle
+  const loadAvailabilityData = async () => {
+    try {
+      setIsLoadingAvailability(true);
+      
+      // Çalışma günlerini yükle
+      const workingDays = await trainerAvailabilityService.getWorkingDays();
+      if (workingDays.length > 0) {
+        setTrainerWorkingDays(workingDays);
+      }
+
+      // Haftalık müsaitlik programını yükle
+      const haftalikProgram = await trainerAvailabilityService.getWeeklyAvailability();
+      
+      // Quota bilgilerini güncelle
+      setMonthlyPrivateLessonHours(haftalikProgram.ToplamKotaSaat);
+      setUsedLessonHours(haftalikProgram.HarcananSaat);
+
+      console.log("✅ Availability data loaded successfully");
+    } catch (error) {
+      console.error("❌ Error loading availability data:", error);
+      // Hata olursa MOCK veriyle devam et
+    } finally {
+      setIsLoadingAvailability(false);
+    }
+  };
+
+  const handleSaveAvailability = async () => {
+    try {
+      if (!availabilitySchedule || availabilitySchedule.length === 0) {
+        Alert.alert("Uyarı", "Lütfen en az bir zaman aralığı ekleyin");
+        return;
+      }
+
+      setIsSavingAvailability(true);
+
+      // Backend'e kaydet
+      await trainerAvailabilityService.saveWeeklyAvailability(availabilitySchedule);
+
+      Alert.alert(
+        "Başarılı",
+        "Müsaitlik takvimiz başarıyla kaydedildi"
+      );
+      setShowAvailabilityModal(false);
+    } catch (error) {
+      console.error("Error saving availability:", error);
+      Alert.alert(
+        "Hata",
+        "Müsaitlik takvimi kaydedilirken bir hata oluştu. Lütfen tekrar deneyin."
+      );
+    } finally {
+      setIsSavingAvailability(false);
+    }
   };
 
   const filteredLessons = privateLessons.filter((lesson) => {
@@ -299,16 +349,26 @@ export default function OzelDerslerScreen() {
         presentationStyle="pageSheet"
       >
         <View className="flex-1 bg-[#2A2C38]">
-          {/* Header */}
+      {/* Header */}
           <View className="flex-row items-center justify-between px-6 py-6 border-b border-[#4A5568]">
-            <TouchableOpacity onPress={() => setShowAvailabilityModal(false)}>
+            <TouchableOpacity 
+              onPress={() => setShowAvailabilityModal(false)}
+              disabled={isSavingAvailability}
+            >
               <Ionicons name="close" size={24} color="white" />
             </TouchableOpacity>
             <Text className="text-lg font-bold text-white">
               Müsaitlik Ayarla
             </Text>
-            <TouchableOpacity onPress={handleSaveAvailability}>
-              <Text className="text-base font-bold text-[#21BBD5]">Kaydet</Text>
+            <TouchableOpacity 
+              onPress={handleSaveAvailability}
+              disabled={isSavingAvailability}
+            >
+              {isSavingAvailability ? (
+                <ActivityIndicator color="#21BBD5" />
+              ) : (
+                <Text className="text-base font-bold text-[#21BBD5]">Kaydet</Text>
+              )}
             </TouchableOpacity>
           </View>
 
@@ -346,6 +406,7 @@ export default function OzelDerslerScreen() {
             <TrainerAvailabilityScheduler
               onScheduleChange={setAvailabilitySchedule}
               workingDays={trainerWorkingDays}
+              onDeleteSuccess={loadAvailabilityData}
             />
           </ScrollView>
         </View>

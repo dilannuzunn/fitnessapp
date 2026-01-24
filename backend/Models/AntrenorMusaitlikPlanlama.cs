@@ -19,9 +19,6 @@ namespace backend.Models
         [Column("bitis_saati")]
         public TimeSpan BitisSaati { get; set; } // Veritabanında TIME tipindedir
 
-        [Column("dolu_mu")]
-        public bool DoluMu { get; set; } = false;
-
         // Navigation Property: Antrenör bilgilerine erişim için
         [ForeignKey("AntrenorId")]
         public virtual Kullanici Antrenor { get; set; }

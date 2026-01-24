@@ -43,10 +43,33 @@ export default function AntrenerlerScreen() {
   const [endTime, setEndTime] = useState("");
   const [notes, setNotes] = useState("");
   const [monthlyLessonHours, setMonthlyLessonHours] = useState(16); // MOCK: 16 saat
+  const [usedLessonHours, setUsedLessonHours] = useState(0); // Bu ayda kullanılan saatler
   const [lessonSchedule, setLessonSchedule] = useState<LessonSchedule[]>([]);
   const [trainerBusySlots, setTrainerBusySlots] = useState<
     { date: Date; times: string[] }[]
   >([]);
+  const [trainerAvailableSlots, setTrainerAvailableSlots] = useState<
+    Array<{
+      GunAdi: string;
+      Tarih: string;
+      Slotlar: Array<{
+        MusaitlikId: number;
+        Baslangic: string;
+        Bitis: string;
+        DoluMu: boolean;
+      }>;
+    }>
+  >([]);
+  const [trainerRemainingQuota, setTrainerRemainingQuota] = useState(16);
+  const [trainerWorkingDays, setTrainerWorkingDays] = useState<string[]>([
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi",
+  ]);
+  const appointments = useAppointmentsStore((state) => state.privateLessons);
 
   // MOCK: Antrenörün kalan özel ders kotası (admin tarafından belirlenir)
   const [trainerQuota] = useState({
@@ -58,6 +81,47 @@ export default function AntrenerlerScreen() {
   useEffect(() => {
     loadTrainers();
   }, []);
+
+  // Bu ayın özel ders saatlerini hesapla
+  const calculateMonthlyUsedHours = () => {
+    const currentMonth = new Date().getMonth();
+    const currentYear = new Date().getFullYear();
+
+    let used = 0;
+    if (appointments && appointments.length > 0) {
+      appointments.forEach((appointment) => {
+        try {
+          // PrivateLessonAppointment'ın date alanı "2026-01-24" formatında olabilir
+          let appointmentDate: Date | null = null;
+
+          if (appointment.date) {
+            appointmentDate = new Date(appointment.date);
+          } else if ((appointment as any).BaslangicZamani) {
+            appointmentDate = new Date((appointment as any).BaslangicZamani);
+          } else if ((appointment as any).tarih) {
+            appointmentDate = new Date((appointment as any).tarih);
+          }
+
+          if (
+            appointmentDate &&
+            !isNaN(appointmentDate.getTime()) &&
+            appointmentDate.getMonth() === currentMonth &&
+            appointmentDate.getFullYear() === currentYear
+          ) {
+            // Her ders 1 saat olarak sayıl
+            used += 1;
+          }
+        } catch (e) {
+          console.error("Randevu tarihi parse hatası:", e, appointment);
+        }
+      });
+    }
+    setUsedLessonHours(used);
+  };
+
+  useEffect(() => {
+    calculateMonthlyUsedHours();
+  }, [appointments]);
 
   const loadTrainers = async () => {
     try {
@@ -78,6 +142,9 @@ export default function AntrenerlerScreen() {
         console.error("Paket bilgisi yüklenirken hata:", pkgErr);
         setMonthlyLessonHours(0);
       }
+
+      // Tüm randevuları yükle
+      await loadAllAppointments();
     } catch (err: any) {
       console.error("Error loading trainers:", err);
       setError("Antrenörler yüklenirken hata oluştu");
@@ -86,7 +153,7 @@ export default function AntrenerlerScreen() {
     }
   };
 
-  const handleRequestLesson = (trainer: MemberTrainerResponse) => {
+  const handleRequestLesson = async (trainer: MemberTrainerResponse) => {
     // Özel ders hakkı kontrolü
     if (monthlyLessonHours <= 0) {
       Alert.alert(
@@ -110,18 +177,95 @@ export default function AntrenerlerScreen() {
     setNotes("");
     setLessonSchedule([]);
 
-    // MOCK: Antrenörün dolu saatleri (örnek veri)
-    const mockBusySlots = [
-      {
-        date: getNextMonday(0),
-        times: ["10:00", "14:00", "16:00"],
-      },
-      {
-        date: getNextMonday(2), // 2 gün sonrası (çarşamba)
-        times: ["09:00", "11:00", "15:00"],
-      },
-    ];
-    setTrainerBusySlots(mockBusySlots);
+    // Antrenörün müsait saatleri ve kalan kotasını yükle
+    try {
+      const availability = await memberTrainerService.getTrainerAvailability(
+        trainer.Id,
+      );
+      console.log("Trainer availability:", availability);
+
+      setTrainerAvailableSlots(availability.availableSlots);
+      setTrainerRemainingQuota(availability.remainingQuota);
+
+      if (
+        availability.availableSlots &&
+        availability.availableSlots.length > 0
+      ) {
+        // Benzersiz çalışma günlerini bul
+        const uniqueWorkingDays = Array.from(
+          new Set(availability.availableSlots.map((s) => s.GunAdi)),
+        );
+        setTrainerWorkingDays(uniqueWorkingDays);
+
+        // Dolu saatleri hesapla: tüm mögliche saatler - müsait saatler
+        // Her gün için tüm saatleri (8:00-20:00) hesapla, müsaitlerini çıkar
+        const busySlots: { date: Date; times: string[] }[] = [];
+
+        // Müsait slotlardan tarih ve saatleri çıkar
+        const availableTimesByDate = new Map<string, Set<string>>();
+
+        availability.availableSlots.forEach((daySlot) => {
+          const dateStr = daySlot.Tarih; // "25.01.2026" formatı
+          const availableTimes = new Set<string>();
+
+          daySlot.Slotlar.forEach((slot) => {
+            if (!slot.DoluMu) {
+              // Başlangıç saatini al (format: "09:00:00" → "09:00")
+              const startTime =
+                typeof slot.Baslangic === "string"
+                  ? slot.Baslangic.substring(0, 5)
+                  : slot.Baslangic;
+              availableTimes.add(startTime);
+            }
+          });
+
+          availableTimesByDate.set(dateStr, availableTimes);
+        });
+
+        console.log("Available times by date:", availableTimesByDate);
+        setTrainerBusySlots(busySlots);
+      } else {
+        // Veri yok - fallback
+        setTrainerWorkingDays([
+          "Pazartesi",
+          "Salı",
+          "Çarşamba",
+          "Perşembe",
+          "Cuma",
+          "Cumartesi",
+        ]);
+        setTrainerBusySlots([]);
+      }
+    } catch (err) {
+      console.error("Availability yüklenirken hata:", err);
+      // FALLBACK: Varsayılan çalışma günleri kullan
+      setTrainerAvailableSlots([]);
+      setTrainerRemainingQuota(16);
+      setTrainerWorkingDays([
+        "Pazartesi",
+        "Salı",
+        "Çarşamba",
+        "Perşembe",
+        "Cuma",
+        "Cumartesi",
+      ]);
+      setTrainerBusySlots([]);
+      console.log("Fallback veriler kullanılıyor");
+    }
+  };
+
+  // Gün adından day of week numarasına dönüştür
+  const getDayOfWeekNumber = (dayName: string): number => {
+    const days: { [key: string]: number } = {
+      Pazartesi: 1,
+      Salı: 2,
+      Çarşamba: 3,
+      Perşembe: 4,
+      Cuma: 5,
+      Cumartesi: 6,
+      Pazar: 0,
+    };
+    return days[dayName] || 1;
   };
 
   // MOCK TEST: Paket hakkı varmış gibi test et
@@ -347,12 +491,14 @@ export default function AntrenerlerScreen() {
               </Text>
               <View className="flex-row items-baseline">
                 <Text className="text-white text-3xl font-bold">
-                  {monthlyLessonHours}
+                  {monthlyLessonHours - usedLessonHours}
                 </Text>
-                <Text className="text-gray-400 text-lg ml-1">/ 8</Text>
+                <Text className="text-gray-400 text-lg ml-1">
+                  / {monthlyLessonHours}
+                </Text>
               </View>
               <Text className="text-gray-400 text-xs mt-2">
-                Maksimum {monthlyLessonHours} ders seçebilirsiniz
+                Kullanılan: {usedLessonHours} saat
               </Text>
             </View>
             <View className="bg-[#21BBD5]/20 rounded-xl p-3">
@@ -363,7 +509,10 @@ export default function AntrenerlerScreen() {
             <View
               className="bg-[#21BBD5] h-full"
               style={{
-                width: `${(monthlyLessonHours / 8) * 100}%`,
+                width:
+                  monthlyLessonHours > 0
+                    ? `${(usedLessonHours / monthlyLessonHours) * 100}%`
+                    : "0%",
               }}
             />
           </View>
@@ -509,27 +658,12 @@ export default function AntrenerlerScreen() {
                 </Text>
                 <View className="flex-row items-baseline">
                   <Text className="text-white text-3xl font-bold">
-                    {trainerQuota.remainingHours}
+                    {trainerRemainingQuota}
                   </Text>
-                  <Text className="text-gray-300 text-base ml-2">
-                    / {trainerQuota.totalHours} saat
-                  </Text>
-                </View>
-                <View className="bg-gray-700 h-2 rounded-full mt-3 overflow-hidden">
-                  <View
-                    className="bg-[#21BBD5] h-full"
-                    style={{
-                      width: `${
-                        (trainerQuota.remainingHours /
-                          trainerQuota.totalHours) *
-                        100
-                      }%`,
-                    }}
-                  />
+                  <Text className="text-gray-300 text-base ml-2">saat</Text>
                 </View>
                 <Text className="text-gray-400 text-xs mt-2">
-                  Kullanılan: {trainerQuota.usedHours} saat • Kalan:{" "}
-                  {trainerQuota.remainingHours} saat
+                  Müsaitlik durumundan alınan bilgi
                 </Text>
               </View>
             )}
@@ -564,20 +698,22 @@ export default function AntrenerlerScreen() {
             )}
 
             {/* Aylık Ders Programı Takvimi */}
-            {monthlyLessonHours > 0 && selectedTrainer && (
-              <MonthlyCalendarScheduler
-                monthlyHours={monthlyLessonHours}
-                lessonsPerWeek={2}
-                onScheduleChange={setLessonSchedule}
-                trainerBusySlots={trainerBusySlots}
-                trainerWorkingHours={{
-                  startHour: 8,
-                  endHour: 20,
-                  workDays: [1, 2, 3, 4, 5, 6],
-                }}
-                maxLessons={monthlyLessonHours}
-              />
-            )}
+            {monthlyLessonHours > 0 &&
+              selectedTrainer &&
+              trainerWorkingDays.length > 0 && (
+                <MonthlyCalendarScheduler
+                  monthlyHours={monthlyLessonHours}
+                  lessonsPerWeek={2}
+                  onScheduleChange={setLessonSchedule}
+                  trainerBusySlots={trainerBusySlots}
+                  trainerWorkingHours={{
+                    startHour: 8,
+                    endHour: 20,
+                    workDays: trainerWorkingDays.map(getDayOfWeekNumber),
+                  }}
+                  maxLessons={monthlyLessonHours}
+                />
+              )}
 
             {/* Notlar (Opsiyonel) */}
             {monthlyLessonHours > 0 && (

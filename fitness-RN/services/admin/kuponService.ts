@@ -18,11 +18,17 @@ export interface CouponLimitResponse {
   LimitId: number;
   LimitGün: number;
   EkSüre: number;
+  KBaslik?: string;
+  KAciklama?: string;
+  KAktifMi: boolean;
 }
 
 export interface CouponLimitRequest {
   GelmeSayisi: number;
   EkSure: number;
+  KAktifMi?: boolean;
+  KBaslik?: string;
+  KAciklama?: string;
 }
 
 export interface CouponWinnerResponse {
@@ -112,11 +118,16 @@ export const couponService = {
   },
 
   // Üyenin kendi kuponlarını getir
-  async getMyKupons(): Promise<{ kupons: CouponWinner[]; limitGun: number }> {
+  async getMyKupons(): Promise<{
+    kupons: CouponWinner[];
+    limitGun: number;
+    girişSayisi: number;
+  }> {
     // Member-only endpoint'i çağır
     const data = await apiClient.get<{
       kupons: CouponWinnerResponse[];
       limitGun: number;
+      girişSayisi: number;
     }>("/admin/Kupon/benim-kuponlarim");
 
     // Backend'den gelen veriyi frontend formatına dönüştür
@@ -141,6 +152,7 @@ export const couponService = {
     return {
       kupons: mapped,
       limitGun: data.limitGun,
+      girişSayisi: data.girişSayisi,
     };
   },
 };

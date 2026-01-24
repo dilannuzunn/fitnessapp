@@ -67,7 +67,7 @@ export const useMemberStore = create<MemberStore>((set, get) => ({
       await memberService.deleteMember(id);
       set((state) => ({
         members: state.members.filter(
-          (m) => `${m.Ad} ${m.Soyad}` !== id.toString()
+          (m) => `${m.Ad} ${m.Soyad}` !== id.toString(),
         ),
         loading: false,
       }));
@@ -85,10 +85,12 @@ export const useMemberStore = create<MemberStore>((set, get) => ({
   updateMemberLocally: (updatedMember) => {
     set((state) => ({
       members: state.members.map((m) =>
-        // ID eşleşiyorsa güncelle, eşleşmiyorsa eskisi kalsın
-        m.Id === updatedMember.id || m.Telefon === updatedMember.Telefon
+        // ID eşleşiyorsa güncelle (uppercase Id ile karşılaştır)
+        m.Id === updatedMember.Id ||
+        m.Id === updatedMember.id ||
+        m.Telefon === updatedMember.Telefon
           ? { ...m, ...updatedMember }
-          : m
+          : m,
       ),
     }));
   },

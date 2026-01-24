@@ -6,6 +6,7 @@ export interface PackageResponse {
   paket_detayi: string;
   fiyat: number;
   sure_gun: number;
+  ozel_ders_hakki?: number;
   ozel_ders_saati?: number;
   populer?: boolean;
   PopulerMi?: boolean;
@@ -63,6 +64,30 @@ export const packageService = {
   async deletePackage(id: number): Promise<void> {
     await apiClient.delete(`/admin/Paket/${id}`);
   },
+
+  // Tüm mevcut paket özelliklerini getir
+  async getAllFeatures(): Promise<
+    Array<{ OzellikId: number; OzellikAdi: string }>
+  > {
+    return await apiClient.get<
+      Array<{ OzellikId: number; OzellikAdi: string }>
+    >("/admin/Paket/ozellikler");
+  },
+
+  // Yeni özellik ekle
+  async addFeature(OzellikAdi: string): Promise<{
+    OzellikId: number;
+    OzellikAdi: string;
+  }> {
+    return await apiClient.post("/admin/Paket/ozellikler", {
+      OzellikAdi,
+    });
+  },
+
+  // Özellik sil
+  async deleteFeature(OzellikId: number): Promise<void> {
+    await apiClient.delete(`/admin/Paket/ozellikler/${OzellikId}`);
+  },
 };
 
 // Backend verisini frontend formatına çevir
@@ -90,11 +115,11 @@ export function mapPackageToFrontend(pkg: PackageResponse) {
     isPopular: pkg.populer || pkg.PopulerMi || false,
     durationInDays: pkg.sure_gun,
     salon: pkg.Salon,
-    // 🔹 ozel_ders_saati varsa sayı olarak, yoksa undefined bırak (EditModal null control yapacak)
+    // 🔹 Backend'den gelen ozel_ders_hakki veya ozel_ders_saati'ni kullan
     ozelDersSaati:
-      pkg.ozel_ders_saati !== null && pkg.ozel_ders_saati !== undefined
-        ? pkg.ozel_ders_saati
-        : undefined,
+      (pkg.ozel_ders_hakki !== null && pkg.ozel_ders_hakki !== undefined
+        ? pkg.ozel_ders_hakki
+        : pkg.ozel_ders_saati) || 0,
   };
 }
 

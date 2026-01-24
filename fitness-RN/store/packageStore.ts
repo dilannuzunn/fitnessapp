@@ -15,6 +15,10 @@ interface PackageStore {
   setError: (error: string | null) => void;
   loadPackages: (salonId: number) => Promise<void>;
   clearError: () => void;
+  updatePackageOzelDersSaati: (
+    packageId: number,
+    ozelDersSaati: number,
+  ) => void;
 }
 
 export const usePackageStore = create<PackageStore>((set) => ({
@@ -38,4 +42,13 @@ export const usePackageStore = create<PackageStore>((set) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  updatePackageOzelDersSaati: (packageId, ozelDersSaati) =>
+    set((state) => ({
+      packages: state.packages.map((pkg) =>
+        pkg.paket_id === packageId
+          ? { ...pkg, ozel_ders_hakki: ozelDersSaati }
+          : pkg,
+      ),
+    })),
 }));

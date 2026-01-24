@@ -86,16 +86,6 @@ export default function HomeScreen() {
         Everybody Can Train
       </Text>
 
-      {/* Test için: Temizleme butonu */}
-      <TouchableOpacity
-        onPress={handleClearStorage}
-        className="mb-4 px-6 py-3 bg-red-600 rounded-lg"
-      >
-        <Text className="text-white font-semibold">
-          🧹 Önbelleği Temizle (Test)
-        </Text>
-      </TouchableOpacity>
-
       <View className="absolute bottom-12 left-6 right-6">
         <GradientButton title="Başla" onPress={handleGetStarted} />
       </View>

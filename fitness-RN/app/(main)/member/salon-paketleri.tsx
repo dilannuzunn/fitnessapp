@@ -202,7 +202,7 @@ export default function SalonPaketleriScreen() {
                         pkg.ozel_ders_hakki > 0 ? (
                           <View className="bg-[#21BBD5]/30 border border-blue-500/50 px-2 py-1 rounded-lg ml-2">
                             <Text className="text-white text-xs font-semibold">
-                              {pkg.ozel_ders_hakki}h/ay
+                              Ayda {pkg.ozel_ders_hakki}h
                             </Text>
                           </View>
                         ) : null}

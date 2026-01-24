@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  TextInput as RNTextInput,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
@@ -39,30 +40,86 @@ export default function SalonPaketleriScreen() {
     loading,
     error,
     loadPackages,
+    updatePackageOzelDersSaati,
   } = usePackageStore();
 
   // Backend formatını frontend formatına çevir
   const packages = rawPackages.map(mapPackageToFrontend);
   const [salonId] = useState<number>(1);
+  const [features, setFeatures] = useState<
+    Array<{ OzellikId: number; OzellikAdi: string }>
+  >([]);
+  const [newFeatureName, setNewFeatureName] = useState("");
+  const [showAddFeatureForm, setShowAddFeatureForm] = useState(false);
+  const [loadingFeatures, setLoadingFeatures] = useState(false);
+  const [showFeaturesList, setShowFeaturesList] = useState(false);
 
-  // Veritabanından gelecek özellikler listesi
-  const availableFeatures = [
-    "Sınırsız Giriş",
-    "Tüm Grup Dersleri",
-    "Eğitmen Desteği",
-    "Günlük 1 Giriş",
-    "Seçili Dersler",
-    "Özel Ders İmkanı",
-    "Beslenme Danışmanlığı",
-    "Sauna Kullanımı",
-    "Havuz Kullanımı",
-    "Grup Dersleri (%30 indirim)",
-  ];
-
-  // Sayfa yüklenince paketleri getir
+  // Sayfa yüklenince paketleri ve özellikleri getir
   useEffect(() => {
     loadPackages(salonId);
+    loadFeatures();
   }, []);
+
+  const loadFeatures = async () => {
+    try {
+      setLoadingFeatures(true);
+      const response = await packageService.getAllFeatures();
+      setFeatures(response);
+    } catch (error) {
+      console.error("Özellikler yüklenirken hata:", error);
+    } finally {
+      setLoadingFeatures(false);
+    }
+  };
+
+  const handleAddFeature = async () => {
+    if (!newFeatureName.trim()) {
+      Alert.alert("Hata", "Özellik adı boş olamaz");
+      return;
+    }
+
+    try {
+      console.log("📝 Gönderilen özellik:", {
+        OzellikAdi: newFeatureName.trim(),
+      });
+      await packageService.addFeature(newFeatureName.trim());
+      setNewFeatureName("");
+      setShowAddFeatureForm(false);
+      await loadFeatures();
+    } catch (error) {
+      console.error("Özellik eklenirken hata:", error);
+      Alert.alert(
+        "Hata",
+        error instanceof Error
+          ? error.message
+          : "Özellik eklenirken hata oluştu",
+      );
+    }
+  };
+
+  const handleDeleteFeature = async (OzellikId: number) => {
+    Alert.alert("Sil", "Bu özelliği silmek istediğinize emin misiniz?", [
+      {
+        text: "İptal",
+        onPress: () => {},
+        style: "cancel",
+      },
+      {
+        text: "Sil",
+        onPress: async () => {
+          try {
+            await packageService.deleteFeature(OzellikId);
+            Alert.alert("Başarılı", "Özellik silindi");
+            await loadFeatures();
+          } catch (error) {
+            console.error("Özellik silinirken hata:", error);
+            Alert.alert("Hata", "Özellik silinirken hata oluştu");
+          }
+        },
+        style: "destructive",
+      },
+    ]);
+  };
 
   const handleEditPackage = useCallback((pkg: Package) => {
     setEditingPackage(pkg);
@@ -114,13 +171,19 @@ export default function SalonPaketleriScreen() {
 
         // Listeyi yeniden yükle
         await loadPackages(salonId);
+
+        // Backend response'ta olmadığı için, store'u manual olarak güncelle
+        if (packageData.ozelDersSaati && packageData.ozelDersSaati > 0) {
+          updatePackageOzelDersSaati(packageData.id, packageData.ozelDersSaati);
+        }
+
         handleCloseModal();
       } catch (error) {
         console.error("Error saving package:", error);
         Alert.alert("Hata", "Paket kaydedilirken hata oluştu");
       }
     },
-    [isNewPackage, salonId, packages],
+    [isNewPackage, salonId, packages, loadPackages, updatePackageOzelDersSaati],
   );
 
   const handleDeletePackage = useCallback(
@@ -214,6 +277,118 @@ export default function SalonPaketleriScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 30 }}
       >
+        {/* Paket Özellikleri Yönetimi */}
+        <View className="bg-[#3A4857] rounded-2xl p-6 mb-6">
+          <TouchableOpacity
+            onPress={() => setShowFeaturesList(!showFeaturesList)}
+            className="flex-row items-center justify-between mb-4"
+          >
+            <View className="flex-row items-center flex-1">
+              <Ionicons name="sparkles" size={24} color="#21BBD5" />
+              <Text className="text-white text-lg font-bold ml-3">
+                Paket Özellikleri
+              </Text>
+            </View>
+            <View className="flex-row items-center gap-3">
+              <View className="bg-[#21BBD5]/30 px-3 py-1 rounded-full">
+                <Text className="text-[#21BBD5] text-sm font-semibold">
+                  {features.length}
+                </Text>
+              </View>
+              <Ionicons
+                name={showFeaturesList ? "chevron-up" : "chevron-down"}
+                size={24}
+                color="#21BBD5"
+              />
+            </View>
+          </TouchableOpacity>
+
+          {showFeaturesList && (
+            <>
+              {/* Özellikleri Listele */}
+              {loadingFeatures ? (
+                <ActivityIndicator size="small" color="#21BBD5" />
+              ) : features.length > 0 ? (
+                <View className="mb-4 max-h-48">
+                  <ScrollView
+                    nestedScrollEnabled
+                    showsVerticalScrollIndicator={false}
+                  >
+                    {features.map((feature, index) => (
+                      <View
+                        key={feature.OzellikId}
+                        className="flex-row items-center justify-between bg-[#2A3847] rounded-lg p-3 mb-2"
+                      >
+                        <View className="flex-row items-center flex-1">
+                          <View className="w-2 h-2 bg-[#21BBD5] rounded-full mr-3" />
+                          <Text className="text-white text-sm flex-1">
+                            {feature.OzellikAdi}
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          onPress={() => handleDeleteFeature(feature.OzellikId)}
+                          className="p-2"
+                        >
+                          <Ionicons
+                            name="close-circle"
+                            size={20}
+                            color="#EF4444"
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                </View>
+              ) : (
+                <Text className="text-gray-400 text-sm mb-4">
+                  Henüz özellik eklenmedi
+                </Text>
+              )}
+
+              {/* Yeni Özellik Ekleme */}
+              {showAddFeatureForm ? (
+                <View className="flex-row items-center gap-2">
+                  <RNTextInput
+                    className="flex-1 bg-[#2A3847] text-white p-3 rounded-lg border border-[#21BBD5]/30"
+                    value={newFeatureName}
+                    onChangeText={setNewFeatureName}
+                    placeholder="Özellik adı"
+                    placeholderTextColor="#9CA3AF"
+                    autoFocus
+                  />
+                  <TouchableOpacity
+                    className="bg-[#21BBD5] rounded-lg p-3"
+                    onPress={handleAddFeature}
+                  >
+                    <Ionicons name="checkmark" size={20} color="white" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    className="bg-red-500/30 rounded-lg p-3"
+                    onPress={() => {
+                      setShowAddFeatureForm(false);
+                      setNewFeatureName("");
+                    }}
+                  >
+                    <Ionicons name="close" size={20} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  className="flex-row items-center justify-center p-3 border-2 border-dashed border-[#21BBD5] rounded-lg"
+                  onPress={() => setShowAddFeatureForm(true)}
+                >
+                  <Ionicons name="add" size={20} color="#21BBD5" />
+                  <Text className="text-[#21BBD5] font-medium ml-2">
+                    Yeni Özellik Ekle
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </>
+          )}
+        </View>
+
+        {/* Paketler Başlığı */}
+        <Text className="text-white text-lg font-bold mb-4">Paketler</Text>
         {loading ? (
           <View className="flex-1 items-center justify-center py-20">
             <ActivityIndicator size="large" color="#21BBD5" />
@@ -261,7 +436,7 @@ export default function SalonPaketleriScreen() {
       <EditPackageModal
         visible={showEditModal}
         package={editingPackage}
-        availableFeatures={availableFeatures}
+        availableFeatures={features.map((f) => f.OzellikAdi)}
         onClose={handleCloseModal}
         onSave={handleSavePackage}
         isNew={isNewPackage}

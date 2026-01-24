@@ -149,11 +149,17 @@ public async Task<IActionResult> DefineCoupon(int userId)
             var limitData = await _context.Set<KuponLimit>()
                 .Select(l => new { l.LimitGün })
                 .FirstOrDefaultAsync();
+
+            // Üyenin toplam giriş sayısını getir
+            var girişSayisi = await _context.SalonGirisCikislar
+                .Where(s => s.KullaniciId == userId)
+                .CountAsync();
             
             return Ok(new
             {
                 kupons,
-                limitGun = limitData?.LimitGün ?? 100
+                limitGun = limitData?.LimitGün ?? 100,
+                girişSayisi
             });
         }
 

@@ -12,4 +12,14 @@ namespace FitnessApp.Dto
 
         public List<string> ozellikler { get; set; }
     }
+
+    public class OzellikCreateDto
+    {
+        public string OzellikAdi { get; set; }
+    }
+
+    public class OzellikCreateRequest
+    {
+        public string OzellikAdi { get; set; }
+    }
 }

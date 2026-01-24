@@ -185,6 +185,19 @@ namespace FitnessApp.Controllers
                 .OrderByDescending(x => x.GirisZamani)
                 .FirstOrDefault();
 
+            // Eğer son kayıt "giriş" durumundaysa (henüz çıkış yapmamışsa) sadece çıkış yap
+            if (lastEntry != null && lastEntry.Durum == giris_durum_enum.giris)
+            {
+                // ÇIKIŞ
+                lastEntry.CikisZamani = DateTime.UtcNow;
+                lastEntry.Durum = giris_durum_enum.cikis;
+
+                _context.SaveChanges();
+
+                return Ok(new { message = "Çıkış yapıldı." });
+            }
+
+            // Eğer kayıt yok veya son kayıt "çıkış" durumundaysa yeni giriş kaydı oluştur
             if (lastEntry == null || lastEntry.Durum == giris_durum_enum.cikis)
             {
                 var newEntry = new SalonGirisCikis

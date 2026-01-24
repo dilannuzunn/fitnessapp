@@ -48,7 +48,7 @@ export const trainerProfileService = {
       }
 
       const data = await apiClient.get<ApiTrainerProfile>(
-        `/admin/Antrenor/${numericUserId}`,
+        `/admin/antrenor/${numericUserId}`,
       );
       console.log("✅ Trainer profile loaded:", data);
       return mapApiProfileToFrontend(data);
@@ -114,7 +114,7 @@ export const trainerProfileService = {
       } as any);
 
       const result = await apiClient.put<any>(
-        `/admin/Antrenor/${numericUserId}`,
+        `/admin/antrenor/${numericUserId}`,
         formData,
       );
       console.log("✅ Profile image uploaded:", result);

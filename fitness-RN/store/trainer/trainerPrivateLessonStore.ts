@@ -13,6 +13,8 @@ interface TrainerPrivateLessonStore {
   // Actions
   loadPrivateLessons: () => Promise<void>;
   loadScheduledLessons: () => Promise<void>;
+  approveLesson: (randevuId: number) => Promise<void>;
+  rejectLesson: (randevuId: number) => Promise<void>;
   clearError: () => void;
 }
 
@@ -25,16 +27,15 @@ export const useTrainerPrivateLessonStore = create<TrainerPrivateLessonStore>(
     loadPrivateLessons: async () => {
       set({ loading: true, error: null });
       try {
-        const lessons = await trainerPrivateLessonService.getAllPrivateLessons();
+        const lessons =
+          await trainerPrivateLessonService.getAllPrivateLessons();
         console.log("🔄 Private lessons loaded to store:", lessons);
         set({ privateLessons: lessons, loading: false });
       } catch (error: any) {
         console.error("❌ Load private lessons error:", error);
         set({
           error:
-            error instanceof Error
-              ? error.message
-              : "Özel dersler yüklenemedi",
+            error instanceof Error ? error.message : "Özel dersler yüklenemedi",
           loading: false,
           privateLessons: [],
         });
@@ -61,5 +62,34 @@ export const useTrainerPrivateLessonStore = create<TrainerPrivateLessonStore>(
     },
 
     clearError: () => set({ error: null }),
-  })
+
+    approveLesson: async (randevuId: number) => {
+      try {
+        await trainerPrivateLessonService.approveLesson(randevuId, true);
+        // Store'da privateLessons güncellenmiş olacak
+        // Detail page'de local state zaten güncellendi
+      } catch (error: any) {
+        console.error("❌ Approve lesson error:", error);
+        set({
+          error:
+            error instanceof Error ? error.message : "Derse onay verilemedi",
+        });
+        throw error;
+      }
+    },
+
+    rejectLesson: async (randevuId: number) => {
+      try {
+        await trainerPrivateLessonService.approveLesson(randevuId, false);
+        // Store'da privateLessons güncellenmiş olacak
+        // Detail page'de local state zaten güncellendi
+      } catch (error: any) {
+        console.error("❌ Reject lesson error:", error);
+        set({
+          error: error instanceof Error ? error.message : "Ders reddedilemedi",
+        });
+        throw error;
+      }
+    },
+  }),
 );

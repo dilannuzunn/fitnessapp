@@ -94,7 +94,7 @@ class ApiClient {
         body = data;
         delete headers["Content-Type"];
       } else {
-        body = data ? JSON.stringify(data) : undefined;
+        body = data !== undefined ? JSON.stringify(data) : undefined;
       }
 
       console.log("🔧 Request Headers:", headers);
@@ -143,7 +143,7 @@ class ApiClient {
         body = data;
         delete headers["Content-Type"];
       } else {
-        body = data ? JSON.stringify(data) : undefined;
+        body = data !== undefined ? JSON.stringify(data) : undefined;
       }
 
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
@@ -205,7 +205,7 @@ class ApiClient {
         body = data;
         delete headers["Content-Type"];
       } else {
-        body = data ? JSON.stringify(data) : undefined;
+        body = data !== undefined ? JSON.stringify(data) : undefined;
       }
 
       const response = await fetch(`${this.baseUrl}${endpoint}`, {

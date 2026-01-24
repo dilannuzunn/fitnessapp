@@ -13,6 +13,7 @@ export interface ApiGrupDers {
     Gun: string;
     BaslangicSaati: string;
     BitisSaati: string;
+    Tarih: string;
   }[];
 }
 
@@ -94,15 +95,26 @@ export const mapApiGrupDersToFrontend = (
     description: apiDers.Aciklama || "Açıklama yok",
     capacity: apiDers.MaxKatilimci || 0,
     currentStudents,
-    date: apiDers.Tarih ? new Date(apiDers.Tarih).toLocaleDateString("tr-TR") : "-",
+    date:
+      apiDers.DersGunleri && apiDers.DersGunleri.length > 0
+        ? apiDers.DersGunleri
+            .map((g) => {
+              if (!g.Tarih) return "-";
+              const tarih = new Date(g.Tarih).toLocaleDateString("tr-TR");
+              return `${tarih} (${g.Gun})`;
+            })
+            .join(", ")
+        : "-",
     time:
       apiDers.DersGunleri && apiDers.DersGunleri.length > 0
-        ? apiDers.DersGunleri.map((g) => {
-            const gun = g.Gun || "-";
-            const baslangic = formatTimeSpan(g.BaslangicSaati);
-            const bitis = formatTimeSpan(g.BitisSaati);
-            return `${gun} ${baslangic}-${bitis}`;
-          }).join(", ")
+        ? apiDers.DersGunleri
+            .map((g) => {
+              const gun = g.Gun || "-";
+              const baslangic = formatTimeSpan(g.BaslangicSaati);
+              const bitis = formatTimeSpan(g.BitisSaati);
+              return `${gun} ${baslangic}-${bitis}`;
+            })
+            .join(", ")
         : "Zaman belirtilmemiş",
     participants: [],
   };

@@ -4,17 +4,19 @@ import { useAuthStore } from "@/store/authStore";
 
 // Backend'den gelen grup dersi response
 interface GrupDersBackendResponse {
+  GrupDersId: number;
   DersIsmi: string;
-  Tarih: string;
-  Saat?: string;
   Aciklama?: string;
   MaxKatilimci: number;
   KatilimTarihi: string;
+  AntrenorAdi?: string; // Eğitmen adı
+  SalonAdi?: string; // Salon adı
   DersGunleri: Array<{
-    Id: number;
     Gun: string;
     BaslangicSaati?: string;
     BitisSaati?: string;
+    Tarih: string; // Dinamik hesaplanan tarih
+    KatildiMi: boolean; // Bu tarihte katılıp katılmadığı
   }>;
 }
 
@@ -46,6 +48,8 @@ export interface GroupClassAppointment {
     day: string;
     startTime: string;
     endTime: string;
+    date: string; // Dinamik hesaplanan tarih
+    isEnrolled: boolean; // Bu tarihte katılıp katılmadığı
   }>;
 }
 
@@ -68,32 +72,42 @@ export const appointmentsService = {
   async getGroupClasses(): Promise<GroupClassAppointment[]> {
     try {
       const data = await apiClient.get<GrupDersBackendResponse[]>(
-        "/uye/GrupDers/uye/katildigi-dersler",
+        "/uye/GrupDers/katildigi-dersler",
       );
 
       return data.map((ders, index) => {
-        // Saat bilgisini al, yoksa DersGunleri'nden çıkar
+        // DersGunleri içinden saat bilgisini al
         let timeString = "Belirtilmemiş";
-        if (ders.Saat) {
-          timeString = ders.Saat.substring(0, 5);
-        } else if (
+        if (
           ders.DersGunleri?.length > 0 &&
-          ders.DersGunleri[0].BaslangicSaati
+          ders.DersGunleri[0].BaslangicSaati &&
+          ders.DersGunleri[0].BitisSaati
         ) {
-          timeString = ders.DersGunleri[0].BaslangicSaati.substring(0, 5);
+          const startTime = ders.DersGunleri[0].BaslangicSaati.substring(0, 5);
+          const endTime = ders.DersGunleri[0].BitisSaati.substring(0, 5);
+          timeString = `${startTime} - ${endTime}`;
+        }
+
+        // İlk gelen tarihten date string'ini oluştur (görüntü amaçlı)
+        let dateString = "Belirtilmemiş";
+        if (ders.DersGunleri?.length > 0 && ders.DersGunleri[0].Tarih) {
+          dateString = new Date(ders.DersGunleri[0].Tarih).toLocaleDateString(
+            "tr-TR",
+            {
+              day: "2-digit",
+              month: "long",
+              year: "numeric",
+            },
+          );
         }
 
         return {
-          id: index + 1,
+          id: ders.GrupDersId,
           groupClassName: ders.DersIsmi,
-          trainer: "Eğitmen", // Backend'de eğitmen bilgisi yok, varsayılan
-          date: new Date(ders.Tarih).toLocaleDateString("tr-TR", {
-            day: "2-digit",
-            month: "long",
-            year: "numeric",
-          }),
+          trainer: ders.AntrenorAdi || "Eğitmen",
+          date: dateString,
           time: timeString,
-          room: "Salon 1", // Backend'de salon bilgisi yok, varsayılan
+          room: ders.SalonAdi || "Salon",
           status: "Aktif",
           enrollmentDate: ders.KatilimTarihi,
           description: ders.Aciklama,
@@ -106,6 +120,8 @@ export const appointmentsService = {
             endTime: gun.BitisSaati
               ? gun.BitisSaati.substring(0, 5)
               : "Belirtilmemiş",
+            date: gun.Tarih, // Dinamik hesaplanan tarih
+            isEnrolled: gun.KatildiMi, // Bu tarihte katılıp katılmadığı
           })),
         };
       });

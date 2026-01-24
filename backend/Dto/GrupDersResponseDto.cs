@@ -3,6 +3,7 @@ namespace FitnessApp.Dto
     public class GrupDersResponseDto
     {
         public int GrupDersId { get; set; }
+        public string? DersIsmi { get; set; }
         public DateTime Tarih { get; set; }
         public int MaxKatilimci { get; set; }
         public string? Aciklama { get; set; }
@@ -16,8 +17,8 @@ namespace FitnessApp.Dto
     {
         public int GrupDersId { get; set; }
         public int KatilimciSayisi { get; set; }
-        public string? DersIsmi { get; set; }
         public DateTime Tarih { get; set; }
+        public string? DersIsmi { get; set; }
         public int MaxKatilimci { get; set; }
         public string? Aciklama { get; set; }
         public int? AntrenorId { get; set; }

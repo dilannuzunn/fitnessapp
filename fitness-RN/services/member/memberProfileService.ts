@@ -17,7 +17,7 @@ interface KullaniciProfilResponse {
   PaketAdi?: string;
   BitişTarihi?: string;
   KalanGun: number;
-  ProfilFotografi?: string;
+  Fotograf?: string; // Backend'ten Fotograf olarak dönüyor
 }
 
 // Frontend profil formatı
@@ -74,7 +74,7 @@ export const memberProfileService = {
         weight: profilData.Kilo ? profilData.Kilo.toString() : undefined,
         gender: profilData.Cinsiyet,
         birthDate: profilData.DogumTarihi,
-        profilePhoto: profilData.ProfilFotografi,
+        profilePhoto: profilData.Fotograf, // Backend'ten Fotograf olarak geliyor
       };
 
       console.log("=== Backend Response ===");
@@ -85,8 +85,10 @@ export const memberProfileService = {
       console.log("Cinsiyet (backend):", profilData.Cinsiyet);
       console.log("Boy (backend):", profilData.Boy);
       console.log("Kilo (backend):", profilData.Kilo);
+      console.log("Fotograf (backend):", profilData.Fotograf);
       console.log("Profile birthDate (mapped):", profile.birthDate);
       console.log("Profile gender (mapped):", profile.gender);
+      console.log("Profile photo (mapped):", profile.profilePhoto);
 
       return profile;
     } catch (error) {

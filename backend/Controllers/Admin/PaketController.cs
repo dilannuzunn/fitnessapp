@@ -71,6 +71,57 @@ namespace FitnessApp.Controllers
                 Ozellikler = ozellikler
             });
         }
+
+        [HttpGet("ozellikler")]
+        public async Task<IActionResult> GetAllOzellikler()
+        {
+            var ozellikler = await _context.PaketOzellikler
+                .OrderBy(o => o.OzellikAdi)
+                .ToListAsync();
+
+            return Ok(ozellikler.Select(o => new { o.OzellikId, o.OzellikAdi }));
+        }
+
+        [HttpPost("ozellikler")]
+        public async Task<IActionResult> CreateOzellik([FromBody] OzellikCreateRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request?.OzellikAdi))
+                return BadRequest(new { message = "Özellik adı boş olamaz." });
+
+            var existingOzellik = await _context.PaketOzellikler
+                .FirstOrDefaultAsync(o => o.OzellikAdi.ToLower() == request.OzellikAdi.ToLower());
+
+            if (existingOzellik != null)
+                return BadRequest(new { message = "Bu özellik zaten mevcut." });
+
+            var ozellik = new PaketOzellik { OzellikAdi = request.OzellikAdi };
+            _context.PaketOzellikler.Add(ozellik);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { ozellik.OzellikId, ozellik.OzellikAdi });
+        }
+
+        [HttpDelete("ozellikler/{id}")]
+        public async Task<IActionResult> DeleteOzellik(int id)
+        {
+            var ozellik = await _context.PaketOzellikler.FindAsync(id);
+            if (ozellik == null)
+                return NotFound(new { message = "Özellik bulunamadı." });
+
+            // Eğer bu özellik paketlerde kullanılıyorsa, ilişkileri kaldır
+            var atamalar = await _context.PaketOzellikAtama
+                .Where(pa => pa.ozellik_id == id)
+                .ToListAsync();
+
+            if (atamalar.Any())
+                _context.PaketOzellikAtama.RemoveRange(atamalar);
+
+            _context.PaketOzellikler.Remove(ozellik);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Özellik silindi." });
+        }
+
         [AdminAuthorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdatePaket(int id, [FromBody] PaketDto dto)
@@ -162,6 +213,7 @@ namespace FitnessApp.Controllers
                     p.paket_detayi,
                     p.fiyat,
                     p.sure_gun,
+                    p.ozel_ders_hakki,
                     p.PopulerMi,
                     Ozellikler = _context.PaketOzellikAtama
                         .Where(pa => pa.paket_id == p.paket_id)

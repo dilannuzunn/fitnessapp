@@ -113,14 +113,14 @@ export const mapMovementToFrontend = (item: MovementResponse): Movement => ({
 });
 
 const difficultyMap: Record<string, string> = {
-  kolay: "Kolay",
-  orta: "Orta",
-  zor: "Zor",
+  kolay: "kolay",
+  orta: "orta",
+  zor: "zor",
 };
 // Frontend'den gelen Movement'ı backend formatına dönüştür
 export const mapMovementToBackend = (movement: Movement): MovementRequest => ({
   HareketAdi: movement.name,
   KategoriAdlari: movement.categories || [],
-  ZorlukSeviyesi: difficultyMap[movement.difficulty ?? "orta"],
+  ZorlukSeviyesi: difficultyMap[movement.difficulty ?? "orta"] ?? "orta",
   HareketMedia: movement.description,
 });

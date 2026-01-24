@@ -21,12 +21,16 @@ import { useCallback } from "react";
 // API_BASE_URL kaldırıldı, apiClient kullanılacak
 import { useAuthStore } from "@/store/authStore";
 import { trainerNotificationService } from "@/services/trainer/trainerNotificationService";
+import { gymActivityService } from "@/services/member/gymActivityService";
 
 export default function TrainerScreen() {
   const { clearAuth } = useAuthStore();
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [femaleCount, setFemaleCount] = useState(0);
+  const [maleCount, setMaleCount] = useState(0);
+  const [capacity, setCapacity] = useState(100);
 
   const [userInfo, setUserInfo] = useState({
     name: "", // boş başlatıyoruz, API'den alacağız
@@ -86,9 +90,21 @@ export default function TrainerScreen() {
     }
   }, []);
 
+  const loadGymActivity = async () => {
+    try {
+      const data = await gymActivityService.getCurrentlyInGym();
+      setFemaleCount(data.kadinSayisi);
+      setMaleCount(data.erkekSayisi);
+      setCapacity(data.kapasite);
+    } catch (error) {
+      console.error("Error loading gym activity:", error);
+    }
+  };
+
   // Sayfa ilk yüklendiğinde çalışsın
   useEffect(() => {
     fetchTrainer();
+    loadGymActivity();
   }, [fetchTrainer]);
 
   // Cinsiyet ikonunu belirle
@@ -102,6 +118,7 @@ export default function TrainerScreen() {
     useCallback(() => {
       console.log("🔄 Trainer screen focused, refreshing data...");
       fetchTrainer();
+      loadGymActivity();
     }, [fetchTrainer]),
   );
 
@@ -195,6 +212,52 @@ export default function TrainerScreen() {
       />
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        {/* Aktif Üye Sayısı */}
+        <View className="mx-6 mt-6">
+          <View className="bg-[#3A3D4A] rounded-xl p-4">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-white text-md font-semibold">
+                <Ionicons name="person" size={20} color="#ffffffff" />
+                Salon Doluluk Oranı
+              </Text>
+
+              <View className="flex-row items-center gap-4">
+                {/* Kadın */}
+                <View className="items-center">
+                  <View className="flex-row items-center mb-1">
+                    <Ionicons name="female" size={20} color="#21BBD5" />
+                    <Text className="px-1 text-white text-lg font-semibold">
+                      {femaleCount}
+                    </Text>
+                  </View>
+                  <Text className="text-gray-400 text-sm font-medium">
+                    %
+                    {capacity > 0
+                      ? Math.round((femaleCount / capacity) * 100)
+                      : 0}
+                  </Text>
+                </View>
+
+                {/* Erkek */}
+                <View className="items-center">
+                  <View className="flex-row items-center mb-1">
+                    <Ionicons name="male" size={20} color="#21BBD5" />
+                    <Text className="px-1 text-white text-lg font-semibold">
+                      {maleCount}
+                    </Text>
+                  </View>
+                  <Text className="text-gray-400 text-sm font-medium">
+                    %
+                    {capacity > 0
+                      ? Math.round((maleCount / capacity) * 100)
+                      : 0}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+
         {/* Kullanıcı Profil Kartı */}
         <View className="mx-6 mt-6 mb-8">
           <View className="bg-[#3A3D4A] rounded-2xl p-6 flex-row items-center">

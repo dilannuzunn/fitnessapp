@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { View, ScrollView, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import MenuCard from "@/components/MenuCard";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useAuthStore } from "@/store/authStore";
 import { gymActivityService } from "@/services/member/gymActivityService";
 
@@ -18,6 +18,14 @@ export default function AdminScreen() {
   useEffect(() => {
     loadGymActivity();
   }, []);
+
+  // Sayfa focus olduğunda sayıları yenile (QR'dan geri gelince)
+  useFocusEffect(
+    useCallback(() => {
+      console.log("🔄 Admin screen focused, refreshing gym activity...");
+      loadGymActivity();
+    }, []),
+  );
 
   const loadGymActivity = async () => {
     try {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   TouchableOpacity,
@@ -6,6 +6,7 @@ import {
   Image,
   ActivityIndicator,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
@@ -28,6 +29,14 @@ export default function MemberScreen() {
     loadProfile();
     loadGymActivity();
   }, []);
+
+  // Sayfa focus olduğunda sayıları yenile (QR'dan geri gelince)
+  useFocusEffect(
+    useCallback(() => {
+      console.log("🔄 Member screen focused, refreshing gym activity...");
+      loadGymActivity();
+    }, []),
+  );
 
   const loadGymActivity = async () => {
     try {
@@ -161,15 +170,26 @@ export default function MemberScreen() {
             <View className="bg-[#3A3D4A] rounded-2xl p-6 flex-row items-center">
               {/* Avatar */}
               <View className="w-16 h-16 rounded-full mr-4 overflow-hidden">
-                <Image
-                  source={
-                    getGenderAvatar(profile.gender) === "woman"
-                      ? require("@/assets/images/woman.png")
-                      : require("@/assets/images/man.png")
-                  }
-                  className="w-16 h-16 rounded-full"
-                  resizeMode="cover"
-                />
+                {profile.profilePhoto ? (
+                  <Image
+                    source={{ uri: profile.profilePhoto }}
+                    className="w-16 h-16 rounded-full"
+                    resizeMode="cover"
+                    onError={() =>
+                      console.log("❌ Photo load error in member.tsx")
+                    }
+                  />
+                ) : (
+                  <Image
+                    source={
+                      getGenderAvatar(profile.gender) === "woman"
+                        ? require("@/assets/images/woman.png")
+                        : require("@/assets/images/man.png")
+                    }
+                    className="w-16 h-16 rounded-full"
+                    resizeMode="cover"
+                  />
+                )}
               </View>
 
               {/* Kullanıcı Bilgileri */}

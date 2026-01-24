@@ -44,7 +44,7 @@ export const memberTrainerService = {
     try {
       console.log("Fetching trainers from backend...");
       const response =
-        await apiClient.get<BackendTrainerResponse[]>("/admin/Antrenor");
+        await apiClient.get<BackendTrainerResponse[]>("/admin/antrenor");
       console.log("Raw trainer response:", JSON.stringify(response, null, 2));
 
       // Backend response'unu frontend formatına dönüştür

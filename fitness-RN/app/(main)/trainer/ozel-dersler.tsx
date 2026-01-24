@@ -12,17 +12,20 @@ import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import TrainerAvailabilityScheduler from "@/components/TrainerAvailabilityScheduler";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useTrainerPrivateLessonStore } from "@/store/trainer/trainerPrivateLessonStore";
 import type { TrainerPrivateLesson } from "@/services/trainer/trainerPrivateLessonService";
 
 export default function OzelDerslerScreen() {
   const [selectedFilter, setSelectedFilter] = useState<
-    "all" | "scheduled" | "completed"
+    "all" | "scheduled" | "completed" | "cancelled" | "tamamlandi"
   >("all");
-  const { privateLessons, loading: isLoading, loadPrivateLessons } =
-    useTrainerPrivateLessonStore();
+  const {
+    privateLessons,
+    loading: isLoading,
+    loadPrivateLessons,
+    loadScheduledLessons,
+  } = useTrainerPrivateLessonStore();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
   const [availabilitySchedule, setAvailabilitySchedule] = useState<any[]>([]);
 
@@ -42,35 +45,26 @@ export default function OzelDerslerScreen() {
 
   useEffect(() => {
     loadPrivateLessons();
-  }, []);
+  }, [loadPrivateLessons]);
 
   const handleSaveAvailability = () => {
     // MOCK: Backend'e kaydet
     console.log("MOCK - Müsaitlik kaydedildi:", availabilitySchedule);
     Alert.alert(
       "Başarılı",
-      `${availabilitySchedule.length} saat müsaitlik kaydedildi (Mock)`
+      `${availabilitySchedule.length} saat müsaitlik kaydedildi (Mock)`,
     );
     setShowAvailabilityModal(false);
   };
 
   const filteredLessons = privateLessons.filter((lesson) => {
     if (selectedFilter === "all") return true;
+    if (selectedFilter === "tamamlandi") {
+      // Tamamlandı şu anda Onaylandı statüsü ile aynı (backend güncellemesi gerekli)
+      return lesson.status === "completed";
+    }
     return lesson.status === selectedFilter;
   });
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "scheduled":
-        return "#21BBD5";
-      case "completed":
-        return "#4ECDC4";
-      case "cancelled":
-        return "#EF4444";
-      default:
-        return "#6B7280";
-    }
-  };
 
   const getStatusText = (status: string) => {
     switch (status) {
@@ -86,328 +80,184 @@ export default function OzelDerslerScreen() {
   };
 
   const renderLessonCard = ({ item }: { item: TrainerPrivateLesson }) => (
-    <View
-      style={{
-        borderRadius: 16,
-        padding: 20,
-        marginBottom: 16,
-        backgroundColor: "#3A4857",
-        borderLeftWidth: 4,
-        borderLeftColor: getStatusColor(item.status),
+    <TouchableOpacity
+      className="rounded-2xl mb-4 bg-[#3A4857] overflow-hidden border border-[#4A5568]"
+      onPress={() => {
+        router.push({
+          pathname: "/(main)/trainer/ozel-ders-detay",
+          params: {
+            studentName: item.studentName,
+            randevuIds: item.randevuIds.join(","),
+            slotsJson: JSON.stringify(item.slots),
+            status: item.status,
+          },
+        });
       }}
+      activeOpacity={0.7}
     >
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: 12,
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: "bold",
-              marginBottom: 4,
-              color: "white",
-            }}
-          >
+      {/* Üst Başlık */}
+      <View className="bg-[#2A2C38] px-5 py-3 flex-row justify-between items-center border-b border-[#4A5568]">
+        <View className="flex-1">
+          <Text className="text-lg font-bold text-white">
             {item.studentName}
           </Text>
-          <Text style={{ fontSize: 14, color: "#9CA3AF" }}>
-            {item.date} • {item.time}
-          </Text>
         </View>
-
-        <TouchableOpacity
-          style={{
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            borderRadius: 20,
-            backgroundColor: getStatusColor(item.status),
-          }}
-          onPress={() => {
-            router.push({
-              pathname: "/(main)/trainer/ozel-ders-detay",
-              params: {
-                studentName: item.studentName,
-                studentId: item.id,
-              },
-            });
-          }}
-        >
-          <Text style={{ color: "white", fontSize: 12, fontWeight: "600" }}>
-            Detay
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View
-        style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}
-      >
-        <Ionicons name="flag-outline" size={16} color="#21BBD5" />
-        <Text style={{ fontSize: 14, marginLeft: 8, color: "#D1D5DB" }}>
-          Hedef: {item.goal}
-        </Text>
-      </View>
-
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Ionicons name="time-outline" size={16} color="#9CA3AF" />
-          <Text style={{ fontSize: 14, marginLeft: 4, color: "#9CA3AF" }}>
-            {item.duration}
-          </Text>
-        </View>
-
         <View
-          style={{
-            paddingHorizontal: 12,
-            paddingVertical: 4,
-            borderRadius: 16,
-            backgroundColor: getStatusColor(item.status) + "20",
-          }}
+          className={`px-3 py-1 rounded-full ${
+            item.status === "scheduled"
+              ? "bg-[#21BBD5]/20"
+              : item.status === "completed"
+                ? "bg-[#10B981]/20"
+                : "bg-red-500/20"
+          }`}
         >
           <Text
-            style={{
-              fontSize: 12,
-              fontWeight: "500",
-              color: getStatusColor(item.status),
-            }}
+            className={`text-xs font-semibold ${
+              item.status === "scheduled"
+                ? "text-[#21BBD5]"
+                : item.status === "completed"
+                  ? "text-[#10B981]"
+                  : "text-red-400"
+            }`}
           >
             {getStatusText(item.status)}
           </Text>
         </View>
       </View>
-    </View>
+
+      {/* İçerik */}
+      <View className="px-5 py-4">
+        {/* Toplam Süre */}
+        <View className="flex-row items-center">
+          <View className="bg-[#21BBD5]/20 rounded-lg p-3 mr-4 w-14 h-14 items-center justify-center">
+            <Ionicons name="time-outline" size={24} color="#21BBD5" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-gray-400 text-xs mb-1">
+              Toplam Ders Saati
+            </Text>
+            <Text className="text-white font-semibold">
+              {item.totalDuration}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Alt Buton */}
+      {item.status === "scheduled" && (
+        <View className="px-5 py-3 bg-[#21BBD5]/10 border-t border-[#4A5568]">
+          <Text className="text-[#21BBD5] text-xs font-semibold text-center">
+            Detayları görmek ve onay vermek için dokun
+          </Text>
+        </View>
+      )}
+    </TouchableOpacity>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#2A2C38" }}>
+    <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
         title="Özel Dersler"
         showBackButton={true}
         showMenuButton={false}
       />
 
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Üst Banner - Müsaitlik Ayarla */}
-        <View style={{ marginHorizontal: 24, marginTop: 20, marginBottom: 10 }}>
+        <View className="mx-6 mt-5 mb-5">
           <TouchableOpacity
-            style={{
-              borderRadius: 16,
-              padding: 20,
-              overflow: "hidden",
-            }}
+            className="bg-[#3A4857] rounded-2xl p-5 flex-row items-center justify-between"
             onPress={() => setShowAvailabilityModal(true)}
           >
-            <LinearGradient
-              colors={["#21BBD5", "#4F93FF"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: 0,
-              }}
-            />
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={{ fontSize: 18, fontWeight: "bold", color: "white" }}
-                >
-                  Müsaitlik Takvimi
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: "rgba(255,255,255,0.9)",
-                    marginTop: 4,
-                  }}
-                >
-                  Aylık {monthlyPrivateLessonHours} saat • Kalan:{" "}
-                  {remainingHours} saat
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 12,
-                    color: "rgba(255,255,255,0.7)",
-                    marginTop: 2,
-                  }}
-                >
-                  Haftalık müsaitlik programınızı belirleyin
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: "rgba(255,255,255,0.2)",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Ionicons name="calendar" size={24} color="white" />
-              </View>
+            <View className="flex-1">
+              <Text className="text-white text-lg font-bold mb-1">
+                Müsaitlik Takvimi
+              </Text>
+              <Text className="text-gray-400 text-sm mb-1">
+                Aylık {monthlyPrivateLessonHours} saat • Kalan: {remainingHours}{" "}
+                saat
+              </Text>
+              <Text className="text-gray-500 text-xs">
+                Müsaitlik programınızı ayarlayın
+              </Text>
+            </View>
+            <View className="bg-[#21BBD5]/20 rounded-xl p-3 ml-3">
+              <Ionicons name="calendar-outline" size={24} color="#21BBD5" />
             </View>
           </TouchableOpacity>
         </View>
 
-        {/* İstatistik Kartları */}
-        <View
-          style={{
-            flexDirection: "row",
-            marginHorizontal: 24,
-            marginTop: 20,
-            marginBottom: 20,
-            justifyContent: "space-between",
-          }}
-        >
-          <View
-            style={{
-              borderRadius: 12,
-              padding: 16,
-              flex: 1,
-              marginRight: 8,
-              backgroundColor: "#3A4857",
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <View>
-                <Text
-                  style={{
-                    fontSize: 24,
-                    fontWeight: "bold",
-                    color: "#21BBD5",
-                  }}
-                >
-                  {
-                    privateLessons.filter((l) => l.status === "scheduled")
-                      .length
-                  }
-                </Text>
-                <Text style={{ fontSize: 12, color: "#9CA3AF" }}>
-                  Planlanmış
-                </Text>
-              </View>
-              <Ionicons name="calendar-outline" size={24} color="#21BBD5" />
-            </View>
-          </View>
-
-          <View
-            style={{
-              borderRadius: 12,
-              padding: 16,
-              flex: 1,
-              marginLeft: 8,
-              backgroundColor: "#3A4857",
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <View>
-                <Text
-                  style={{
-                    fontSize: 24,
-                    fontWeight: "bold",
-                    color: "#4ECDC4",
-                  }}
-                >
-                  {
-                    privateLessons.filter((l) => l.status === "completed")
-                      .length
-                  }
-                </Text>
-                <Text style={{ fontSize: 12, color: "#9CA3AF" }}>
-                  Tamamlanan
-                </Text>
-              </View>
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={24}
-                color="#4ECDC4"
-              />
-            </View>
-          </View>
-        </View>
-
         {/* Filtre Butonları */}
-        <View
-          style={{
-            flexDirection: "row",
-            marginHorizontal: 24,
-            marginBottom: 20,
-          }}
-        >
-          {[
-            { key: "all", label: "Tümü" },
-            { key: "scheduled", label: "Planlanmış" },
-            { key: "completed", label: "Tamamlanan" },
-          ].map((filter) => (
-            <TouchableOpacity
-              key={filter.key}
-              onPress={() => setSelectedFilter(filter.key as any)}
-              style={{
-                paddingHorizontal: 20,
-                paddingVertical: 10,
-                borderRadius: 20,
-                marginRight: 12,
-                backgroundColor:
-                  selectedFilter === filter.key ? "#21BBD5" : "#3A4857",
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 14,
-                  fontWeight: "500",
-                  color: selectedFilter === filter.key ? "white" : "#9CA3AF",
-                }}
+        <View className="mb-4 flex-row items-center">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="flex-1"
+            contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}
+          >
+            {[
+              {
+                key: "all",
+                label: "Tümü",
+                count: privateLessons.length,
+              },
+              {
+                key: "scheduled",
+                label: "Planlandı",
+                count: privateLessons.filter((l) => l.status === "scheduled")
+                  .length,
+              },
+              {
+                key: "completed",
+                label: "Onaylandı",
+                count: privateLessons.filter((l) => l.status === "completed")
+                  .length,
+              },
+              {
+                key: "cancelled",
+                label: "İptal",
+                count: privateLessons.filter((l) => l.status === "cancelled")
+                  .length,
+              },
+              {
+                key: "tamamlandi",
+                label: "Tamamlandı",
+                count: privateLessons.filter((l) => l.status === "completed")
+                  .length,
+              },
+            ].map((filter) => (
+              <TouchableOpacity
+                key={filter.key}
+                onPress={() => setSelectedFilter(filter.key as any)}
+                className={`px-4 py-2 rounded-lg ${
+                  selectedFilter === filter.key
+                    ? "bg-[#21BBD5]"
+                    : "bg-[#3A4857] border border-[#4A5568]"
+                }`}
               >
-                {filter.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  className={`text-xs font-semibold whitespace-nowrap ${
+                    selectedFilter === filter.key
+                      ? "text-white"
+                      : "text-gray-400"
+                  }`}
+                >
+                  {filter.label} ({filter.count})
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          {/* Scroll Indicator Ok */}
+          <View className="pr-3">
+            <Ionicons name="chevron-forward" size={20} color="#21BBD5" />
+          </View>
         </View>
 
         {/* Dersler Listesi */}
-        <View style={{ marginHorizontal: 24, marginBottom: 96 }}>
+        <View className="mx-6 mb-24">
           {isLoading ? (
-            <View
-              style={{
-                alignItems: "center",
-                justifyContent: "center",
-                paddingVertical: 60,
-              }}
-            >
-              <Text
-                style={{ fontSize: 16, color: "#9CA3AF", textAlign: "center" }}
-              >
+            <View className="items-center justify-center py-16">
+              <Text className="text-base text-gray-400 text-center">
                 Özel dersler yükleniyor...
               </Text>
             </View>
@@ -419,61 +269,23 @@ export default function OzelDerslerScreen() {
               scrollEnabled={false}
             />
           ) : (
-            <View
-              style={{
-                alignItems: "center",
-                justifyContent: "center",
-                paddingVertical: 60,
-              }}
-            >
-              <View
-                style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: 40,
-                  marginBottom: 16,
-                  overflow: "hidden",
-                }}
-              >
-                <LinearGradient
-                  colors={["#21BBD5", "#4F93FF"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={{
-                    flex: 1,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Ionicons name="person-outline" size={40} color="white" />
-                </LinearGradient>
+            <View className="items-center justify-center py-16">
+              <View className="w-16 h-16 rounded-full bg-[#21BBD5]/20 items-center justify-center mb-4">
+                <Ionicons name="person-outline" size={32} color="#21BBD5" />
               </View>
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: "600",
-                  marginBottom: 8,
-                  textAlign: "center",
-                  color: "#9CA3AF",
-                }}
-              >
+              <Text className="text-lg font-semibold mb-2 text-center text-gray-400">
                 Henüz özel ders yok
               </Text>
-              <Text
-                style={{
-                  fontSize: 14,
-                  textAlign: "center",
-                  color: "#6B7280",
-                  lineHeight: 20,
-                }}
-              >
+              <Text className="text-sm text-center text-gray-500 leading-5 px-4">
                 {selectedFilter === "all"
                   ? "Özel dersler eklendiğinde burada görünecek"
-                  : `${
-                      selectedFilter === "scheduled"
-                        ? "Planlanmış"
-                        : "Tamamlanan"
-                    } ders bulunmuyor`}
+                  : selectedFilter === "scheduled"
+                    ? "Planlandı ders bulunmuyor"
+                    : selectedFilter === "completed"
+                      ? "Onaylanan ders bulunmuyor"
+                      : selectedFilter === "cancelled"
+                        ? "İptal edilen ders bulunmuyor"
+                        : "Tamamlanan ders bulunmuyor"}
               </Text>
             </View>
           )}
@@ -486,97 +298,48 @@ export default function OzelDerslerScreen() {
         animationType="slide"
         presentationStyle="pageSheet"
       >
-        <View style={{ flex: 1, backgroundColor: "#2A2C38" }}>
+        <View className="flex-1 bg-[#2A2C38]">
           {/* Header */}
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: 24,
-              borderBottomWidth: 1,
-              borderBottomColor: "#4A5568",
-            }}
-          >
+          <View className="flex-row items-center justify-between px-6 py-6 border-b border-[#4A5568]">
             <TouchableOpacity onPress={() => setShowAvailabilityModal(false)}>
               <Ionicons name="close" size={24} color="white" />
             </TouchableOpacity>
-            <Text style={{ fontSize: 18, fontWeight: "bold", color: "white" }}>
+            <Text className="text-lg font-bold text-white">
               Müsaitlik Ayarla
             </Text>
             <TouchableOpacity onPress={handleSaveAvailability}>
-              <Text
-                style={{ fontSize: 16, fontWeight: "bold", color: "#21BBD5" }}
-              >
-                Kaydet
-              </Text>
+              <Text className="text-base font-bold text-[#21BBD5]">Kaydet</Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView
-            style={{ flex: 1, padding: 24 }}
+            className="flex-1 px-6 py-6"
             showsVerticalScrollIndicator={false}
           >
             {/* Bilgilendirme */}
-            <View
-              style={{
-                backgroundColor: "#21BBD5",
-                borderRadius: 12,
-                padding: 16,
-                marginBottom: 20,
-              }}
-            >
-              <Text
-                style={{ fontSize: 16, fontWeight: "bold", color: "white" }}
-              >
-                Aylık Özel Ders Kotanız
-              </Text>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "baseline",
-                  marginTop: 8,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 28,
-                    fontWeight: "bold",
-                    color: "white",
-                  }}
-                >
-                  {remainingHours}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 16,
-                    color: "rgba(255,255,255,0.9)",
-                    marginLeft: 4,
-                  }}
-                >
-                  / {monthlyPrivateLessonHours} saat kaldı
-                </Text>
+            <View className="bg-[#3A4857] rounded-2xl p-5 mb-5 border border-[#21BBD5]/20">
+              <View className="flex-row items-start">
+                <Ionicons name="information-circle" size={24} color="#21BBD5" />
+                <View className="ml-3 flex-1">
+                  <Text className="text-white font-bold mb-2">
+                    Aylık Özel Ders Kotanız
+                  </Text>
+                  <View className="flex-row items-baseline mb-2">
+                    <Text className="text-3xl font-bold text-[#21BBD5]">
+                      {remainingHours}
+                    </Text>
+                    <Text className="text-sm text-gray-400 ml-1">
+                      / {monthlyPrivateLessonHours} saat
+                    </Text>
+                  </View>
+                  <Text className="text-xs text-gray-400">
+                    Kullanılan: {usedLessonHours} saat
+                  </Text>
+                  <Text className="text-xs text-gray-500 mt-2">
+                    Haftalık müsaitlik programınızı belirleyin
+                  </Text>
+                </View>
               </View>
-              <Text
-                style={{
-                  fontSize: 13,
-                  color: "rgba(255,255,255,0.9)",
-                  marginTop: 8,
-                }}
-              >
-                Kullanılan: {usedLessonHours} saat • Kalan: {remainingHours}{" "}
-                saat
-              </Text>
-              <Text
-                style={{
-                  fontSize: 12,
-                  color: "rgba(255,255,255,0.8)",
-                  marginTop: 12,
-                }}
-              >
-                Aşağıda haftalık müsaitlik programınızı belirleyin. Bu zaman
-                dilimlerinde üyeler size ders talebi gönderebilir.
-              </Text>
             </View>
 
             {/* Takvim Bileşeni */}

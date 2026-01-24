@@ -95,6 +95,7 @@ namespace FitnessApp.Controllers
                 var ant = await _context.AntrenorBilgiler
                     .Include(a => a.AntrenorUzmanliklar)
                         .ThenInclude(au => au.Uzmanlik)
+                    .Include(a => a.AntrenorCalismaGunleri)
                     .FirstOrDefaultAsync(a => a.antrenor_id == user.kullanici_id);
 
                 if (ant == null)
@@ -114,6 +115,11 @@ namespace FitnessApp.Controllers
                     Uzmanliklar = ant.AntrenorUzmanliklar?
                         .Where(u => u.Uzmanlik != null)
                         .Select(u => u.Uzmanlik.Adi)
+                        .ToList(),
+
+                    CalismaGunleri = ant.AntrenorCalismaGunleri?
+                        .Where(g => g.Gun != null)
+                        .Select(g => g.Gun)
                         .ToList(),
 
                     SertifikaYolu = ant.sertifika_yolu

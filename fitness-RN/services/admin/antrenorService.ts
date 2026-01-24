@@ -77,6 +77,11 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
     // Garanti olsun diye sayı stringi gönderelim.
     formData.append("İzinDurumu", data.onLeave ? "0" : "1");
 
+    // Aylık Üye Kapasitesi / Aylık Özel Ders Saati
+    // Frontend'den gelen monthlyPrivateLessonHours veya capacity değerini kullan
+    const capacity = data.monthlyPrivateLessonHours ?? data.capacity ?? 0;
+    formData.append("AylikUyeKapasitesi", capacity.toString());
+
     // Sertifika PDF Dosyası
     if (data.certificationFile && typeof data.certificationFile === "string") {
       // URI'den file object'i oluştur
@@ -229,7 +234,7 @@ export const mapTrainerResponseToFrontend = (
     hourlyRate: trainer.AntrenorBilgi?.SaatlikUcret?.toString() || "0",
     certification: trainer.AntrenorBilgi?.SertifikaYolu,
     capacity: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
-    monthlyPrivateLessonHours: 0,
+    monthlyPrivateLessonHours: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
     availability: availability,
     Soyad: undefined,
     Ad: undefined,
@@ -299,12 +304,12 @@ export const mapTrainerFrontendToBackend = (
 export const trainerService = {
   // Tüm antrenörleri getir
   async getAllTrainers(): Promise<TrainerResponse[]> {
-    return await apiClient.get<TrainerResponse[]>("/admin/Antrenor");
+    return await apiClient.get<TrainerResponse[]>("/admin/antrenor");
   },
 
   // İzinli antrenörleri getir
   async getAvailableTrainers(): Promise<TrainerResponse[]> {
-    return await apiClient.get<TrainerResponse[]>("/admin/Antrenor/izinli");
+    return await apiClient.get<TrainerResponse[]>("/admin/antrenor/izinli");
   },
 
   // Antrenör ekle - FormData alır
@@ -312,7 +317,7 @@ export const trainerService = {
     console.log("Service: Adding Trainer Data:", data);
     // Create modu için (isUpdate = false)
     const formData = createTrainerFormData(data, false);
-    return await apiClient.post("/admin/Antrenor/CreateAntrenor", formData);
+    return await apiClient.post("/admin/antrenor/CreateAntrenor", formData);
     // Not: Controller'daki endpoint adın "CreateAntrenor" olarak görünüyor, dikkat et.
   },
 
@@ -320,7 +325,7 @@ export const trainerService = {
 
   // Antrenör ID'ye göre getir
   async getTrainerById(id: number): Promise<TrainerResponse> {
-    return await apiClient.get<TrainerResponse>(`/admin/Antrenor/${id}`);
+    return await apiClient.get<TrainerResponse>(`/admin/antrenor/${id}`);
   },
 
   // Antrenör güncelle
@@ -328,12 +333,12 @@ export const trainerService = {
     console.log("Service: Updating Trainer ID:", id, data);
     // Update modu için (isUpdate = true)
     const formData = createTrainerFormData(data, true);
-    return await apiClient.put(`/admin/Antrenor/${id}`, formData);
+    return await apiClient.put(`/admin/antrenor/${id}`, formData);
   },
 
   // Antrenör sil
   async deleteTrainer(id: number): Promise<any> {
-    return await apiClient.delete(`/admin/Antrenor/${id}`);
+    return await apiClient.delete(`/admin/antrenor/${id}`);
   },
 
   // Antrenör tarafından yönetilen özel dersleri getir

@@ -11,15 +11,24 @@ export interface ApiPrivateLesson {
   Durum: number | string;
 }
 
-// Frontend özel ders tipi
-export interface TrainerPrivateLesson {
-  id: string;
-  studentName: string;
-  time: string;
+// Frontend özel ders tipi - birden fazla saat dilimi içerebilir
+export interface LessonSlot {
+  randevuId: number;
+  startDateTime: string;
+  endDateTime: string;
   date: string;
-  goal: string;
-  status: "scheduled" | "completed" | "cancelled";
+  time: string;
   duration: string;
+}
+
+export interface TrainerPrivateLesson {
+  id: string; // studentName + random
+  randevuIds: number[]; // tüm randevu ID'leri
+  studentName: string;
+  status: "scheduled" | "completed" | "cancelled";
+  slots: LessonSlot[]; // tüm saat dilimleri
+  totalDuration: string; // toplam süre
+  goal: string;
 }
 
 export const trainerPrivateLessonService = {
@@ -27,10 +36,10 @@ export const trainerPrivateLessonService = {
   async getAllPrivateLessons(): Promise<TrainerPrivateLesson[]> {
     try {
       const data = await apiClient.get<ApiPrivateLesson[]>(
-        "/antrenor/OzelDers/ozel-derslerim",
+        "/antrenor/ozelDers/ozel-derslerim",
       );
       console.log("✅ Private lessons loaded:", data);
-      return data.map(mapApiLessonToFrontend);
+      return groupLessonsByStudent(data);
     } catch (error) {
       console.error("❌ Get private lessons error:", error);
       throw error;
@@ -41,40 +50,103 @@ export const trainerPrivateLessonService = {
   async getScheduledLessons(): Promise<TrainerPrivateLesson[]> {
     try {
       const data = await apiClient.get<ApiPrivateLesson[]>(
-        "/antrenor/OzelDers/planlanmis",
+        "/antrenor/ozelDers/planlanmis",
       );
-      console.log("hata: ", data);
       console.log("✅ Scheduled lessons loaded:", data);
-      return data.map(mapApiLessonToFrontend);
+      return groupLessonsByStudent(data);
     } catch (error) {
       console.error("❌ Get scheduled lessons error:", error);
+      throw error;
+    }
+  },
 
+  // Randevu onay/reddet
+  async approveLesson(randevuId: number, approve: boolean): Promise<boolean> {
+    try {
+      console.log(
+        `📝 Randevu ${approve ? "onaylanıyor" : "reddediliyor"}:`,
+        randevuId,
+      );
+      const response = await apiClient.patch(
+        `/antrenor/ozelDers/randevu-cevapla/${randevuId}`,
+        approve,
+      );
+      console.log("✅ Randevu yanıtlandı:", response);
+      return true;
+    } catch (error) {
+      console.error("❌ Approve lesson error:", error);
       throw error;
     }
   },
 };
 
-// Backend'den gelen veriyi frontend formatına çevir
-export const mapApiLessonToFrontend = (
-  item: ApiPrivateLesson,
-): TrainerPrivateLesson => {
-  const startDate = new Date(item.Baslangic);
-  const endDate = new Date(item.Bitis);
+// Öğrenci bazında dersler grupla
+export const groupLessonsByStudent = (
+  items: ApiPrivateLesson[],
+): TrainerPrivateLesson[] => {
+  const grouped = new Map<string, ApiPrivateLesson[]>();
 
-  return {
-    id: item.RandevuId?.toString() || Math.random().toString(),
-    studentName: item.Uye || "Bilinmiyor",
-    time: startDate.toLocaleTimeString("tr-TR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-    date: startDate.toLocaleDateString("tr-TR"),
-    goal: "Özel antrenman",
-    status: mapStatus(item.Durum),
-    duration:
-      Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60)) +
-      " dk",
-  };
+  // Öğrenci adına göre grupla
+  items.forEach((item) => {
+    const key = `${item.Uye || "Bilinmiyor"}`;
+    if (!grouped.has(key)) {
+      grouped.set(key, []);
+    }
+    grouped.get(key)!.push(item);
+  });
+
+  // Her grup için bir TrainerPrivateLesson oluştur
+  return Array.from(grouped.entries()).map(([studentName, lessons]) => {
+    // Tüm dersler aynı status'a sahip olmalı, ama kontrol et
+    const firstLesson = lessons[0];
+    const status = mapStatus(firstLesson.Durum);
+
+    // Tüm saat dilimlerini hesapla
+    const slots = lessons.map((lesson) => {
+      const startDate = new Date(lesson.Baslangic);
+      const endDate = new Date(lesson.Bitis);
+      const duration = Math.round(
+        (endDate.getTime() - startDate.getTime()) / (1000 * 60),
+      );
+
+      return {
+        randevuId: lesson.RandevuId,
+        startDateTime: lesson.Baslangic,
+        endDateTime: lesson.Bitis,
+        date: startDate.toLocaleDateString("tr-TR"),
+        time: startDate.toLocaleTimeString("tr-TR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        duration: duration + " dk",
+      };
+    });
+
+    // Toplam süre
+    const totalMinutes = lessons.reduce((sum, lesson) => {
+      const startDate = new Date(lesson.Baslangic);
+      const endDate = new Date(lesson.Bitis);
+      return (
+        sum +
+        Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60))
+      );
+    }, 0);
+    const totalHours = totalMinutes / 60;
+
+    return {
+      id: `${studentName}_${lessons[0].RandevuId}`,
+      randevuIds: lessons.map((l) => l.RandevuId),
+      studentName,
+      status,
+      slots: slots.sort(
+        (a, b) =>
+          new Date(a.startDateTime).getTime() -
+          new Date(b.startDateTime).getTime(),
+      ),
+      totalDuration: totalHours === 1 ? "1 saat" : `${totalHours} saat`,
+      goal: "Özel antrenman",
+    };
+  });
 };
 
 // Durum mapping

@@ -2,6 +2,7 @@ import { Text } from "@/components/Text";
 import Constants from "expo-constants";
 import { Href, router, useSegments, useLocalSearchParams } from "expo-router";
 import { TouchableOpacity, View, Alert } from "react-native";
+import { ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
 
 interface PageHeaderProps {
@@ -11,6 +12,7 @@ interface PageHeaderProps {
   previousRoute?: Href;
   showBackButton?: boolean;
   showMenuButton?: boolean;
+  rightContent?: ReactNode;
 }
 
 export default function PageHeader({
@@ -20,6 +22,7 @@ export default function PageHeader({
   previousRoute,
   showBackButton = true,
   showMenuButton = true,
+  rightContent,
 }: PageHeaderProps) {
   const statusBarHeight = Constants.statusBarHeight;
   const segments = useSegments();
@@ -40,39 +43,41 @@ export default function PageHeader({
   };
 
   const headerContent = (
-    <View className="w-full h-16 flex-row items-center justify-between px-4 bg-transparent">
+    <View className="w-full h-16 flex-row items-center px-4 bg-transparent">
       {/* Sol taraf - Geri butonu */}
-      {showBackButton ? (
-        <TouchableOpacity
-          onPress={onPressBack || handleDefaultBack}
-          className="p-2"
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-      ) : (
-        <View className="w-10" />
-      )}
+      <View className="w-10 items-center justify-center">
+        {showBackButton ? (
+          <TouchableOpacity
+            onPress={onPressBack || handleDefaultBack}
+            className="p-2"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+        ) : null}
+      </View>
 
       {/* Orta - Başlık */}
-      <View className="flex-1 items-center">
+      <View className="flex-1 items-center justify-center">
         <Text className="text-white text-[22px] font-semibold text-center">
           {title}
         </Text>
       </View>
 
-      {/* Sağ taraf - Menü butonu */}
-      {showMenuButton ? (
-        <TouchableOpacity
-          onPress={onPressMenu || handleDefaultMenu}
-          className="p-2"
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Ionicons name="ellipsis-horizontal" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-      ) : (
-        <View className="w-10" />
-      )}
+      {/* Sağ taraf - Menü butonu veya Custom Content */}
+      <View className="w-10 items-center justify-center flex-row">
+        {rightContent ? (
+          <View className="flex-row items-center gap-4">{rightContent}</View>
+        ) : showMenuButton ? (
+          <TouchableOpacity
+            onPress={onPressMenu || handleDefaultMenu}
+            className="p-2"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Ionicons name="ellipsis-horizontal" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+        ) : null}
+      </View>
     </View>
   );
 

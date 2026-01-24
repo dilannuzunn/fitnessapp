@@ -134,7 +134,7 @@ export default function SalonDetaylariScreen() {
                   name="call"
                   size={24}
                   color="#21BBD5"
-                  style={{ marginRight: 12 }}
+                  className="mr-3"
                 />
                 <View className="flex-1">
                   <Text className="text-gray-400 text-sm">Telefon</Text>
@@ -155,7 +155,7 @@ export default function SalonDetaylariScreen() {
                     name="mail"
                     size={24}
                     color="#21BBD5"
-                    style={{ marginRight: 12 }}
+                    className="mr-3"
                   />
                   <View className="flex-1">
                     <Text className="text-gray-400 text-sm">E-posta</Text>
@@ -176,7 +176,7 @@ export default function SalonDetaylariScreen() {
                   name="location"
                   size={24}
                   color="#21BBD5"
-                  style={{ marginRight: 12, marginTop: 4 }}
+                  className="mr-3 mt-1"
                 />
                 <View className="flex-1">
                   <Text className="text-gray-400 text-sm">Adres</Text>
@@ -188,7 +188,7 @@ export default function SalonDetaylariScreen() {
                   name="chevron-forward"
                   size={24}
                   color="#21BBD5"
-                  style={{ marginTop: 4 }}
+                  className="mt-1"
                 />
               </TouchableOpacity>
 
@@ -202,7 +202,7 @@ export default function SalonDetaylariScreen() {
                     name="globe"
                     size={24}
                     color="#21BBD5"
-                    style={{ marginRight: 12 }}
+                    className="mr-3"
                   />
                   <View className="flex-1">
                     <Text className="text-gray-400 text-sm">Web Sitesi</Text>

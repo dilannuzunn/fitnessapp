@@ -164,40 +164,35 @@ export default function TrainerScreen() {
 
   return (
     <View className="flex-1 bg-[#2A2C38]">
-      {/* Custom Header */}
-      <View className="bg-[#2A2C38] pt-20 pb-6 px-6 flex-row items-center justify-between">
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="white" />
-        </TouchableOpacity>
+      <PageHeader
+        title="Antrenör Paneli"
+        showBackButton={false}
+        showMenuButton={false}
+        rightContent={
+          <View className="flex-row items-center gap-4 -ml-10">
+            <TouchableOpacity
+              onPress={() => router.push("/(main)/trainer/bildirimler_hoca")}
+              className="relative"
+              activeOpacity={0.7}
+            >
+              <Ionicons name="notifications-outline" size={24} color="white" />
+              {unreadCount > 0 && (
+                <View className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full items-center justify-center">
+                  <Text className="text-white text-xs font-bold">
+                    {unreadCount > 99 ? "99" : unreadCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
 
-        <Text className="text-white text-2xl font-bold flex-1 text-center ml-4">
-          DIDPOOLFIT
-        </Text>
-
-        {/* Header Sağ Taraf - Bildirimler */}
-        <View className="flex-row items-center">
-          <TouchableOpacity
-            onPress={() => router.push("/(main)/trainer/bildirimler_hoca")}
-            className="relative mr-4"
-            activeOpacity={0.7}
-          >
-            <Ionicons name="notifications-outline" size={24} color="white" />
-            {unreadCount > 0 && (
-              <View className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full items-center justify-center">
-                <Text className="text-white text-xs font-bold">
-                  {unreadCount > 99 ? "99" : unreadCount}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={handleLogout}>
-            <Text className="text-[#21BBD5] font-semibold text-base">
-              Çıkış
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+            <TouchableOpacity onPress={handleLogout}>
+              <Text className="text-[#21BBD5] font-semibold text-base ">
+                Çıkış
+              </Text>
+            </TouchableOpacity>
+          </View>
+        }
+      />
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Kullanıcı Profil Kartı */}

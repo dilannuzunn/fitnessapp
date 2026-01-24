@@ -62,7 +62,11 @@ export default function HocaProfilScreen() {
   // Uzmanlıklar için ayrı state (array)
   const [uzmanliklar, setUzmanliklar] = useState<string[]>([]);
 
-  // Önceden tanımlı uzmanlık listesi (Admin paneli ile aynı)
+  // Çalışma günleri için state
+  const [calismaGunleri, setCalismaGunleri] = useState<string[]>([]);
+
+  // Uzmanlık alanı arama için state
+  const [uzmanlikSearch, setUzmanlikSearch] = useState<string>("");
   const availableSpecialties = [
     "Kilo Verme",
     "Kas Yapımı",
@@ -120,6 +124,8 @@ export default function HocaProfilScreen() {
       });
       // Uzmanlıkları array olarak set et
       setUzmanliklar(trainerProfile.specialties || []);
+      // Çalışma günlerini set et
+      setCalismaGunleri(trainerProfile.availability || []);
     }
   }, [trainerProfile]);
 
@@ -161,6 +167,11 @@ export default function HocaProfilScreen() {
       // Uzmanlıkları array olarak ekle
       uzmanliklar.forEach((uzmanlik, index) => {
         formData.append(`Uzmanlik[${index}]`, uzmanlik);
+      });
+
+      // Çalışma günlerini array olarak ekle
+      calismaGunleri.forEach((gun, index) => {
+        formData.append(`CalismaGunleri[${index}]`, gun);
       });
 
       // PDF sertifika varsa ekle
@@ -408,6 +419,33 @@ export default function HocaProfilScreen() {
                 </View>
               </View>
 
+              {/* Çalışma Günleri */}
+              <View className="flex-row items-start py-3">
+                <Ionicons name="calendar" size={20} color="#21BBD5" />
+                <View className="ml-4 flex-1">
+                  <Text className="text-[#21BBD5] text-sm font-medium mb-2">
+                    Çalışma Günleri
+                  </Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    {trainerProfile.availability &&
+                    trainerProfile.availability.length > 0 ? (
+                      trainerProfile.availability.map((day, index) => (
+                        <View
+                          key={index}
+                          className="bg-[#21BBD5]/20 border border-[#21BBD5] rounded-lg px-3 py-1"
+                        >
+                          <Text className="text-[#21BBD5] text-xs">{day}</Text>
+                        </View>
+                      ))
+                    ) : (
+                      <Text className="text-gray-500 text-sm">
+                        Çalışma günü girilmemiş
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              </View>
+
               {/* Uzmanlık Alanları */}
               <View className="flex-row items-start py-3">
                 <Ionicons name="fitness" size={20} color="#21BBD5" />
@@ -491,9 +529,9 @@ export default function HocaProfilScreen() {
             transparent={false}
             onRequestClose={() => setIsEditModalVisible(false)}
           >
-            <View className="flex-1 bg-[#2A2C38]">
+            <View className="flex-1 bg-[#2A2C38] pt-12">
               {/* Modal Header */}
-              <View className="flex-row items-center justify-between p-4 border-b border-[#3A4857]">
+              <View className="flex-row items-center justify-between px-6 py-4 border-b border-[#3A4857]">
                 <TouchableOpacity onPress={() => setIsEditModalVisible(false)}>
                   <Ionicons name="close" size={24} color="white" />
                 </TouchableOpacity>
@@ -661,56 +699,174 @@ export default function HocaProfilScreen() {
 
                 {/* Uzmanlıklar - Admin paneli gibi */}
                 <View className="mb-6">
+                  <View className="mb-4">
+                    <Text className="text-white text-base font-semibold mb-1">
+                      Uzmanlık Alanları
+                    </Text>
+                    <Text className="text-gray-400 text-xs">
+                      Uzmanlıklarınızı seçin (Birden fazla seçilebilir)
+                    </Text>
+                  </View>
+
+                  {/* Arama Alanı */}
+                  <View className="mb-3 flex-row items-center bg-[#3A4857] rounded-lg px-3 py-2 border border-[#4A5A6E]">
+                    <Ionicons name="search" size={18} color="#9CA3AF" />
+                    <TextInput
+                      placeholder="Uzmanlık ara..."
+                      placeholderTextColor="#6B7280"
+                      value={uzmanlikSearch}
+                      onChangeText={setUzmanlikSearch}
+                      className="flex-1 text-white ml-2"
+                    />
+                    {uzmanlikSearch.length > 0 && (
+                      <TouchableOpacity onPress={() => setUzmanlikSearch("")}>
+                        <Ionicons
+                          name="close-circle"
+                          size={18}
+                          color="#9CA3AF"
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  {/* Uzmanlık Seçim Listesi - Scrollable Dropdown */}
+                  <ScrollView
+                    className="h-64 bg-[#3A4857] rounded-xl border border-[#4A5A6E]"
+                    showsVerticalScrollIndicator={true}
+                    scrollIndicatorInsets={{ right: 0 }}
+                  >
+                    <View className="p-2">
+                      {availableSpecialties
+                        .filter((spec) =>
+                          spec
+                            .toLowerCase()
+                            .includes(uzmanlikSearch.toLowerCase()),
+                        )
+                        .map((spec) => {
+                          const isSelected = uzmanliklar.includes(spec);
+                          return (
+                            <TouchableOpacity
+                              key={spec}
+                              className={`px-4 py-3 rounded-lg mb-2 border-2 transition-all flex-row items-center bg-[#2A2C38] ${
+                                isSelected
+                                  ? "border-[#21BBD5]"
+                                  : "border-[#4A5A6E]"
+                              }`}
+                              onPress={() => toggleUzmanlik(spec)}
+                              activeOpacity={0.7}
+                            >
+                              {isSelected && (
+                                <Ionicons
+                                  name="checkmark-circle"
+                                  size={18}
+                                  color="#21BBD5"
+                                  className="mr-3"
+                                />
+                              )}
+                              <Text
+                                className={`text-sm font-medium flex-1 ${
+                                  isSelected
+                                    ? "text-[#21BBD5]"
+                                    : "text-gray-300"
+                                }`}
+                              >
+                                {spec}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      {availableSpecialties.filter((spec) =>
+                        spec
+                          .toLowerCase()
+                          .includes(uzmanlikSearch.toLowerCase()),
+                      ).length === 0 && (
+                        <View className="p-4 items-center justify-center">
+                          <Text className="text-gray-400 text-sm">
+                            Sonuç bulunamadı
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  </ScrollView>
+
+                  {/* Seçili Uzmanlıklar Özeti */}
+                  {uzmanliklar.length > 0 && (
+                    <View className="p-4 bg-gradient-to-b from-[#21BBD5]/15 to-[#21BBD5]/5 rounded-2xl border border-[#21BBD5]/40 mt-4">
+                      <View className="flex-row items-center mb-2">
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={16}
+                          color="#21BBD5"
+                          className="mr-2"
+                        />
+                        <Text className="text-[#21BBD5] text-xs font-bold tracking-wider">
+                          SEÇİLİ UZMANLIKLARI ({uzmanliklar.length})
+                        </Text>
+                      </View>
+                      <Text className="text-white text-sm leading-5">
+                        {uzmanliklar.join(" • ")}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Çalışma Günleri */}
+                <View className="mb-6">
                   <Text className="text-white text-sm font-medium mb-2">
-                    Uzmanlık Alanları
+                    Çalışma Günleri
                   </Text>
                   <Text className="text-gray-400 text-xs mb-3">
-                    Uzmanlık alanlarınızı seçin (Birden fazla seçilebilir)
+                    Çalıştığınız günleri seçin
                   </Text>
 
-                  {/* Uzmanlık Seçim Listesi */}
                   <View className="flex-row flex-wrap gap-2">
-                    {availableSpecialties.map((spec) => (
+                    {[
+                      "Pazartesi",
+                      "Salı",
+                      "Çarşamba",
+                      "Perşembe",
+                      "Cuma",
+                      "Cumartesi",
+                      "Pazar",
+                    ].map((gun) => (
                       <TouchableOpacity
-                        key={spec}
-                        className={`px-4 py-2 rounded-full mb-2 ${
-                          uzmanliklar.includes(spec)
+                        key={gun}
+                        className={`px-4 py-2 rounded-lg ${
+                          calismaGunleri.includes(gun)
                             ? "bg-[#21BBD5]"
                             : "bg-[#3A4857] border border-gray-600"
                         }`}
-                        onPress={() => toggleUzmanlik(spec)}
+                        onPress={() => {
+                          if (calismaGunleri.includes(gun)) {
+                            setCalismaGunleri(
+                              calismaGunleri.filter((g) => g !== gun),
+                            );
+                          } else {
+                            setCalismaGunleri([...calismaGunleri, gun]);
+                          }
+                        }}
                       >
-                        <View className="flex-row items-center">
-                          {uzmanliklar.includes(spec) && (
-                            <Ionicons
-                              name="checkmark-circle"
-                              size={16}
-                              color="white"
-                              style={{ marginRight: 6 }}
-                            />
-                          )}
-                          <Text
-                            className={`text-sm ${
-                              uzmanliklar.includes(spec)
-                                ? "text-white font-semibold"
-                                : "text-gray-300"
-                            }`}
-                          >
-                            {spec}
-                          </Text>
-                        </View>
+                        <Text
+                          className={`text-sm ${
+                            calismaGunleri.includes(gun)
+                              ? "text-white font-medium"
+                              : "text-gray-400"
+                          }`}
+                        >
+                          {gun}
+                        </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
 
-                  {/* Seçili Uzmanlıklar Özeti */}
-                  {uzmanliklar.length > 0 && (
+                  {/* Seçili Günler Özeti */}
+                  {calismaGunleri.length > 0 && (
                     <View className="mt-4 p-3 bg-[#21BBD5]/10 rounded-xl border border-[#21BBD5]/30">
                       <Text className="text-[#21BBD5] text-xs font-medium mb-1">
-                        Seçili Uzmanlıklar ({uzmanliklar.length})
+                        Seçili Günler ({calismaGunleri.length})
                       </Text>
                       <Text className="text-white text-sm">
-                        {uzmanliklar.join(", ")}
+                        {calismaGunleri.join(", ")}
                       </Text>
                     </View>
                   )}

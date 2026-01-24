@@ -16,6 +16,7 @@ export interface ApiTrainerProfile {
     AylikUyeKapasitesi: number;
     SertifikaYolu?: string;
     Uzmanliklar: string[];
+    CalismaGunleri?: Array<{ Gun: string }>;
   };
 }
 
@@ -33,6 +34,7 @@ export interface TrainerProfile {
   profileImage: string | null;
   specialties: string[];
   certificates: string;
+  availability: string[];
 }
 
 export const trainerProfileService = {
@@ -46,7 +48,7 @@ export const trainerProfileService = {
       }
 
       const data = await apiClient.get<ApiTrainerProfile>(
-        `/admin/Antrenor/${numericUserId}`
+        `/admin/Antrenor/${numericUserId}`,
       );
       console.log("✅ Trainer profile loaded:", data);
       return mapApiProfileToFrontend(data);
@@ -61,7 +63,7 @@ export const trainerProfileService = {
     try {
       const result = await apiClient.put<any>(
         `/kullanici/antrenor-guncelle`,
-        formData
+        formData,
       );
       console.log("✅ Profile updated:", result);
       return result;
@@ -74,7 +76,7 @@ export const trainerProfileService = {
   // Profil fotoğrafını yükle
   async uploadProfileImage(
     userId: string,
-    imageUri: string
+    imageUri: string,
   ): Promise<string | null> {
     try {
       // userId'yi number'a çevir
@@ -87,14 +89,17 @@ export const trainerProfileService = {
       const currentProfile = await this.getProfile(userId);
 
       const formData = new FormData();
-      
+
       // Zorunlu alanları ekle (validation için)
       const [ad, soyad] = currentProfile.name.split(" ");
       formData.append("Ad", ad || "");
       formData.append("Soyad", soyad || "");
       formData.append("Email", currentProfile.email || "");
       formData.append("Telefon", currentProfile.phone || "");
-      formData.append("Cinsiyet", currentProfile.gender === "Erkek" ? "erkek" : "kadin");
+      formData.append(
+        "Cinsiyet",
+        currentProfile.gender === "Erkek" ? "erkek" : "kadin",
+      );
       formData.append("DogumTarihi", new Date().toISOString());
 
       // Fotoğrafı ekle
@@ -110,7 +115,7 @@ export const trainerProfileService = {
 
       const result = await apiClient.put<any>(
         `/admin/Antrenor/${numericUserId}`,
-        formData
+        formData,
       );
       console.log("✅ Profile image uploaded:", result);
       return result.Fotograf || result.fotoUrl || null;
@@ -123,7 +128,7 @@ export const trainerProfileService = {
 
 // Backend → Frontend mapping
 export const mapApiProfileToFrontend = (
-  data: ApiTrainerProfile
+  data: ApiTrainerProfile,
 ): TrainerProfile => {
   return {
     name: `${data.Ad} ${data.Soyad}`,
@@ -138,6 +143,7 @@ export const mapApiProfileToFrontend = (
     profileImage: data.Fotograf || null,
     specialties: data.AntrenorBilgi?.Uzmanliklar || [],
     certificates: data.AntrenorBilgi?.SertifikaYolu || "",
+    availability: data.AntrenorBilgi?.CalismaGunleri?.map((cg) => cg.Gun) || [],
   };
 };
 
@@ -145,9 +151,7 @@ export const mapApiProfileToFrontend = (
 const formatBackendDate = (isoDate: string): string => {
   if (!isoDate) return "";
   const date = new Date(isoDate);
-  return `${date.getDate().toString().padStart(2, "0")}/${(
-    date.getMonth() + 1
-  )
+  return `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1)
     .toString()
     .padStart(2, "0")}/${date.getFullYear()}`;
 };

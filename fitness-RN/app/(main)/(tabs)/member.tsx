@@ -96,7 +96,7 @@ export default function MemberScreen() {
   return (
     <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
-        title="DIDPOOLFIT"
+        title="DIDOFIT"
         showBackButton={false}
         showMenuButton={true}
         onPressMenu={() => setMenuVisible(true)}

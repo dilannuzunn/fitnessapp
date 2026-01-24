@@ -91,4 +91,45 @@ export const memberTrainerService = {
       throw error;
     }
   },
+
+  // Antrenör ders detay bilgilerini getir
+  async getAntrenorDersDetay(antrenorId: number): Promise<any> {
+    try {
+      console.log(`Fetching trainer lesson details for trainer ${antrenorId}`);
+      
+      const response = await apiClient.get<any>(
+        `/uye/Musaitlik/antrenor-dersi-detay/${antrenorId}`
+      );
+      
+      console.log("✅ Trainer detail loaded:", response);
+      return response;
+    } catch (error) {
+      console.error("Get antrenor ders detay error:", error);
+      throw error;
+    }
+  },
+
+  // Toplu ders talep oluştur
+  async createBulkLessonRequests(antrenorId: number, secilenSaatler: Array<{
+    MusaitlikId: number;
+    BaslangicSaati: string;
+  }>): Promise<any> {
+    try {
+      console.log(`Creating bulk lesson requests for trainer ${antrenorId}`, secilenSaatler);
+      
+      const response = await apiClient.post<any>(
+        `/uye/Musaitlik/toplu-talep-olustur`,
+        {
+          AntrenorId: antrenorId,
+          SecilenSaatler: secilenSaatler,
+        }
+      );
+      
+      console.log("✅ Bulk lesson requests created:", response);
+      return response;
+    } catch (error) {
+      console.error("Create bulk lesson requests error:", error);
+      throw error;
+    }
+  },
 };

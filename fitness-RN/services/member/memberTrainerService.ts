@@ -92,63 +92,44 @@ export const memberTrainerService = {
     }
   },
 
-  // Antrenörün müsait saatleri ve kalan kotasını getir
-  async getTrainerAvailability(trainerId: number): Promise<{
-    availableSlots: Array<{
-      GunAdi: string;
-      Tarih: string;
-      Slotlar: Array<{
-        MusaitlikId: number;
-        Baslangic: string;
-        Bitis: string;
-        DoluMu: boolean;
-      }>;
-    }>;
-    remainingQuota: number;
-  }> {
+  // Antrenör ders detay bilgilerini getir
+  async getAntrenorDersDetay(antrenorId: number): Promise<any> {
     try {
-      // Seçilen günleri al (pazartesiden cumartesiye)
-      const days = [
-        "Pazartesi",
-        "Salı",
-        "Çarşamba",
-        "Perşembe",
-        "Cuma",
-        "Cumartesi",
-      ];
-
-      // Query string olarak gönder: gunler=Pazartesi&gunler=Salı&gunler=...
-      const queryString = days
-        .map((day) => `gunler=${encodeURIComponent(day)}`)
-        .join("&");
-
-      const response = await apiClient.get<{
-        availableSlots: Array<{
-          GunAdi: string;
-          Tarih: string;
-          Slotlar: Array<{
-            MusaitlikId: number;
-            Baslangic: string;
-            Bitis: string;
-            DoluMu: boolean;
-          }>;
-        }>;
-        remainingQuota: number;
-      }>(`/uye/Musaitlik/gun-bazli-musait/${trainerId}?${queryString}`);
-
-      console.log("Trainer availability response:", response);
-
-      return {
-        availableSlots: response.availableSlots || [],
-        remainingQuota: response.remainingQuota || 16,
-      };
+      console.log(`Fetching trainer lesson details for trainer ${antrenorId}`);
+      
+      const response = await apiClient.get<any>(
+        `/uye/Musaitlik/antrenor-dersi-detay/${antrenorId}`
+      );
+      
+      console.log("✅ Trainer detail loaded:", response);
+      return response;
     } catch (error) {
-      console.error("Get trainer availability error:", error);
-      // Fallback döndür
-      return {
-        availableSlots: [],
-        remainingQuota: 16,
-      };
+      console.error("Get antrenor ders detay error:", error);
+      throw error;
+    }
+  },
+
+  // Toplu ders talep oluştur
+  async createBulkLessonRequests(antrenorId: number, secilenSaatler: Array<{
+    MusaitlikId: number;
+    BaslangicSaati: string;
+  }>): Promise<any> {
+    try {
+      console.log(`Creating bulk lesson requests for trainer ${antrenorId}`, secilenSaatler);
+      
+      const response = await apiClient.post<any>(
+        `/uye/Musaitlik/toplu-talep-olustur`,
+        {
+          AntrenorId: antrenorId,
+          SecilenSaatler: secilenSaatler,
+        }
+      );
+      
+      console.log("✅ Bulk lesson requests created:", response);
+      return response;
+    } catch (error) {
+      console.error("Create bulk lesson requests error:", error);
+      throw error;
     }
   },
 };

@@ -83,6 +83,37 @@ export const abonelikDetaylariService = {
     }
   },
 
+  // Kalan özel ders hakkını getir
+  async getKalanOzelDersHakki(): Promise<{
+    toplamHak: number;
+    kullanilan: number;
+    kalanHak: number;
+    paketAdi: string;
+  }> {
+    try {
+      const data = await apiClient.get<{
+        success: boolean;
+        toplamHak: number;
+        kullanilan: number;
+        kalanHak: number;
+        paketAdi: string;
+        mesaj?: string;
+      }>("/uye/Musaitlik/kalan-ozel-ders-hakki");
+      
+      console.log("✅ Kalan özel ders hakkı:", data);
+      
+      return {
+        toplamHak: data.toplamHak || 0,
+        kullanilan: data.kullanilan || 0,
+        kalanHak: data.kalanHak || 0,
+        paketAdi: data.paketAdi || "Bilinmiyor"
+      };
+    } catch (error) {
+      console.error("Get kalan özel ders hakkı error:", error);
+      throw error;
+    }
+  },
+
   // Tüm paketleri getir
   async getTumPaketler(): Promise<any[]> {
     try {

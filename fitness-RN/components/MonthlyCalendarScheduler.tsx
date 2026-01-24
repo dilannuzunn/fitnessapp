@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { View, TouchableOpacity, ScrollView } from "react-native";
+import { View, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -21,6 +21,7 @@ interface MonthlyCalendarSchedulerProps {
     workDays: number[];
   }; // Antrenörün çalışma saatleri (0-6: Pazar-Cumartesi)
   maxLessons?: number; // Üyenin seçebileceği maksimum ders sayısı
+  onFetchAvailableTimes?: (selectedDays: string[]) => Promise<void>; // Boş saatleri çekmek için callback
 }
 
 const WEEK_DAYS = [
@@ -54,46 +55,64 @@ export default function MonthlyCalendarScheduler({
   trainerBusySlots = [],
   trainerWorkingHours,
   maxLessons,
+  onFetchAvailableTimes,
 }: MonthlyCalendarSchedulerProps) {
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [selectedTimes, setSelectedTimes] = useState<{ [key: string]: string }>(
     {},
   );
   const [currentStep, setCurrentStep] = useState<"days" | "times">("days");
+  const [isLoadingTimes, setIsLoadingTimes] = useState(false);
 
-  // İlk pazartesiyi bul
-  const getNextMonday = (): Date => {
+  // Bu haftanın pazartesisini bul (geçmişteki pazartesi olsa bile)
+  const getThisWeekMonday = (): Date => {
     const today = new Date();
-    const dayOfWeek = today.getDay();
-    const daysUntilMonday =
-      dayOfWeek === 0 ? 1 : dayOfWeek === 1 ? 7 : 8 - dayOfWeek;
-    const nextMonday = new Date(today);
-    nextMonday.setDate(today.getDate() + daysUntilMonday);
-    nextMonday.setHours(0, 0, 0, 0);
-    return nextMonday;
+    const dayOfWeek = today.getDay(); // 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
+    
+    // Pazartesi'ye gitmek için gün sayısını hesapla (Pazartesi=1)
+    const daysBack = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - daysBack);
+    monday.setHours(0, 0, 0, 0);
+    return monday;
   };
 
-  // 4 haftalık takvim oluştur
+  // Gelecek haftanın pazartesisini bul
+  const getNextWeekMonday = (): Date => {
+    const thisWeekMonday = getThisWeekMonday();
+    const nextWeekMonday = new Date(thisWeekMonday);
+    nextWeekMonday.setDate(thisWeekMonday.getDate() + 7);
+    return nextWeekMonday;
+  };
+
+  // Seçilen günlere göre gelecek haftalık takvim oluştur (sadece 1 hafta)
   const calendar = useMemo(() => {
-    const startMonday = getNextMonday();
+    const startMonday = getNextWeekMonday();
     const weeks = [];
 
-    for (let week = 0; week < 4; week++) {
-      const weekDays = [];
-      for (let day = 0; day < 7; day++) {
+    // Sadece 1 hafta (gelecek hafta)
+    const weekDays = [];
+    
+    // Seçilen günler için sadece o gün indexlerini göster
+    WEEK_DAYS.forEach((dayName, dayIndex) => {
+      if (selectedDays.includes(dayName)) {
         const date = new Date(startMonday);
-        date.setDate(startMonday.getDate() + week * 7 + day);
+        date.setDate(startMonday.getDate() + dayIndex);
         weekDays.push({
           date,
-          dayName: WEEK_DAYS[day],
-          weekNumber: week + 1,
+          dayName,
+          weekNumber: 1,
         });
       }
+    });
+
+    if (weekDays.length > 0) {
       weeks.push(weekDays);
     }
 
     return weeks;
-  }, []);
+  }, [selectedDays]);
 
   const isDayAvailable = (dayName: string): boolean => {
     if (!trainerWorkingHours) return true;
@@ -155,10 +174,25 @@ export default function MonthlyCalendarScheduler({
     return true;
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (currentStep === "days") {
-      if (selectedDays.length === lessonsPerWeek) {
-        setCurrentStep("times");
+      if (selectedDays.length > 0) {
+        // Seçilen günlere göre boş saatleri çek
+        if (onFetchAvailableTimes) {
+          setIsLoadingTimes(true);
+          try {
+            await onFetchAvailableTimes(selectedDays);
+            setCurrentStep("times");
+          } catch (error) {
+            console.error("Boş saatler yüklenirken hata:", error);
+            // Hata olsa da adıma git (fallback)
+            setCurrentStep("times");
+          } finally {
+            setIsLoadingTimes(false);
+          }
+        } else {
+          setCurrentStep("times");
+        }
       }
     } else {
       // Schedule oluştur
@@ -184,9 +218,10 @@ export default function MonthlyCalendarScheduler({
 
   const canProceed = () => {
     if (currentStep === "days") {
-      return selectedDays.length === lessonsPerWeek;
+      return selectedDays.length > 0; // En az 1 gün seçilmişse yeterli
     } else {
-      return selectedDays.every((day) => selectedTimes[day]);
+      // En az bir gün için saat seçilmişse yeterli (tüm günler için değil)
+      return Object.values(selectedTimes).some((time) => time);
     }
   };
 
@@ -228,7 +263,7 @@ export default function MonthlyCalendarScheduler({
       {currentStep === "days" ? (
         <>
           <Text className="text-white text-base font-semibold mb-3">
-            Adım 1: Haftalık {lessonsPerWeek} Gün Seçin
+            Adım 1: En Az 1 Gün Seçin (Önerilen: {lessonsPerWeek} Gün)
           </Text>
           <View className="flex-row flex-wrap gap-2 mb-4">
             {WEEK_DAYS.map((day) => {
@@ -267,7 +302,7 @@ export default function MonthlyCalendarScheduler({
             })}
           </View>
 
-          {/* 4 Haftalık Takvim Önizleme */}
+          {/* 1 Haftalık Takvim Önizleme */}
           {selectedDays.length > 0 && (
             <View className="bg-gradient-to-br from-[#21BBD5]/10 to-[#3A4857] rounded-2xl p-5 mb-4 border border-[#21BBD5]/30">
               <View className="flex-row items-center mb-4">
@@ -276,10 +311,10 @@ export default function MonthlyCalendarScheduler({
                 </View>
                 <View className="flex-1">
                   <Text className="text-white text-base font-bold">
-                    4 Haftalık Program Önizlemesi
+                    Haftalık Program Önizlemesi
                   </Text>
                   <Text className="text-gray-400 text-xs mt-1">
-                    Toplam {selectedDays.length * 4} ders
+                    Toplam {selectedDays.length} ders
                   </Text>
                 </View>
               </View>
@@ -294,10 +329,7 @@ export default function MonthlyCalendarScheduler({
                       </Text>
                     </View>
                     <Text className="text-gray-300 text-sm font-semibold">
-                      {weekIndex === 0 && "İlk Hafta"}
-                      {weekIndex === 1 && "İkinci Hafta"}
-                      {weekIndex === 2 && "Üçüncü Hafta"}
-                      {weekIndex === 3 && "Dördüncü Hafta"}
+                      Bu Hafta
                     </Text>
                     <View className="flex-1 h-px bg-gray-600 ml-3" />
                   </View>
@@ -351,20 +383,6 @@ export default function MonthlyCalendarScheduler({
                   </View>
                 </View>
               ))}
-
-              {/* Özet Bilgi */}
-              <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/50 rounded-xl p-3 mt-2">
-                <View className="flex-row items-center">
-                  <Ionicons
-                    name="information-circle"
-                    size={16}
-                    color="#21BBD5"
-                  />
-                  <Text className="text-[#21BBD5] text-xs ml-2 flex-1">
-                    Her {selectedDays.join(" ve ")} günü ders yapacaksınız
-                  </Text>
-                </View>
-              </View>
             </View>
           )}
         </>
@@ -374,9 +392,8 @@ export default function MonthlyCalendarScheduler({
             Adım 2: Her Gün İçin Ders Saati Seçin
           </Text>
           <Text className="text-gray-400 text-xs mb-4">
-            Her hafta aynı saatlerde ders yapacaksınız{" "}
             {trainerWorkingHours &&
-              `(${trainerWorkingHours.startHour}:00 - ${trainerWorkingHours.endHour}:00)`}
+              `Çalışma saatleri: ${trainerWorkingHours.startHour}:00 - ${trainerWorkingHours.endHour}:00`}
           </Text>
 
           <ScrollView className="max-h-96">
@@ -473,14 +490,23 @@ export default function MonthlyCalendarScheduler({
 
         <TouchableOpacity
           onPress={handleConfirm}
-          disabled={!canProceed()}
-          className={`flex-1 py-3 rounded-xl ${
-            canProceed() ? "bg-[#21BBD5]" : "bg-gray-600 opacity-50"
+          disabled={!canProceed() || isLoadingTimes}
+          className={`flex-1 py-3 rounded-xl flex-row items-center justify-center ${
+            canProceed() && !isLoadingTimes ? "bg-[#21BBD5]" : "bg-gray-600 opacity-50"
           }`}
         >
-          <Text className="text-white text-center font-semibold">
-            {currentStep === "days" ? "Devam Et" : "Onayla"}
-          </Text>
+          {isLoadingTimes ? (
+            <>
+              <ActivityIndicator color="white" size="small" style={{ marginRight: 8 }} />
+              <Text className="text-white text-center font-semibold">
+                Yükleniyor...
+              </Text>
+            </>
+          ) : (
+            <Text className="text-white text-center font-semibold">
+              {currentStep === "days" ? "Devam Et" : "Onayla"}
+            </Text>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -490,8 +516,8 @@ export default function MonthlyCalendarScheduler({
           <Ionicons name="information-circle" size={16} color="#60A5FA" />
           <Text className="text-blue-200 text-xs ml-2 flex-1">
             {currentStep === "days"
-              ? `Haftada ${lessonsPerWeek} gün seçmelisiniz. Bu günler 4 hafta boyunca tekrarlanacak.`
-              : "Antrenörün dolu olduğu saatler kırmızı ile gösterilmiştir. Seçtiğiniz saatler her hafta aynı olacaktır."}
+              ? `En az ${Math.min(1, lessonsPerWeek)} gün seçebilirsiniz. Gelecek haftadan başlayacak.`
+              : "Antrenörün dolu olduğu saatler kırmızı ile gösterilmiştir."}
           </Text>
         </View>
       </View>

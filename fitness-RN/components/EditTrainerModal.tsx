@@ -56,7 +56,21 @@ export default function EditTrainerModal({
   const [offersGroupLessons, setOffersGroupLessons] = useState(false);
   const [monthlyPrivateLessonHours, setMonthlyPrivateLessonHours] =
     useState("");
+
+  // monthlyPrivateLessonHours'u güncellerken capacity'yi de güncelle (backend bağlantısı için)
   const [capacity, setCapacity] = useState<number>(0);
+
+  const handleMonthlyPrivateLessonHoursChange = (value: string) => {
+    setMonthlyPrivateLessonHours(value);
+    if (value) {
+      setCapacity(parseInt(value) || 0);
+    } else {
+      setCapacity(0);
+    }
+  };
+
+  // Uzmanlık alanı arama için state
+  const [uzmanlikSearch, setUzmanlikSearch] = useState<string>("");
 
   const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([
     "Kilo Verme",
@@ -67,6 +81,28 @@ export default function EditTrainerModal({
     "Fonksiyonel Antrenman",
     "Crossfit",
     "Beslenme Koçluğu",
+    "Rehabilitasyon",
+    "Esneklik ve Mobilite",
+    "Yüksek Yoğunluklu Antrenman (HIIT)",
+    "Güç Antrenmanı",
+    "Aerobik",
+    "Zumba",
+    "Spinning",
+    "TRX",
+    "Kettlebell",
+    "Boks",
+    "Kickboks",
+    "Muay Thai",
+    "Yüzme Antrenmanı",
+    "Koşu Koçluğu",
+    "Triatlon Antrenmanı",
+    "Hamilelik ve Postpartum",
+    "Yaşlılar için Antrenman",
+    "Çocuklar için Antrenman",
+    "Spor Performansı",
+    "Yaralanma Sonrası İyileşme",
+    "Duruş Düzeltme",
+    "Ağırlık Kaldırma (Weightlifting)",
   ]);
 
   const days = [
@@ -101,13 +137,15 @@ export default function EditTrainerModal({
       setLeaveStartDate("");
       setLeaveEndDate("");
       setPhoto(trainer.photo || null);
-      setCapacity(typeof trainer.capacity === "number" ? trainer.capacity : 0);
+      // monthlyPrivateLessonHours ve capacity aynı değeri temsil ediyor
+      // Service'ten hata gelmişse, capacity'den al
+      const hours =
+        (trainer.monthlyPrivateLessonHours || trainer.capacity) ?? 0;
+      setMonthlyPrivateLessonHours(hours.toString());
+      setCapacity(typeof hours === "number" ? hours : 0);
       setAvailability(trainer.availability || []); // Müsaitlik günlerini set et
       setOffersPrivateLessons(trainer.offersPrivateLessons || false);
       setOffersGroupLessons(trainer.offersGroupLessons || false);
-      setMonthlyPrivateLessonHours(
-        trainer.monthlyPrivateLessonHours?.toString() || "",
-      );
     } else {
       setFirstName("");
       setLastName("");
@@ -564,52 +602,100 @@ export default function EditTrainerModal({
 
             {/* Uzmanlık Alanı */}
             <View className="mb-6">
-              <Text className="text-white text-lg font-bold mb-4">
-                Uzmanlık Alanları
-              </Text>
-              <Text className="text-gray-400 text-sm mb-3">
-                Antrenörün uzmanlık alanlarını seçin (Birden fazla seçilebilir)
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {availableSpecialties.map((spec) => (
-                  <TouchableOpacity
-                    key={spec}
-                    className={`px-4 py-2 rounded-full mb-2 ${
-                      selectedSpecialties.includes(spec)
-                        ? "bg-[#21BBD5]"
-                        : "bg-[#3A4857] border border-gray-600"
-                    }`}
-                    onPress={() => toggleSpecialty(spec)}
-                  >
-                    <View className="flex-row items-center">
-                      {selectedSpecialties.includes(spec) && (
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={16}
-                          color="white"
-                          style={{ marginRight: 6 }}
-                        />
-                      )}
-                      <Text
-                        className={`text-sm ${
-                          selectedSpecialties.includes(spec)
-                            ? "text-white font-semibold"
-                            : "text-gray-300"
-                        }`}
-                      >
-                        {spec}
+              <View className="mb-4">
+                <Text className="text-white text-base font-semibold mb-1">
+                  Uzmanlık Alanları
+                </Text>
+                <Text className="text-gray-400 text-xs">
+                  Antrenörün uzmanlıklarını seçin (Birden fazla seçilebilir)
+                </Text>
+              </View>
+
+              {/* Arama Alanı */}
+              <View className="mb-3 flex-row items-center bg-[#3A4857] rounded-lg px-3 py-2 border border-[#4A5A6E]">
+                <Ionicons name="search" size={18} color="#9CA3AF" />
+                <RNTextInput
+                  placeholder="Uzmanlık ara..."
+                  placeholderTextColor="#6B7280"
+                  value={uzmanlikSearch}
+                  onChangeText={setUzmanlikSearch}
+                  className="flex-1 text-white ml-2"
+                />
+                {uzmanlikSearch.length > 0 && (
+                  <TouchableOpacity onPress={() => setUzmanlikSearch("")}>
+                    <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Uzmanlık Seçim Listesi - Scrollable Dropdown */}
+              <ScrollView
+                className="h-64 bg-[#3A4857] rounded-xl border border-[#4A5A6E]"
+                showsVerticalScrollIndicator={true}
+                scrollIndicatorInsets={{ right: 0 }}
+              >
+                <View className="p-2">
+                  {availableSpecialties
+                    .filter((spec) =>
+                      spec.toLowerCase().includes(uzmanlikSearch.toLowerCase()),
+                    )
+                    .map((spec) => {
+                      const isSelected = selectedSpecialties.includes(spec);
+                      return (
+                        <TouchableOpacity
+                          key={spec}
+                          className={`px-4 py-3 rounded-lg mb-2 border-2 transition-all flex-row items-center bg-[#2A2C38] ${
+                            isSelected ? "border-[#21BBD5]" : "border-[#4A5A6E]"
+                          }`}
+                          onPress={() => toggleSpecialty(spec)}
+                          activeOpacity={0.7}
+                        >
+                          {isSelected && (
+                            <Ionicons
+                              name="checkmark-circle"
+                              size={18}
+                              color="#21BBD5"
+                              style={{ marginRight: 12 }}
+                            />
+                          )}
+                          <Text
+                            className={`text-sm font-medium flex-1 ${
+                              isSelected ? "text-[#21BBD5]" : "text-gray-300"
+                            }`}
+                          >
+                            {spec}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  {availableSpecialties.filter((spec) =>
+                    spec.toLowerCase().includes(uzmanlikSearch.toLowerCase()),
+                  ).length === 0 && (
+                    <View className="p-4 items-center justify-center">
+                      <Text className="text-gray-400 text-sm">
+                        Sonuç bulunamadı
                       </Text>
                     </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                  )}
+                </View>
+              </ScrollView>
+
+              {/* Seçili Uzmanlıklar Özeti */}
               {selectedSpecialties.length > 0 && (
-                <View className="mt-4 p-3 bg-[#21BBD5]/10 rounded-xl border border-[#21BBD5]/30">
-                  <Text className="text-[#21BBD5] text-xs font-medium mb-1">
-                    Seçili Uzmanlıklar ({selectedSpecialties.length})
-                  </Text>
-                  <Text className="text-white text-sm">
-                    {selectedSpecialties.join(", ")}
+                <View className="p-4 bg-gradient-to-b from-[#21BBD5]/15 to-[#21BBD5]/5 rounded-2xl border border-[#21BBD5]/40">
+                  <View className="flex-row items-center mb-2">
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={16}
+                      color="#21BBD5"
+                      style={{ marginRight: 8 }}
+                    />
+                    <Text className="text-[#21BBD5] text-xs font-bold tracking-wider">
+                      SEÇİLİ UZMANLIKLARI ({selectedSpecialties.length})
+                    </Text>
+                  </View>
+                  <Text className="text-white text-sm leading-5">
+                    {selectedSpecialties.join(" • ")}
                   </Text>
                 </View>
               )}
@@ -672,7 +758,7 @@ export default function EditTrainerModal({
                   <RNTextInput
                     className="flex-1 text-white ml-3"
                     value={monthlyPrivateLessonHours}
-                    onChangeText={setMonthlyPrivateLessonHours}
+                    onChangeText={handleMonthlyPrivateLessonHoursChange}
                     placeholder="8"
                     keyboardType="numeric"
                     placeholderTextColor="#9CA3AF"

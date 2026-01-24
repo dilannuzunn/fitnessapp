@@ -77,6 +77,11 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
     // Garanti olsun diye sayı stringi gönderelim.
     formData.append("İzinDurumu", data.onLeave ? "0" : "1");
 
+    // Aylık Üye Kapasitesi / Aylık Özel Ders Saati
+    // Frontend'den gelen monthlyPrivateLessonHours veya capacity değerini kullan
+    const capacity = data.monthlyPrivateLessonHours ?? data.capacity ?? 0;
+    formData.append("AylikUyeKapasitesi", capacity.toString());
+
     // Sertifika PDF Dosyası
     if (data.certificationFile && typeof data.certificationFile === "string") {
       // URI'den file object'i oluştur
@@ -229,7 +234,7 @@ export const mapTrainerResponseToFrontend = (
     hourlyRate: trainer.AntrenorBilgi?.SaatlikUcret?.toString() || "0",
     certification: trainer.AntrenorBilgi?.SertifikaYolu,
     capacity: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
-    monthlyPrivateLessonHours: 0,
+    monthlyPrivateLessonHours: trainer.AntrenorBilgi?.AylikUyeKapasitesi || 0,
     availability: availability,
     Soyad: undefined,
     Ad: undefined,

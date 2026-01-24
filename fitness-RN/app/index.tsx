@@ -79,7 +79,7 @@ export default function HomeScreen() {
   return (
     <View className="flex-1 bg-[#2A2C38] items-center justify-center px-6">
       <Text className="text-[#21BBD5] text-6xl font-bold text-center mb-4">
-        DidPoolFit
+        DIDOFIT
       </Text>
 
       <Text className="text-white text-[14px] font-medium mb-8">

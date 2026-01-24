@@ -10,8 +10,11 @@ import type { TrainerPrivateLesson } from "@/services/trainer/trainerPrivateLess
 
 export default function OzelDersDetayScreen() {
   const { studentName } = useLocalSearchParams<{ studentName: string }>();
-  const { privateLessons: lessonSessions, loading: isLoading, loadScheduledLessons } =
-    useTrainerPrivateLessonStore();
+  const {
+    privateLessons: lessonSessions,
+    loading: isLoading,
+    loadScheduledLessons,
+  } = useTrainerPrivateLessonStore();
 
   useEffect(() => {
     loadScheduledLessons();
@@ -20,7 +23,7 @@ export default function OzelDersDetayScreen() {
   // Eğer öğrenci adı belirtilmişse sadece o öğrencinin derslerini göster
   const filteredLessons = studentName
     ? lessonSessions.filter((lesson) =>
-        lesson.studentName?.toLowerCase().includes(studentName.toLowerCase())
+        lesson.studentName?.toLowerCase().includes(studentName.toLowerCase()),
       )
     : lessonSessions;
 
@@ -29,52 +32,20 @@ export default function OzelDersDetayScreen() {
   };
 
   const renderLessonCard = (item: TrainerPrivateLesson) => (
-    <View
-      key={item.id}
-      style={{
-        backgroundColor: "#3A4857",
-        borderRadius: 16,
-        padding: 20,
-        marginBottom: 16,
-      }}
-    >
+    <View key={item.id} className="bg-[#3A4857] rounded-2xl p-5 mb-4">
       {/* Lesson Detayları */}
       <View>
-        <Text
-          style={{
-            color: "white",
-            fontSize: 18,
-            fontWeight: "bold",
-            marginBottom: 4,
-          }}
-        >
+        <Text className="text-white text-lg font-bold mb-1">
           {item.studentName || studentName}
         </Text>
-        <Text
-          style={{
-            color: "#9CA3AF",
-            fontSize: 14,
-            marginBottom: 8,
-          }}
-        >
+        <Text className="text-gray-400 text-sm mb-2">
           {item.date} • {item.time}
         </Text>
 
         {/* Hedef */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-          }}
-        >
+        <View className="flex-row items-center">
           <Ionicons name="flag-outline" size={14} color="#21BBD5" />
-          <Text
-            style={{
-              color: "#D1D5DB",
-              fontSize: 13,
-              marginLeft: 6,
-            }}
-          >
+          <Text className="text-gray-300 text-xs ml-1.5">
             Hedef: {item.goal}
           </Text>
         </View>
@@ -83,65 +54,31 @@ export default function OzelDersDetayScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#2A2C38" }}>
+    <View className="flex-1 bg-[#2A2C38]">
       <PageHeader
         title="Derslerim"
         showBackButton={true}
         showMenuButton={false}
       />
 
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Özel Derslerim Başlığı */}
-        <View
-          style={{
-            marginHorizontal: 24,
-            marginTop: 20,
-            marginBottom: 24,
-          }}
-        >
-          <Text
-            style={{
-              color: "white",
-              fontSize: 20,
-              fontWeight: "bold",
-            }}
-          >
-            Özel Derslerim
-          </Text>
+        <View className="mx-6 mt-5 mb-6">
+          <Text className="text-white text-xl font-bold">Özel Derslerim</Text>
         </View>
 
         {/* Dersler Listesi */}
-        <View style={{ marginHorizontal: 24, marginBottom: 100 }}>
+        <View className="mx-6 mb-24">
           {isLoading ? (
-            <View
-              style={{
-                flex: 1,
-                justifyContent: "center",
-                alignItems: "center",
-                padding: 40,
-              }}
-            >
-              <Text style={{ color: "#9CA3AF", textAlign: "center" }}>
+            <View className="flex-1 justify-center items-center py-10">
+              <Text className="text-gray-400 text-center">
                 Planlanmış dersler yükleniyor...
               </Text>
             </View>
           ) : filteredLessons.length === 0 ? (
-            <View
-              style={{
-                flex: 1,
-                justifyContent: "center",
-                alignItems: "center",
-                padding: 40,
-              }}
-            >
+            <View className="flex-1 justify-center items-center py-10">
               <Ionicons name="calendar-outline" size={64} color="#6B7280" />
-              <Text
-                style={{
-                  color: "#9CA3AF",
-                  textAlign: "center",
-                  marginTop: 16,
-                }}
-              >
+              <Text className="text-gray-400 text-center mt-4">
                 {studentName
                   ? `${studentName} için planlanmış ders bulunamadı`
                   : "Henüz planlanmış ders bulunmuyor"}

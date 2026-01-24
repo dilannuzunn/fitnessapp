@@ -34,6 +34,7 @@ namespace FitnessApp.Dto
     {
         public string? Ad { get; set; }
         public string? Soyad { get; set; }
+        public string? Fotograf { get; set; } // Kullanıcı fotoğrafı
     }
 
     public class AntrenorDersOzetDto

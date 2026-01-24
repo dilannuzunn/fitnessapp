@@ -18,6 +18,7 @@ export interface ApiGrupDers {
     Son5Katilimci: {
       Ad: string;
       Soyad: string;
+      Fotograf?: string | null;
     }[];
   }[];
 }
@@ -31,14 +32,22 @@ export interface TrainerGroupClass {
   capacity: number;
   currentStudents: number;
   description: string;
-  participants: string[];
+  participants: {
+    ad: string;
+    soyad: string;
+    fotograf?: string | null;
+  }[];
   dersGunleriDetay: {
     gun: string;
     baslangicSaati: string;
     bitisSaati: string;
     tarih: string;
     katilimciSayisi: number;
-    son5Katilimci: string[];
+    son5Katilimci: {
+      ad: string;
+      soyad: string;
+      fotograf?: string | null;
+    }[];
   }[];
 }
 
@@ -86,7 +95,11 @@ export const mapApiGrupDersToFrontend = (
 
   const nearestParticipants = closestDay
     ? (closestDay.Son5Katilimci || []).map(
-        (k) => `${k.Ad || ""} ${k.Soyad || ""}`
+        (k) => ({
+          ad: k.Ad || "",
+          soyad: k.Soyad || "",
+          fotograf: k.Fotograf
+        })
       )
     : [];
 
@@ -125,7 +138,11 @@ export const mapApiGrupDersToFrontend = (
       tarih: g.Tarih ? new Date(g.Tarih).toLocaleDateString("tr-TR") : "-",
       katilimciSayisi: g.KatilimciSayisi || 0,
       son5Katilimci: (g.Son5Katilimci || []).map(
-        (k) => `${k.Ad || ""} ${k.Soyad || ""}`
+        (k) => ({
+          ad: k.Ad || "",
+          soyad: k.Soyad || "",
+          fotograf: k.Fotograf
+        })
       ),
     })),
   };

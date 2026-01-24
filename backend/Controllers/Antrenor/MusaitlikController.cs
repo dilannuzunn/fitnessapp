@@ -36,7 +36,7 @@ public class MusaitlikController : ControllerBase
         DateTime gelecekPazartesi = DateTime.Now.AddDays(pazarGuneKadar + 1).Date;
 
         // DTO'dan gelen gün ismine göre offset (gün farkı) belirleyelim
-        int gunOffset = dto.GunAdi.ToLower() switch
+        int gunOffset = (dto.GunAdi?.ToLower()) switch
         {
             "pazartesi" => 0,
             "salı" => 1,
@@ -53,6 +53,9 @@ public class MusaitlikController : ControllerBase
 
         // Hedeflenen Gerçek Takvim Tarihi
         DateTime hedefTarih = gelecekPazartesi.AddDays(gunOffset);
+
+        if (string.IsNullOrEmpty(dto.GunAdi))
+            return BadRequest(new { success = false, message = "Gün adı boş olamaz." });
 
         // 3. Çalışma Günü Tanımı Kontrolü (VT'deki AntrenorCalismaGunleri tablosundan)
         bool calismaGunuMu = await _context.AntrenorCalismaGunleri
@@ -108,10 +111,6 @@ public class MusaitlikController : ControllerBase
             message = $"Önümüzdeki hafta {dto.GunAdi} ({hedefTarih:dd.MM.yyyy}) günü için programınız başarıyla eklendi."
         });
     }
-
-
-
-
 
     [HttpGet("haftalik-ozet-takvim")]
     public async Task<IActionResult> GetHaftalikOzetTakvim()
@@ -174,14 +173,16 @@ public class MusaitlikController : ControllerBase
         // Slotları günlere göre gruplayarak listeliyoruz
         var haftalikTakvim = filtrelenmişSlotlar
             .GroupBy(s => s.Tarih.Date)
-            .Select(g => new GunlukPlanDto
+            .Select(g => new FitnessApp.Dto.GunlukPlanDto
             {
                 Tarih = g.Key,
                 GunAdi = g.Key.ToString("dddd", new System.Globalization.CultureInfo("tr-TR")),
-                Slotlar = g.Select(s => new SlotDto
+                Slotlar = g.Select(s => new FitnessApp.Dto.SlotDto
                 {
+                    Id = s.Id, // Müsaitlik ID'sini ekle
                     Baslangic = s.BaslangicSaati,
                     Bitis = s.BitisSaati,
+                    DoluMu = false // Müsaitlik slotları henüz dolu değil
                 }).ToList()
             }).ToList();
 
@@ -222,6 +223,81 @@ public class MusaitlikController : ControllerBase
             .ToList();
 
         return Ok(new { success = true, gunler = siraliGunler });
+    }
+
+    [HttpDelete("musaitlik-sil/{id}")]
+    public async Task<IActionResult> MusaitlikSil(int id)
+    {
+        try
+        {
+            // 1. Kullanıcı ve Yetki Kontrolü
+            if (HttpContext.Items["User"] is not Kullanici user)
+                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
+
+            if (user.rol != rol_tipi.antrenor)
+                return Forbid("Bu işlem için antrenör olmalısınız.");
+
+            int antrenorId = user.kullanici_id;
+
+            // 2. Müsaitlik kaydını bul
+            var musaitlikPlani = await _context.AntrenorMusaitlikPlanlamalari
+                .FirstOrDefaultAsync(p => p.Id == id && p.AntrenorId == antrenorId);
+
+            if (musaitlikPlani == null)
+                return NotFound(new { 
+                    success = false, 
+                    message = $"Müsaitlik kaydı bulunamadı (ID: {id}, AntrenorID: {antrenorId})" 
+                });
+
+            // 3. Bu müsaitlik saatinde alınmış randevuları bul ve iptal et
+            var ilgiliRandevular = await _context.randevular
+                .Where(r => r.AntrenorId == antrenorId &&
+                           r.BaslangicZamani.Date == musaitlikPlani.Tarih.Date &&
+                           r.BaslangicZamani.TimeOfDay >= musaitlikPlani.BaslangicSaati &&
+                           r.BaslangicZamani.TimeOfDay < musaitlikPlani.BitisSaati)
+                .ToListAsync();
+
+            // İptal edilebilir randevuları işaretle
+            int iptalEdilen = 0;
+            if (ilgiliRandevular.Any())
+            {
+                foreach (var randevu in ilgiliRandevular)
+                {
+                    // Sadece "Beklemede" veya "Onaylandı" durumundaki randevuları iptal et
+                    if (randevu.Durum == randevu_durum_enum.beklemede || 
+                        randevu.Durum == randevu_durum_enum.onaylandi)
+                    {
+                        randevu.Durum = randevu_durum_enum.iptal;
+                        iptalEdilen++;
+                    }
+                }
+            }
+
+            // 4. Müsaitlik kaydını sil
+            _context.AntrenorMusaitlikPlanlamalari.Remove(musaitlikPlani);
+            
+            // Tüm değişiklikleri kaydet (randevu durumu değişiklikleri ve müsaitlik silme)
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                success = true,
+                message = $"Müsaitlik başarıyla silindi.",
+                iptalEdilenRandevuSayisi = iptalEdilen,
+                detay = iptalEdilen > 0 
+                    ? $"{iptalEdilen} adet randevu iptal edildi."
+                    : "Bu saatte yapılacak randevu yoktu."
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new 
+            { 
+                success = false, 
+                message = $"Silme işleminde hata: {ex.Message}",
+                innerException = ex.InnerException?.Message
+            });
+        }
     }
 
     // Günleri sıralamak için yardımcı metod

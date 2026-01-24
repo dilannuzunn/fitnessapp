@@ -149,9 +149,10 @@ namespace FitnessApp.Dto
 
     public class SlotDto
     {
+        public int Id { get; set; } // Müsaitlik ID'si - silme işlemi için lazım
         public TimeSpan Baslangic { get; set; }
         public TimeSpan Bitis { get; set; }
-        public bool DoluMu { get; set; }
+        public bool DoluMu { get; set; } = false; // Default olarak false
     }
 
     public class AntrenorTelafiPaneliDto

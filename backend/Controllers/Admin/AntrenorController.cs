@@ -4,6 +4,8 @@ using FitnessApp.Helpers;
 using backend.Models;
 using static FitnessApp.Enums.Enums;
 
+#nullable disable
+
 [ApiController]
 [Route("api/admin/[controller]")]
 public class AntrenorController : ControllerBase
@@ -118,16 +120,21 @@ public class AntrenorController : ControllerBase
                     SertifikaYolu = k.antrenorbilgi.sertifika_yolu,
                     AylikUyeKapasitesi = k.antrenorbilgi.aylik_uye_kapasitesi,
 
-                    Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar
-                        .Select(x => x.Uzmanlik.Adi)
-                        .ToList(),
+                    Uzmanliklar = k.antrenorbilgi.AntrenorUzmanliklar == null || k.antrenorbilgi.AntrenorUzmanliklar.Count == 0
+                        ? new List<string>()
+                        : k.antrenorbilgi.AntrenorUzmanliklar
+                            .Select(x => x.Uzmanlik != null ? x.Uzmanlik.Adi : "")
+                            .Where(x => !string.IsNullOrEmpty(x))
+                            .ToList(),
 
-                    CalismaGunleri = k.antrenorbilgi.AntrenorCalismaGunleri
-                        .Select(g => new AntrenorGunleriDto
-                        {
-                            Gun = g.Gun,
-                        })
-                        .ToList()
+                    CalismaGunleri = k.antrenorbilgi.AntrenorCalismaGunleri == null || k.antrenorbilgi.AntrenorCalismaGunleri.Count == 0
+                        ? new List<AntrenorGunleriDto>()
+                        : k.antrenorbilgi.AntrenorCalismaGunleri
+                            .Select(g => new AntrenorGunleriDto
+                            {
+                                Gun = g.Gun,
+                            })
+                            .ToList()
                 }
             })
             .FirstOrDefaultAsync();

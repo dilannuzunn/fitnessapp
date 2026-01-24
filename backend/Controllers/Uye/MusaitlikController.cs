@@ -1,8 +1,7 @@
+
 using backend.Dto;
 using backend.Models;
 using FitnessApp.Data;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using static FitnessApp.Enums.Enums;
 

@@ -21,15 +21,27 @@ namespace FitnessApp.Controllers.Antrenor
         // Sistem tarihinden başlayarak dersin hangi günü için o haftanın tarihini hesapla
         private static DateTime GetNextOccurrenceDate(string day)
         {
-            var dayOfWeek = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.DayNames;
-            var dayIndex = System.Array.IndexOf(dayOfWeek, day ?? "");
+            if (string.IsNullOrWhiteSpace(day))
+                return DateTime.Now;
 
-            if (dayIndex == -1)
+            // Türkçe gün isimleri mapping
+            var dayMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Pazartesi", 1 },
+                { "Salı", 2 },
+                { "Çarşamba", 3 },
+                { "Perşembe", 4 },
+                { "Cuma", 5 },
+                { "Cumartesi", 6 },
+                { "Pazar", 0 }
+            };
+
+            if (!dayMap.TryGetValue(day, out var targetDayOfWeek))
                 return DateTime.Now;
 
             var today = DateTime.Now;
             var todayDayOfWeek = (int)today.DayOfWeek;
-            var diff = dayIndex - todayDayOfWeek;
+            var diff = targetDayOfWeek - todayDayOfWeek;
 
             // Eğer gün geçmiş ise bir sonraki haftanın o günü
             if (diff <= 0)
@@ -94,7 +106,8 @@ namespace FitnessApp.Controllers.Antrenor
                             .Select(k => new KatilimciDto
                             {
                                 Ad = k.Kullanici?.ad,
-                                Soyad = k.Kullanici?.soyad
+                                Soyad = k.Kullanici?.soyad,
+                                Fotograf = k.Kullanici?.Fotograf
                             })
                             .ToList()
                     });
@@ -148,6 +161,7 @@ namespace FitnessApp.Controllers.Antrenor
                 {
                     ad = k.Kullanici!.ad,
                     soyad = k.Kullanici!.soyad,
+                    fotograf = k.Kullanici!.Fotograf
                 })
                 .ToListAsync();
 

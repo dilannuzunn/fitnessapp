@@ -6,9 +6,11 @@ export interface ApiPrivateLesson {
   RandevuId: number;
   Baslangic: string;
   Bitis: string;
-  Antrenor?: string;
-  Uye?: string;
-  Durum: number | string;
+  AntrenorAdSoyad?: string;
+  UyeAdSoyad?: string;
+  Durum: string;
+  TarihMetin?: string;
+  SaatMetin?: string;
 }
 
 // Frontend özel ders tipi - birden fazla saat dilimi içerebilir
@@ -88,7 +90,7 @@ export const groupLessonsByStudent = (
 
   // Öğrenci adına göre grupla
   items.forEach((item) => {
-    const key = `${item.Uye || "Bilinmiyor"}`;
+    const key = `${item.UyeAdSoyad || "Bilinmiyor"}`;
     if (!grouped.has(key)) {
       grouped.set(key, []);
     }

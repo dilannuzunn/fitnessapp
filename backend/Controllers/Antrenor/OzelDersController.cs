@@ -19,105 +19,64 @@ namespace FitnessApp.Controllers.Antrenor
         [HttpGet("ozel-derslerim")]
         public async Task<IActionResult> GetOzelDerslerim()
         {
-            try
+            var user = HttpContext.Items["User"] as Kullanici;
+
+            if (user == null)
+                return Unauthorized("Token geçersiz.");
+
+            var antrenorId = user.kullanici_id;
+
+            var query = await _context.randevular
+                .Where(r => r.AntrenorId == antrenorId)
+                .Include(r => r.Antrenor)
+                .Include(r => r.Randevuuye)
+                    .ThenInclude(ru => ru.Uye)
+                .ToListAsync();
+
+            var result = query.Select(r => new
             {
-                Console.WriteLine("GetOzelDerslerim başlatıldı");
-                
-                var user = HttpContext.Items["User"] as Kullanici;
-                Console.WriteLine($"User kontrol edildi: {(user != null ? "Var" : "Yok")}");
+                RandevuId = r.RandevuId,
+                Baslangic = r.BaslangicZamani,
+                Bitis = r.BitisZamani,
+                Antrenor = $"{user.ad} {user.soyad}",
+                Uye = r.Randevuuye?.Uye != null
+                        ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
+                        : null,
+                Durum = r.Durum
+            }).ToList();
 
-                if (user == null)
-                {
-                    Console.WriteLine("Token geçersiz - Unauthorized dönüyor");
-                    return Unauthorized("Token geçersiz.");
-                }
-
-                var antrenorId = user.kullanici_id;
-                Console.WriteLine($"AntrenorId: {antrenorId}");
-
-                Console.WriteLine("Veritabanı sorgusu başlatılıyor...");
-                var query = await _context.randevular
-                    .Where(r => r.AntrenorId == antrenorId)
-                    .Include(r => r.Antrenor)
-                    .Include(r => r.Randevuuye)
-                        .ThenInclude(ru => ru.Uye)
-                    .ToListAsync();
-
-                Console.WriteLine($"Sorgu tamamlandı. Bulunan randevu sayısı: {query.Count}");
-
-                var result = query.Select(r => new
-                {
-                    RandevuId = r.RandevuId,
-                    Baslangic = r.BaslangicZamani,
-                    Bitis = r.BitisZamani,
-                    Antrenor = $"{user.ad} {user.soyad}",
-                    Uye = r.Randevuuye?.Uye != null
-                            ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
-                            : null,
-                    Durum = r.Durum
-                }).ToList();
-
-                Console.WriteLine($"Result oluşturuldu. Döndürülen kayıt sayısı: {result.Count}");
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"GetOzelDerslerim hatası: {ex.Message}");
-                Console.WriteLine($"StackTrace: {ex.StackTrace}");
-                return StatusCode(500, new { error = ex.Message, details = ex.StackTrace });
-            }
+            return Ok(result);
         }
         [HttpGet("planlanmis")]
         public async Task<IActionResult> GetPlanlanmisOzelDerslerim()
         {
-            try
+            var user = HttpContext.Items["User"] as Kullanici;
+            
+            if (user == null)
+                return Unauthorized("Token geçersiz.");
+
+            int antrenorId = user.kullanici_id;
+
+            var list = await _context.randevular
+                .Where(r =>
+                    r.AntrenorId == antrenorId &&
+                    r.Durum == randevu_durum_enum.beklemede)
+                .Include(r => r.Randevuuye).ThenInclude(ru => ru.Uye)
+                .ToListAsync();
+
+            var result = list.Select(r => new
             {
-                Console.WriteLine("GetPlanlanmisOzelDerslerim başlatıldı");
-                
-                var user = HttpContext.Items["User"] as Kullanici;
-                Console.WriteLine($"User kontrol edildi: {(user != null ? "Var" : "Yok")}");
-                
-                if (user == null)
-                {
-                    Console.WriteLine("Token geçersiz - Unauthorized dönüyor");
-                    return Unauthorized("Token geçersiz.");
-                }
+                RandevuId = r.RandevuId,
+                Baslangic = r.BaslangicZamani,
+                Bitis = r.BitisZamani,
+                Antrenor = $"{user.ad} {user.soyad}",
+                Uye = r.Randevuuye?.Uye != null
+                    ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
+                    : null,
+                Durum = r.Durum
+            }).ToList();
 
-                int antrenorId = user.kullanici_id;
-                Console.WriteLine($"AntrenorId: {antrenorId}");
-                Console.WriteLine($"Aranacak durum: {randevu_durum_enum.beklemede}");
-
-                Console.WriteLine("Planlanmış randevular için veritabanı sorgusu başlatılıyor...");
-                var list = await _context.randevular
-                    .Where(r =>
-                        r.AntrenorId == antrenorId &&
-                        r.Durum == randevu_durum_enum.beklemede)
-                    .Include(r => r.Randevuuye).ThenInclude(ru => ru.Uye)
-                    .ToListAsync();
-
-                Console.WriteLine($"Planlanmış randevular sorgusu tamamlandı. Bulunan sayı: {list.Count}");
-
-                var result = list.Select(r => new
-                {
-                    RandevuId = r.RandevuId,
-                    Baslangic = r.BaslangicZamani,
-                    Bitis = r.BitisZamani,
-                    Antrenor = $"{user.ad} {user.soyad}",
-                    Uye = r.Randevuuye?.Uye != null
-                        ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
-                        : null,
-                    Durum = r.Durum
-                }).ToList();
-
-                Console.WriteLine($"Planlanmış result oluşturuldu. Döndürülen kayıt sayısı: {result.Count}");
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"GetPlanlanmisOzelDerslerim hatası: {ex.Message}");
-                Console.WriteLine($"StackTrace: {ex.StackTrace}");
-                return StatusCode(500, new { error = ex.Message, details = ex.StackTrace });
-            }
+            return Ok(result);
         }
 
         [HttpGet("tamamlanan")]

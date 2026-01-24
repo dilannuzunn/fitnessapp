@@ -154,5 +154,13 @@ namespace FitnessApp.Dto
         public bool DoluMu { get; set; }
     }
 
+    public class AntrenorTelafiPaneliDto
+    {
+        public List<TelafiDersDto> Bekleyenler { get; set; } // Üye tarih seçmedi
+        public List<TelafiDersDto> Planlananlar { get; set; } // Onay bekliyor
+        public List<TelafiDersDto> Tamamlananlar { get; set; } // Geçmiş/Onaylı
+    }
+
+
 
 }

@@ -10,14 +10,20 @@ namespace backend.Models
         public int UyeId { get; set; }
         [Column("ders_id")]
         public int DersId { get; set; }
-        [Column("son_kullanim_suresi")]
+        [Column("yeni_randevu_id")]
+        public int? YeniRandevuId { get; set; } 
+        [Column("son_kullanim_süresi")]
         public DateTime SonKullanimSuresi { get; set; }
-        [Column("kullanildi_mi")]
-        public bool kullanildiMi { get; set; } = false;
-        [Column("olusturma_tarihi")]
+        [Column("oluşturulma_zamani")]
         public DateTime OlusturmaTarihi { get; set; }
+        [Column("kullanildi_mi")]
+        public bool KullandildiMi { get; set; }
 
         public virtual Kullanici Uye { get; set; }
-        public virtual Randevular Ders { get; set; }
+        [ForeignKey("DersId")]
+        public virtual Randevular OrijinalDers { get; set; }
+
+        [ForeignKey("YeniRandevuId")]
+        public virtual Randevular YeniRandevu { get; set; }
     }
 }

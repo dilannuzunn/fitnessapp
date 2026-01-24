@@ -51,14 +51,14 @@ export default function TrainerScreen() {
       // Giriş yapan kullanıcının ID'sini al
       const userStr = await AsyncStorage.getItem("authUser");
       const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.kullanici_id || "17"; // fallback
+      const userId = user?.kullanici_id || "33"; // fallback - test antrenör ID'si
 
       console.log("🔐 Token:", token);
       console.log("👤 User ID:", userId);
 
       // Trainer bilgilerini ve bildirim sayısını paralel olarak getir
       const [data, notificationCount] = await Promise.all([
-        apiClient.get<any>(`/admin/Antrenor/${userId}`),
+        apiClient.get<any>(`/admin/antrenor/${userId}`),
         trainerNotificationService.getUnreadCount(),
       ]);
 
@@ -177,9 +177,9 @@ export default function TrainerScreen() {
             >
               <Ionicons name="notifications-outline" size={24} color="white" />
               {unreadCount > 0 && (
-                <View className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full items-center justify-center">
+                <View className="absolute -top-2 -right-2 bg-red-500 rounded-full items-center justify-center px-1.5 py-0.5 min-w-5 h-5">
                   <Text className="text-white text-xs font-bold">
-                    {unreadCount > 99 ? "99" : unreadCount}
+                    {unreadCount}
                   </Text>
                 </View>
               )}

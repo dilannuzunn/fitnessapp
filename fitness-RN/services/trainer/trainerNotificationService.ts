@@ -45,11 +45,11 @@ export const trainerNotificationService = {
       const response = await apiClient.get<UnreadCountResponse>(
         "/Bildirimler/okunmamis-sayi",
       );
-      console.log("✅ Okunmamış sayı:", response.okunmamis);
-      return response.okunmamis;
+      console.log("✅ Okunmamış sayı:", response?.okunmamis);
+      return response?.okunmamis || 0;
     } catch (error) {
       console.error("❌ Okunmamış sayı getirme hatası:", error);
-      return 0;
+      return 0; // Hata durumunda 0 döndür
     }
   },
 

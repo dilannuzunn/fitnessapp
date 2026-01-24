@@ -18,12 +18,13 @@ import type { TrainerPrivateLesson } from "@/services/trainer/trainerPrivateLess
 
 export default function OzelDerslerScreen() {
   const [selectedFilter, setSelectedFilter] = useState<
-    "all" | "scheduled" | "completed"
+    "all" | "scheduled" | "completed" | "cancelled" | "tamamlandi"
   >("all");
   const {
     privateLessons,
     loading: isLoading,
     loadPrivateLessons,
+    loadScheduledLessons,
   } = useTrainerPrivateLessonStore();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
   const [availabilitySchedule, setAvailabilitySchedule] = useState<any[]>([]);
@@ -44,7 +45,7 @@ export default function OzelDerslerScreen() {
 
   useEffect(() => {
     loadPrivateLessons();
-  }, []);
+  }, [loadPrivateLessons]);
 
   const handleSaveAvailability = () => {
     // MOCK: Backend'e kaydet
@@ -58,21 +59,12 @@ export default function OzelDerslerScreen() {
 
   const filteredLessons = privateLessons.filter((lesson) => {
     if (selectedFilter === "all") return true;
+    if (selectedFilter === "tamamlandi") {
+      // Tamamlandı şu anda Onaylandı statüsü ile aynı (backend güncellemesi gerekli)
+      return lesson.status === "completed";
+    }
     return lesson.status === selectedFilter;
   });
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "scheduled":
-        return "#21BBD5";
-      case "completed":
-        return "#4ECDC4";
-      case "cancelled":
-        return "#EF4444";
-      default:
-        return "#6B7280";
-    }
-  };
 
   const getStatusText = (status: string) => {
     switch (status) {
@@ -88,51 +80,78 @@ export default function OzelDerslerScreen() {
   };
 
   const renderLessonCard = ({ item }: { item: TrainerPrivateLesson }) => (
-    <View className="rounded-2xl p-5 mb-4 bg-[#3A4857] border-l-4 border-l-[#21BBD5]">
-      <View className="flex-row justify-between items-start mb-3">
+    <TouchableOpacity
+      className="rounded-2xl mb-4 bg-[#3A4857] overflow-hidden border border-[#4A5568]"
+      onPress={() => {
+        router.push({
+          pathname: "/(main)/trainer/ozel-ders-detay",
+          params: {
+            studentName: item.studentName,
+            randevuIds: item.randevuIds.join(","),
+            slotsJson: JSON.stringify(item.slots),
+            status: item.status,
+          },
+        });
+      }}
+      activeOpacity={0.7}
+    >
+      {/* Üst Başlık */}
+      <View className="bg-[#2A2C38] px-5 py-3 flex-row justify-between items-center border-b border-[#4A5568]">
         <View className="flex-1">
-          <Text className="text-lg font-bold mb-1 text-white">
+          <Text className="text-lg font-bold text-white">
             {item.studentName}
           </Text>
-          <Text className="text-sm text-gray-400">
-            {item.date} • {item.time}
-          </Text>
         </View>
-
-        <TouchableOpacity
-          className="px-4 py-2 rounded-full bg-[#21BBD5]"
-          onPress={() => {
-            router.push({
-              pathname: "/(main)/trainer/ozel-ders-detay",
-              params: {
-                studentName: item.studentName,
-                studentId: item.id,
-              },
-            });
-          }}
+        <View
+          className={`px-3 py-1 rounded-full ${
+            item.status === "scheduled"
+              ? "bg-[#21BBD5]/20"
+              : item.status === "completed"
+                ? "bg-[#10B981]/20"
+                : "bg-red-500/20"
+          }`}
         >
-          <Text className="text-white text-xs font-semibold">Detay</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View className="flex-row items-center mb-3">
-        <Ionicons name="flag-outline" size={16} color="#21BBD5" />
-        <Text className="text-sm ml-2 text-gray-300">Hedef: {item.goal}</Text>
-      </View>
-
-      <View className="flex-row justify-between items-center">
-        <View className="flex-row items-center">
-          <Ionicons name="time-outline" size={16} color="#9CA3AF" />
-          <Text className="text-sm ml-1 text-gray-400">{item.duration}</Text>
-        </View>
-
-        <View className="px-3 py-1 rounded-full bg-[#21BBD5]/20">
-          <Text className="text-xs font-medium text-[#21BBD5]">
+          <Text
+            className={`text-xs font-semibold ${
+              item.status === "scheduled"
+                ? "text-[#21BBD5]"
+                : item.status === "completed"
+                  ? "text-[#10B981]"
+                  : "text-red-400"
+            }`}
+          >
             {getStatusText(item.status)}
           </Text>
         </View>
       </View>
-    </View>
+
+      {/* İçerik */}
+      <View className="px-5 py-4">
+        {/* Toplam Süre */}
+        <View className="flex-row items-center">
+          <View className="bg-[#21BBD5]/20 rounded-lg p-3 mr-4 w-14 h-14 items-center justify-center">
+            <Ionicons name="time-outline" size={24} color="#21BBD5" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-gray-400 text-xs mb-1">
+              Toplam Ders Saati
+            </Text>
+            <Text className="text-white font-semibold">
+              {item.totalDuration}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Alt Buton */}
+      {item.status === "scheduled" && (
+        <View className="px-5 py-3 bg-[#21BBD5]/10 border-t border-[#4A5568]">
+          <Text className="text-[#21BBD5] text-xs font-semibold text-center">
+            Detayları görmek ve onay vermek için dokun
+          </Text>
+        </View>
+      )}
+    </TouchableOpacity>
   );
 
   return (
@@ -168,68 +187,70 @@ export default function OzelDerslerScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* İstatistik Kartları */}
-        <View className="flex-row mx-6 mb-5 gap-3">
-          <View className="bg-[#3A4857] rounded-xl p-4 flex-1">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-2xl font-bold text-[#21BBD5]">
-                  {
-                    privateLessons.filter((l) => l.status === "scheduled")
-                      .length
-                  }
-                </Text>
-                <Text className="text-xs text-gray-400 mt-1">Planlanmış</Text>
-              </View>
-              <Ionicons name="calendar-outline" size={20} color="#21BBD5" />
-            </View>
-          </View>
-
-          <View className="bg-[#3A4857] rounded-xl p-4 flex-1">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-2xl font-bold text-[#10B981]">
-                  {
-                    privateLessons.filter((l) => l.status === "completed")
-                      .length
-                  }
-                </Text>
-                <Text className="text-xs text-gray-400 mt-1">Tamamlanan</Text>
-              </View>
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={20}
-                color="#10B981"
-              />
-            </View>
-          </View>
-        </View>
-
         {/* Filtre Butonları */}
-        <View className="flex-row mx-6 mb-4 gap-2">
-          {[
-            { key: "all", label: "Tümü" },
-            { key: "scheduled", label: "Planlanmış" },
-            { key: "completed", label: "Tamamlanan" },
-          ].map((filter) => (
-            <TouchableOpacity
-              key={filter.key}
-              onPress={() => setSelectedFilter(filter.key as any)}
-              className={`px-4 py-2 rounded-lg ${
-                selectedFilter === filter.key
-                  ? "bg-[#21BBD5]"
-                  : "bg-[#3A4857] border border-[#4A5568]"
-              }`}
-            >
-              <Text
-                className={`text-xs font-semibold ${
-                  selectedFilter === filter.key ? "text-white" : "text-gray-400"
+        <View className="mb-4 flex-row items-center">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="flex-1"
+            contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}
+          >
+            {[
+              {
+                key: "all",
+                label: "Tümü",
+                count: privateLessons.length,
+              },
+              {
+                key: "scheduled",
+                label: "Planlandı",
+                count: privateLessons.filter((l) => l.status === "scheduled")
+                  .length,
+              },
+              {
+                key: "completed",
+                label: "Onaylandı",
+                count: privateLessons.filter((l) => l.status === "completed")
+                  .length,
+              },
+              {
+                key: "cancelled",
+                label: "İptal",
+                count: privateLessons.filter((l) => l.status === "cancelled")
+                  .length,
+              },
+              {
+                key: "tamamlandi",
+                label: "Tamamlandı",
+                count: privateLessons.filter((l) => l.status === "completed")
+                  .length,
+              },
+            ].map((filter) => (
+              <TouchableOpacity
+                key={filter.key}
+                onPress={() => setSelectedFilter(filter.key as any)}
+                className={`px-4 py-2 rounded-lg ${
+                  selectedFilter === filter.key
+                    ? "bg-[#21BBD5]"
+                    : "bg-[#3A4857] border border-[#4A5568]"
                 }`}
               >
-                {filter.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  className={`text-xs font-semibold whitespace-nowrap ${
+                    selectedFilter === filter.key
+                      ? "text-white"
+                      : "text-gray-400"
+                  }`}
+                >
+                  {filter.label} ({filter.count})
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          {/* Scroll Indicator Ok */}
+          <View className="pr-3">
+            <Ionicons name="chevron-forward" size={20} color="#21BBD5" />
+          </View>
         </View>
 
         {/* Dersler Listesi */}
@@ -258,11 +279,13 @@ export default function OzelDerslerScreen() {
               <Text className="text-sm text-center text-gray-500 leading-5 px-4">
                 {selectedFilter === "all"
                   ? "Özel dersler eklendiğinde burada görünecek"
-                  : `${
-                      selectedFilter === "scheduled"
-                        ? "Planlanmış"
-                        : "Tamamlanan"
-                    } ders bulunmuyor`}
+                  : selectedFilter === "scheduled"
+                    ? "Planlandı ders bulunmuyor"
+                    : selectedFilter === "completed"
+                      ? "Onaylanan ders bulunmuyor"
+                      : selectedFilter === "cancelled"
+                        ? "İptal edilen ders bulunmuyor"
+                        : "Tamamlanan ders bulunmuyor"}
               </Text>
             </View>
           )}

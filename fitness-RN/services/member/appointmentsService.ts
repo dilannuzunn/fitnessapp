@@ -142,10 +142,13 @@ export const appointmentsService = {
             month: "long",
             year: "numeric",
           }),
-          time: baslangic.toLocaleTimeString("tr-TR", {
+          time: `${baslangic.toLocaleTimeString("tr-TR", {
             hour: "2-digit",
             minute: "2-digit",
-          }),
+          })} - ${bitis.toLocaleTimeString("tr-TR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}`,
           duration: `${durationMinutes} dk`,
           room: randevu.SalonAdi || "Özel Ders Salonu",
           status: this.mapStatus(randevu.Durum),

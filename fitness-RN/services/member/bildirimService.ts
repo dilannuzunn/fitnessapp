@@ -28,7 +28,7 @@ export const bildirimService = {
   async markAsRead(bildirim_kullanici_id: number): Promise<void> {
     try {
       await apiClient.put(
-        `/okundu/${bildirim_kullanici_id}`,
+        `/Bildirimler/okundu/${bildirim_kullanici_id}`,
         {},
         { requireAuth: true },
       );
@@ -42,7 +42,7 @@ export const bildirimService = {
   async getUnreadCount(): Promise<number> {
     try {
       const data = await apiClient.get<{ okunmamis: number }>(
-        "/okunmamis-sayi",
+        "/Bildirimler/okunmamis-sayi",
         { requireAuth: true },
       );
       return data?.okunmamis || 0;

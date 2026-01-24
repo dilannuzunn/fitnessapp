@@ -3,6 +3,7 @@ using backend.Models;
 using static FitnessApp.Enums.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 namespace FitnessApp.Controllers.Antrenor
 {
@@ -16,201 +17,136 @@ namespace FitnessApp.Controllers.Antrenor
         {
             _context = context;
         }
+
+        // Genel ders listesi (Kısa özet)
         [HttpGet("ozel-derslerim")]
         public async Task<IActionResult> GetOzelDerslerim()
         {
-            var user = HttpContext.Items["User"] as Kullanici;
-
-            if (user == null)
+            if (HttpContext.Items["User"] is not Kullanici user)
                 return Unauthorized("Token geçersiz.");
 
-            var antrenorId = user.kullanici_id;
-
             var query = await _context.randevular
-                .Where(r => r.AntrenorId == antrenorId)
-                .Include(r => r.Antrenor)
+                .Where(r => r.AntrenorId == user.kullanici_id)
                 .Include(r => r.Randevuuye)
                     .ThenInclude(ru => ru.Uye)
+                .OrderByDescending(r => r.BaslangicZamani)
                 .ToListAsync();
 
-            var result = query.Select(r => new
-            {
-                RandevuId = r.RandevuId,
-                Baslangic = r.BaslangicZamani,
-                Bitis = r.BitisZamani,
-                Antrenor = $"{user.ad} {user.soyad}",
-                Uye = r.Randevuuye?.Uye != null
-                        ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
-                        : null,
-                Durum = r.Durum
-            }).ToList();
-
+            var result = query.Select(r => MapToDto(r, user)).ToList();
             return Ok(result);
         }
+
+        // 1. BEKLEYENLER (Onay Bekleyen Talepler)
         [HttpGet("planlanmis")]
         public async Task<IActionResult> GetPlanlanmisOzelDerslerim()
         {
-            var user = HttpContext.Items["User"] as Kullanici;
-            
-            if (user == null)
-                return Unauthorized("Token geçersiz.");
-
-            int antrenorId = user.kullanici_id;
+            if (HttpContext.Items["User"] is not Kullanici user)
+                return Unauthorized();
 
             var list = await _context.randevular
-                .Where(r =>
-                    r.AntrenorId == antrenorId &&
-                    r.Durum == randevu_durum_enum.beklemede)
+                .Where(r => r.AntrenorId == user.kullanici_id && r.Durum == randevu_durum_enum.beklemede)
                 .Include(r => r.Randevuuye).ThenInclude(ru => ru.Uye)
+                .OrderBy(r => r.BaslangicZamani)
                 .ToListAsync();
 
-            var result = list.Select(r => new
-            {
-                RandevuId = r.RandevuId,
-                Baslangic = r.BaslangicZamani,
-                Bitis = r.BitisZamani,
-                Antrenor = $"{user.ad} {user.soyad}",
-                Uye = r.Randevuuye?.Uye != null
-                    ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
-                    : null,
-                Durum = r.Durum
-            }).ToList();
-
-            return Ok(result);
+            return Ok(list.Select(r => MapToDto(r, user)).ToList());
         }
 
+        // 2. TAMAMLANAN / ONAYLANANLAR (Gelecek Dersler)
         [HttpGet("tamamlanan")]
         public async Task<IActionResult> GetTamamlananOzelDerslerim()
         {
-            var user = HttpContext.Items["User"] as Kullanici;
-            if (user == null)
-                return Unauthorized("Token geçersiz.");
-
-            int antrenorId = user.kullanici_id;
+            if (HttpContext.Items["User"] is not Kullanici user)
+                return Unauthorized();
 
             var list = await _context.randevular
-                .Where(r =>
-                    r.AntrenorId == antrenorId &&
-                    r.Durum == randevu_durum_enum.onaylandi)
+                .Where(r => r.AntrenorId == user.kullanici_id && r.Durum == randevu_durum_enum.onaylandi)
                 .Include(r => r.Randevuuye).ThenInclude(ru => ru.Uye)
+                .OrderBy(r => r.BaslangicZamani)
                 .ToListAsync();
 
-            var result = list.Select(r => new
-            {
-                RandevuId = r.RandevuId,
-                Baslangic = r.BaslangicZamani,
-                Bitis = r.BitisZamani,
-                Antrenor = $"{user.ad} {user.soyad}",
-                Uye = r.Randevuuye?.Uye != null
-                    ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}"
-                    : null,
-                Durum = r.Durum
-            });
-
-            return Ok(result);
+            return Ok(list.Select(r => MapToDto(r, user)).ToList());
         }
+
+        // Randevu Onaylama veya Reddetme (Yeni Slot Yapısına Uygun)
         [HttpPatch("randevu-cevapla/{id}")]
         public async Task<IActionResult> RandevuCevapla(int id, [FromBody] bool onaylandiMi)
         {
-            var user = HttpContext.Items["User"] as Kullanici;
-            if (user == null || user.rol != rol_tipi.antrenor)
+            if (HttpContext.Items["User"] is not Kullanici user || user.rol != rol_tipi.antrenor)
                 return Unauthorized("Yetkiniz yok.");
 
-            var antrenorId = user.kullanici_id;
-
-            // 1. Randevuyu bul (Sadece bu antrenöre ait ve beklemede olan randevu)
             var randevu = await _context.randevular
-                .FirstOrDefaultAsync(r => r.RandevuId == id && r.AntrenorId == antrenorId);
+                .FirstOrDefaultAsync(r => r.RandevuId == id && r.AntrenorId == user.kullanici_id);
 
             if (randevu == null)
                 return NotFound("Randevu kaydı bulunamadı.");
 
             if (randevu.Durum != randevu_durum_enum.beklemede)
-                return BadRequest("Bu randevu zaten sonuçlandırılmış (Onaylanmış veya İptal edilmiş).");
+                return BadRequest("Bu randevu zaten sonuçlandırılmış.");
 
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
+            // YENİ MANTIK: 
+            // Red durumunda sadece randevuyu 'iptal' yapıyoruz. 
+            // Bizim 'Boş Saat' sorgumuz randevular tablosunda 'iptal' olmayanları dolu saydığı için,
+            // bu işlem otomatik olarak o saati tekrar üyeler için 'Erişilebilir/Boş' hale getirir.
+            
+            randevu.Durum = onaylandiMi ? randevu_durum_enum.onaylandi : randevu_durum_enum.iptal;
+
+            // Eğer bu bir telafi dersi ise ve reddedildiyse, telafi hakkını tekrar boşa çıkaralım
+            if (!onaylandiMi)
             {
-                if (onaylandiMi)
+                var telafiHakki = await _context.TelafiDersler.FirstOrDefaultAsync(t => t.YeniRandevuId == id);
+                if (telafiHakki != null)
                 {
-                    // ONAY DURUMU
-                    randevu.Durum = randevu_durum_enum.onaylandi;
+                    telafiHakki.YeniRandevuId = null; // Üye tekrar seçim yapabilsin
                 }
-                else
-                {
-                    // İPTAL / RED DURUMU
-                    randevu.Durum = randevu_durum_enum.iptal;
-
-                    // Randevuya ait müsaitlik slotunu bulup tekrar erişime açıyoruz
-                    // Randevular tablosundaki başlangıç zamanı ve antrenör ID ile eşleştirme yapıyoruz
-                    var slot = await _context.AntrenorMusaitlikPlanlamalari
-                        .FirstOrDefaultAsync(s => s.AntrenorId == antrenorId &&
-                                                 s.Tarih.Date == randevu.BaslangicZamani.Date &&
-                                                 s.BaslangicSaati == randevu.BaslangicZamani.TimeOfDay);
-
-                    if (slot != null)
-                    {
-                        slot.DoluMu = false; // Diğer üyeler artık bu saati tekrar görebilir
-                    }
-                }
-
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-
-                return Ok(new
-                {
-                    success = true,
-                    message = onaylandiMi ? "Randevu onaylandı." : "Randevu reddedildi ve saat dilimi tekrar boşa çıkarıldı."
-                });
             }
-            catch (Exception)
-            {
-                await transaction.RollbackAsync();
-                return StatusCode(500, "İşlem sırasında bir hata oluştu.");
-            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { 
+                success = true, 
+                message = onaylandiMi ? "Randevu onaylandı." : "Randevu reddedildi. Saat dilimi diğer üyeler için tekrar boşa çıktı." 
+            });
         }
+
+        // Mevcut Onaylı Randevuyu İptal Etme
         [HttpPatch("randevu-iptal/{id}")]
         public async Task<IActionResult> RandevuIptal(int id)
         {
-            var user = HttpContext.Items["User"] as Kullanici;
-            if (user == null || user.rol != rol_tipi.antrenor)
-                return Unauthorized("Yetkiniz yok.");
-
-            var antrenorId = user.kullanici_id;
+            if (HttpContext.Items["User"] is not Kullanici user || user.rol != rol_tipi.antrenor)
+                return Unauthorized();
 
             var randevu = await _context.randevular
-                .FirstOrDefaultAsync(r => r.RandevuId == id && r.AntrenorId == antrenorId);
+                .FirstOrDefaultAsync(r => r.RandevuId == id && r.AntrenorId == user.kullanici_id);
 
-            if (randevu == null)
-                return NotFound("Randevu kaydı bulunamadı.");
+            if (randevu == null) return NotFound();
 
-            if (randevu.Durum == randevu_durum_enum.iptal)
-                return BadRequest("Bu randevu zaten iptal edilmiş.");
+            randevu.Durum = randevu_durum_enum.iptal;
 
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
+            // Telafi bağı varsa kopar
+            var telafiHakki = await _context.TelafiDersler.FirstOrDefaultAsync(t => t.YeniRandevuId == id);
+            if (telafiHakki != null)
             {
-                randevu.Durum = randevu_durum_enum.iptal;
-                var slot = await _context.AntrenorMusaitlikPlanlamalari
-                    .FirstOrDefaultAsync(s => s.AntrenorId == antrenorId &&
-                                             s.Tarih.Date == randevu.BaslangicZamani.Date &&
-                                             s.BaslangicSaati == randevu.BaslangicZamani.TimeOfDay);
-
-                if (slot != null)
-                {
-                    slot.DoluMu = false; 
-                }
-
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-
-                return Ok(new { success = true, message = "Randevu iptal edildi ve saat dilimi tekrar boşa çıkarıldı." });
+                telafiHakki.YeniRandevuId = null;
             }
-            catch (Exception)
+
+            await _context.SaveChangesAsync();
+            return Ok(new { success = true, message = "Randevu iptal edildi ve saat dilimi boşa çıkarıldı." });
+        }
+
+
+        private object MapToDto(Randevular r, Kullanici antrenor)
+        {
+            return new
             {
-                await transaction.RollbackAsync();
-                return StatusCode(500, "İptal işlemi sırasında bir hata oluştu.");
-            }
+                RandevuId = r.RandevuId,
+                Baslangic = r.BaslangicZamani,
+                Bitis = r.BitisZamani,
+                AntrenorAdSoyad = $"{antrenor.ad} {antrenor.soyad}",
+                UyeAdSoyad = r.Randevuuye?.Uye != null ? $"{r.Randevuuye.Uye.ad} {r.Randevuuye.Uye.soyad}" : "Üye Bilgisi Yok",
+                Durum = r.Durum.ToString(),
+                TarihMetin = r.BaslangicZamani.ToString("dd MMMM yyyy dddd", new CultureInfo("tr-TR")),
+                SaatMetin = $"{r.BaslangicZamani:HH:mm} - {r.BitisZamani:HH:mm}"
+            };
         }
     }
 }

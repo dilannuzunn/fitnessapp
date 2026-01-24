@@ -1,162 +1,320 @@
+using backend.Dto;
 using backend.Models;
 using FitnessApp.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using static FitnessApp.Enums.Enums;
-namespace backend.Controllers.uye;
 
-[Route("api/uye/[controller]")]
-[ApiController]
-public class MusaitlikController : ControllerBase
+namespace backend.Controllers.uye
 {
-    private readonly FitnessDbContext _context;
-
-    public MusaitlikController(FitnessDbContext context)
+    [Route("api/uye/[controller]")]
+    [ApiController]
+    public class MusaitlikController : ControllerBase
     {
-        _context = context;
-    }
+        private readonly FitnessDbContext _context;
 
-    [HttpPost("randevu-talep-et")]
-    public async Task<IActionResult> RandevuTalepEt([FromBody] int musaitlikId)
-    {
-        // 1. Kullanıcı Kontrolü
-        if (HttpContext.Items["User"] is not Kullanici user)
-            return Unauthorized();
-
-        var bugun = DateTime.Today;
-
-        // 2. Abonelik ve Paket Kontrolü
-        var abonelik = await _context.Abonelikler
-            .Include(a => a.Paket)
-            .Where(a => a.KullaniciId == user.kullanici_id && a.durum == abonelik_durum_enum.aktif)
-            .FirstOrDefaultAsync();
-
-        if (abonelik == null || abonelik.Paket == null)
-            return BadRequest("Özel ders alabilmek için aktif bir aboneliğiniz ve tanımlı bir paketiniz olmalıdır.");
-
-        // Paketteki toplam özel ders hakkı 
-        int aylikToplamLimit = abonelik.Paket.ozel_ders_hakki;
-        int haftalikLimit = aylikToplamLimit / 4;
-
-        // 3. Abonelik Ayı ve Haftalık Başlangıç Tarihlerini Hesapla
-        int toplamAyFarki = ((bugun.Year - abonelik.BaslangicTarihi.Year) * 12) + bugun.Month - abonelik.BitisTarihi.Month;
-        var mevcutAbonelikAyBaslangici = abonelik.BaslangicTarihi.AddMonths(toplamAyFarki);
-        if (mevcutAbonelikAyBaslangici > bugun) mevcutAbonelikAyBaslangici = mevcutAbonelikAyBaslangici.AddMonths(-1);
-
-        // Takvim haftasının başlangıcı (Pazartesi)
-        var buHaftaBaslangic = bugun.AddDays(-(int)(bugun.DayOfWeek == DayOfWeek.Sunday ? 6 : (int)bugun.DayOfWeek - 1));
-
-        // 4. Mevcut Randevu Kullanımını Sorgula
-        var kullaniciRandevulari = _context.randevular
-            .Where(r => _context.RandevuUye.Any(ru => ru.RandevuId == r.RandevuId && ru.UyeId == user.kullanici_id)
-                        && r.Tur == randevu_tur_enum.ozel
-                        && r.Durum != randevu_durum_enum.iptal);
-
-        int buAykiToplam = await kullaniciRandevulari.CountAsync(r => r.BaslangicZamani >= mevcutAbonelikAyBaslangici);
-        int buHaftakiToplam = await kullaniciRandevulari.CountAsync(r => r.BitisZamani >= buHaftaBaslangic);
-
-        // 5. Limit Doğrulaması
-        if (buAykiToplam >= aylikToplamLimit)
-            return BadRequest($"Aylık özel ders limitinize ({aylikToplamLimit}) ulaştınız.");
-
-        if (buHaftakiToplam >= haftalikLimit)
-            return BadRequest($"Bu haftalık limitiniz ({haftalikLimit}) doldu. Gelecek hafta tekrar randevu alabilirsiniz.");
-
-        // 6. Antrenör Müsaitlik Slotu Kontrolü [cite: 135]
-        var slot = await _context.AntrenorMusaitlikPlanlamalari
-            .FirstOrDefaultAsync(s => s.Id == musaitlikId);
-
-        if (slot == null) return NotFound("Seçilen saat dilimi bulunamadı.");
-        if (slot.DoluMu) return BadRequest("Bu saat dilimi zaten dolu.");
-
-        // 7. Randevu Kayıt İşlemi (Transaction)
-        using var transaction = await _context.Database.BeginTransactionAsync();
-        try
+        public MusaitlikController(FitnessDbContext context)
         {
-            var yeniRandevu = new Randevular
+            _context = context;
+        }
+
+        [HttpGet("gun-bazli-bos-saatler/{antrenorId}")]
+        public async Task<IActionResult> GetBosSaatler(int antrenorId, [FromQuery] List<string> gunler)
+        {
+            var bugun = DateTime.Today;
+            var kultur = new CultureInfo("tr-TR");
+            var aralikBitis = bugun.AddDays(7);
+
+            if (gunler == null || !gunler.Any())
+                return BadRequest("Lütfen en az bir gün seçiniz.");
+
+            // 1. Verileri Çek
+            var planlananAraliklar = await _context.AntrenorMusaitlikPlanlamalari
+                .Where(s => s.AntrenorId == antrenorId && s.Tarih >= bugun && s.Tarih <= aralikBitis)
+                .ToListAsync();
+
+            var mevcutRandevular = await _context.randevular
+                .Where(r => r.AntrenorId == antrenorId && r.Durum != randevu_durum_enum.iptal
+                       && r.BaslangicZamani >= bugun && r.BaslangicZamani <= aralikBitis.AddDays(1))
+                .ToListAsync();
+
+            var izinler = await _context.AntrenorIzin
+                .Where(i => i.AntrenorId == antrenorId && i.BaslangicTarihi.Date <= aralikBitis)
+                .ToListAsync();
+
+            var sonuc = new List<object>();
+
+            for (int i = 0; i < 7; i++)
             {
-                AntrenorId = slot.AntrenorId,
-                BaslangicZamani = slot.Tarih.Date.Add(slot.BaslangicSaati),
-                BitisZamani = slot.Tarih.Date.Add(slot.BitisSaati),
-                Durum = randevu_durum_enum.beklemede, // Onay bekliyor [cite: 9]
-                Tur = randevu_tur_enum.ozel,
-                OlusturmaTarihi = DateTime.Now
-            };
+                var kontrolTarihi = bugun.AddDays(i);
+                string gunAdi = kontrolTarihi.ToString("dddd", kultur);
 
-            _context.randevular.Add(yeniRandevu);
-            await _context.SaveChangesAsync();
+                bool gunIstendiMi = gunler.Any(g => string.Compare(g.Trim(), gunAdi, kultur,
+                    CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) == 0);
 
-            _context.RandevuUye.Add(new Randevuuye { RandevuId = yeniRandevu.RandevuId, UyeId = user.kullanici_id });
+                if (!gunIstendiMi) continue;
 
-            slot.DoluMu = true;
+                // İzin Kontrolü
+                if (izinler.Any(iz => kontrolTarihi.Date >= iz.BaslangicTarihi.Date && kontrolTarihi.Date <= iz.BitisTarihi.Date))
+                {
+                    sonuc.Add(new { Tarih = kontrolTarihi.ToString("dd.MM.yyyy"), GunAdi = gunAdi, Durum = "Izinli", Mesaj = "Antrenör izinli.", Slotlar = new List<object>() });
+                    continue;
+                }
 
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
+                var oGunkuAraliklar = planlananAraliklar.Where(s => s.Tarih.Date == kontrolTarihi.Date).ToList();
+                if (!oGunkuAraliklar.Any())
+                {
+                    sonuc.Add(new { Tarih = kontrolTarihi.ToString("dd.MM.yyyy"), GunAdi = gunAdi, Durum = "ProgramYok", Mesaj = "Program girilmemiş.", Slotlar = new List<object>() });
+                    continue;
+                }
+
+                // --- SAAT PARÇALAMA VE DOLULUK KONTROLÜ ---
+                var tumAltSlotlar = new List<object>();
+
+                foreach (var aralik in oGunkuAraliklar)
+                {
+                    // Örn: 09:00'dan 17:00'ye kadar 1'er saat ekleyerek ilerle
+                    var baslangic = aralik.BaslangicSaati;
+                    while (baslangic < aralik.BitisSaati)
+                    {
+                        var bitis = baslangic.Add(TimeSpan.FromHours(1));
+
+                        // Bu 1 saatlik dilimde randevu var mı?
+                        bool doluMu = mevcutRandevular.Any(r =>
+                            r.BaslangicZamani.Date == kontrolTarihi.Date &&
+                            ((baslangic >= r.BaslangicZamani.TimeOfDay && baslangic < r.BitisZamani.TimeOfDay) ||
+                             (bitis > r.BaslangicZamani.TimeOfDay && bitis <= r.BitisZamani.TimeOfDay)));
+
+                        tumAltSlotlar.Add(new
+                        {
+                            MusaitlikId = aralik.Id, // Hangi ana aralığa ait olduğu
+                            Saat = $"{baslangic:hh\\:mm}",
+                            BitisSaati = $"{bitis:hh\\:mm}",
+                            DoluMu = doluMu // Frontend'de doluysa kırmızı/pasif yapabilirsin
+                        });
+
+                        baslangic = bitis;
+                    }
+                }
+
+                // Eğer en az bir tane boş (DoluMu == false) slot varsa durum "Musait" olur
+                bool herhangiBirBosVarMi = tumAltSlotlar.Any(s => !(bool)((dynamic)s).DoluMu);
+
+                sonuc.Add(new
+                {
+                    Tarih = kontrolTarihi.ToString("dd.MM.yyyy"),
+                    GunAdi = gunAdi,
+                    Durum = herhangiBirBosVarMi ? "Musait" : "Dolu",
+                    Mesaj = herhangiBirBosVarMi ? null : "Tüm saatler dolu.",
+                    Slotlar = tumAltSlotlar // Tüm slotları gönderiyoruz, dolu/boş ayrımını içindeki flag ile yapacak
+                });
+            }
+
+            return Ok(sonuc);
+        }
+
+
+        [HttpPost("toplu-talep-olustur")]
+        public async Task<IActionResult> TopluTalepOlustur([FromBody] TopluRandevuTalepDto dto)
+        {
+            if (HttpContext.Items["User"] is not Kullanici user) return Unauthorized();
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                foreach (var secim in dto.SecilenSaatler)
+                {
+                    var anaAralik = await _context.AntrenorMusaitlikPlanlamalari
+                        .FirstOrDefaultAsync(s => s.Id == secim.MusaitlikId);
+
+                    if (anaAralik == null) continue;
+
+                    DateTime randevuBaslangic = anaAralik.Tarih.Date.Add(secim.BaslangicSaati);
+                    DateTime randevuBitis = randevuBaslangic.AddHours(1);
+
+                    // --- KRİTİK ÇAKIŞMA KONTROLÜ ---
+                    // Aynı antrenörün, aynı saat diliminde, iptal edilmemiş bir randevusu var mı?
+                    bool dolumu = await _context.randevular
+                        .AnyAsync(r => r.AntrenorId == anaAralik.AntrenorId &&
+                                       r.Durum != randevu_durum_enum.iptal &&
+                                       ((randevuBaslangic >= r.BaslangicZamani && randevuBaslangic < r.BitisZamani) ||
+                                        (randevuBitis > r.BaslangicZamani && randevuBitis <= r.BitisZamani)));
+
+                    if (dolumu)
+                    {
+                        await transaction.RollbackAsync();
+                        return BadRequest($"{randevuBaslangic:HH:mm} saati az önce başka bir üye tarafından rezerve edildi.");
+                    }
+                    // ------------------------------
+
+                    var yeniRandevu = new Randevular
+                    {
+                        AntrenorId = anaAralik.AntrenorId,
+                        BaslangicZamani = randevuBaslangic,
+                        BitisZamani = randevuBitis,
+                        Durum = randevu_durum_enum.beklemede,
+                        Tur = randevu_tur_enum.ozel,
+                        OlusturmaTarihi = DateTime.Now
+                    };
+
+                    _context.randevular.Add(yeniRandevu);
+                    await _context.SaveChangesAsync();
+
+                    _context.RandevuUye.Add(new Randevuuye { RandevuId = yeniRandevu.RandevuId, UyeId = user.kullanici_id });
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync(); // Tüm işlemler başarılıysa tek seferde onayla
+
+                return Ok(new { success = true, message = "Randevularınız başarıyla oluşturuldu." });
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                return StatusCode(500, "Bir hata oluştu, lütfen tekrar deneyin.");
+            }
+        }
+
+        [HttpGet("kalan-ozel-ders-hakki")]
+        public async Task<IActionResult> GetKalanOzelDersHakki()
+        {
+            // Kullanıcı kontrolü
+            if (HttpContext.Items["User"] is not Kullanici user)
+                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
+
+            // Aktif abonelik ve paketi getir
+            var abonelik = await _context.Abonelikler
+                .Include(a => a.Paket)
+                .FirstOrDefaultAsync(a => a.KullaniciId == user.kullanici_id && a.durum == abonelik_durum_enum.aktif);
+
+            if (abonelik == null || abonelik.Paket == null)
+                return Ok(new { success = true, toplamHak = 0, kullanilan = 0, kalanHak = 0, mesaj = "Aktif paket bulunmuyor." });
+
+            // Toplam hak
+            int toplamHak = abonelik.Paket.ozel_ders_hakki;
+
+            // Bu ay içinde iptal edilmeyenleri say
+            var ayinBaslangici = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            var ayinBitisi = ayinBaslangici.AddMonths(1).AddDays(-1);
+
+            int kullanilan = await _context.RandevuUye
+                .Where(ru => ru.UyeId == user.kullanici_id &&
+                            ru.Randevu != null &&
+                            ru.Randevu.Durum != randevu_durum_enum.iptal &&
+                            ru.Randevu.Durum != randevu_durum_enum.iptal_antrenor_izinli &&
+                            ru.Randevu.BaslangicZamani >= ayinBaslangici &&
+                            ru.Randevu.BaslangicZamani <= ayinBitisi)
+                .CountAsync();
+
+            int kalanHak = toplamHak - kullanilan;
+
+            return Ok(new 
+            { 
+                success = true, 
+                toplamHak = toplamHak, 
+                kullanilan = kullanilan, 
+                kalanHak = kalanHak,
+                paketAdi = abonelik.Paket.paket_adi
+            });
+        }
+
+        [HttpGet("antrenor-dersi-detay/{antrenorId}")]
+        public async Task<IActionResult> GetAntrenorDersiDetay(int antrenorId)
+        {
+            // Kullanıcı kontrolü
+            if (HttpContext.Items["User"] is not Kullanici user)
+                return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı." });
+
+            // Antrenörü getir
+            var antrenor = await _context.kullanici
+                .Include(k => k.antrenorbilgi!)
+                    .ThenInclude(ab => ab.AntrenorCalismaGunleri)
+                .FirstOrDefaultAsync(k => k.kullanici_id == antrenorId);
+
+            if (antrenor == null || antrenor.antrenorbilgi == null)
+                return NotFound(new { success = false, message = "Antrenör bulunamadı." });
+
+            // Kullanıcının aktif aboneliğini getir
+            var abonelik = await _context.Abonelikler
+                .Include(a => a.Paket)
+                .FirstOrDefaultAsync(a => a.KullaniciId == user.kullanici_id && a.durum == abonelik_durum_enum.aktif);
+
+            if (abonelik == null || abonelik.Paket == null)
+                return Ok(new { success = true, mesaj = "Aktif paket bulunmuyor." });
+
+            // Aylık bilgileri hesapla
+            int aylikDersHakki = abonelik.Paket.ozel_ders_hakki;
+            int haftalikDersHakki = aylikDersHakki / 4;
+
+            // Bu ay içinde bu antrenöre karşı yapılan ve iptal olmayan randevuları say
+            var ayinBaslangici = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            var ayinBitisi = ayinBaslangici.AddMonths(1).AddDays(-1);
+
+            int kullanilan = await _context.RandevuUye
+                .Where(ru => ru.UyeId == user.kullanici_id && 
+                            ru.Randevu != null &&
+                            ru.Randevu.AntrenorId == antrenorId &&
+                            ru.Randevu.Durum != randevu_durum_enum.iptal &&
+                            ru.Randevu.Durum != randevu_durum_enum.iptal_antrenor_izinli &&
+                            ru.Randevu.BaslangicZamani >= ayinBaslangici &&
+                            ru.Randevu.BaslangicZamani <= ayinBitisi)
+                .CountAsync();
+
+            int kalanHak = aylikDersHakki - kullanilan;
+
+            // Antrenörün çalıştığı günleri al
+            var calismaGunleri = antrenor.antrenorbilgi.AntrenorCalismaGunleri
+                .OrderBy(cg => GetGunSirasi(cg.Gun))
+                .Select(cg => cg.Gun)
+                .ToList();
+
+            // Antrenörün aylık saatlik kotasını getir
+            int aylikSaatKotasi = antrenor.antrenorbilgi.aylik_uye_kapasitesi;
+
+            // Antrenörün bu ayda kullanılan saat sayısını hesapla
+            double kullanılanSaat = await _context.randevular
+                .Where(r => r.AntrenorId == antrenorId && 
+                           r.Durum != randevu_durum_enum.iptal &&
+                           r.Durum != randevu_durum_enum.iptal_antrenor_izinli &&
+                           r.BaslangicZamani >= ayinBaslangici &&
+                           r.BaslangicZamani <= ayinBitisi)
+                .SumAsync(r => (r.BitisZamani - r.BaslangicZamani).TotalHours);
+
+            double kalanSaat = aylikSaatKotasi - kullanılanSaat;
+
+            string antrenorAdi = string.IsNullOrWhiteSpace(antrenor.soyad) 
+                ? antrenor.ad 
+                : $"{antrenor.ad} {antrenor.soyad}";
 
             return Ok(new
             {
-                message = "Randevu talebi oluşturuldu.",
-                kalanHaftalik = haftalikLimit - buHaftakiToplam - 1,
-                kalanAylik = aylikToplamLimit - buAykiToplam - 1
+                success = true,
+                antrenorAdi = antrenorAdi,
+                aylikDersHakki = aylikDersHakki,
+                haftalikDersHakki = haftalikDersHakki,
+                kullanılanDers = kullanilan,
+                kalanDersHakki = kalanHak,
+                antrenorAylikSaatKotasi = aylikSaatKotasi,
+                antrenorKullanılanSaat = Math.Round(kullanılanSaat, 2),
+                antrenorKalanSaat = Math.Round(kalanSaat, 2),
+                calismaGunleri = calismaGunleri
             });
         }
-        catch (Exception)
+
+        private static int GetGunSirasi(string gun)
         {
-            await transaction.RollbackAsync();
-            return StatusCode(500, "İşlem sırasında bir hata oluştu.");
-        }
-    }
-    [HttpGet("gun-bazli-musait/{antrenorId}")]
-    public async Task<IActionResult> GetOnlyAvailableSlots(int antrenorId, [FromQuery] List<string> gunler)
-    {
-        var bugun = DateTime.Today; // 19 Ocak 2026
-
-        // 1. Hedef aralığı belirle (Yarından önümüzdeki ilk Pazar'a kadar)
-        int gunSayisi = ((int)DayOfWeek.Sunday - (int)bugun.DayOfWeek + 7) % 7;
-        if (gunSayisi == 0) gunSayisi = 7;
-
-        var aralikBaslangic = bugun.AddDays(1);
-        var aralikBitis = bugun.AddDays(gunSayisi);
-
-        // 2. Antrenörün ilgili tarihlerdeki MÜSAİT slotlarını ve izinlerini çek
-        // 'DoluMu == false' filtresiyle sadece boş saatleri alıyoruz
-        var musaitSlotlar = await _context.AntrenorMusaitlikPlanlamalari
-            .Where(s => s.AntrenorId == antrenorId
-                   && s.Tarih >= aralikBaslangic
-                   && s.Tarih <= aralikBitis
-                   && !s.DoluMu) // Sadece boş olanlar
-            .ToListAsync();
-
-        // İzin tablosundan antrenörün izinli olduğu tarihleri çekiyoruz
-        var izinler = await _context.AntrenorIzin
-            .Where(i => i.AntrenorId == antrenorId
-                   && i.BaslangicTarihi.Date <= aralikBitis
-                   && i.BitisTarihi.Date >= aralikBaslangic)
-            .ToListAsync();
-
-        // 3. Filtreleme: Seçilen Günler + İzin Kontrolü
-        var kultur = new System.Globalization.CultureInfo("tr-TR");
-
-        var sonuc = musaitSlotlar
-            .Where(s =>
-                // Gün ismi sorgusu
-                gunler.Contains(s.Tarih.ToString("dddd", kultur), StringComparer.OrdinalIgnoreCase) &&
-                // Antrenör o gün izinli değilse göster
-                !izinler.Any(i => s.Tarih.Date >= i.BaslangicTarihi.Date && s.Tarih.Date <= i.BitisTarihi.Date)
-            )
-            .OrderBy(s => s.Tarih)
-            .ThenBy(s => s.BaslangicSaati)
-            .GroupBy(s => s.Tarih.Date)
-            .Select(g => new
+            return gun switch
             {
-                Tarih = g.Key.ToString("dd.MM.yyyy"),
-                GunAdi = g.Key.ToString("dddd", kultur),
-                Slotlar = g.Select(s => new
-                {
-                    MusaitlikId = s.Id,
-                    SaatAraligi = $"{s.BaslangicSaati:hh\\:mm} - {s.BitisSaati:hh\\:mm}"
-                }).ToList()
-            })
-            .ToList();
-
-        return Ok(sonuc);
+                "Pazartesi" => 1,
+                "Salı" => 2,
+                "Çarşamba" => 3,
+                "Perşembe" => 4,
+                "Cuma" => 5,
+                "Cumartesi" => 6,
+                "Pazar" => 7,
+                _ => 8
+            };
+        }
     }
 }

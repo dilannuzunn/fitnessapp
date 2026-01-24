@@ -26,3 +26,20 @@ public class SlotBilgiDto
     public TimeSpan Bitis { get; set; }
     public bool DoluMu { get; set; }
 }
+public class MusaitlikHaftalikDto
+{
+    public string GunAdi { get; set; }
+    public TimeSpan BaslangicSaati { get; set; }
+    public TimeSpan BitisSaati { get; set; }
+}
+public class SecilenSaatDto
+{
+    public int MusaitlikId { get; set; } // AntrenorMusaitlikPlanlamalari tablosundaki ID
+    public TimeSpan BaslangicSaati { get; set; } // Örn: 09:00:00
+}
+
+public class TopluRandevuTalepDto
+{
+    public int AntrenorId { get; set; }
+    public List<SecilenSaatDto> SecilenSaatler { get; set; } 
+}

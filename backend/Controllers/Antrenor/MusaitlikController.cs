@@ -17,8 +17,8 @@ public class MusaitlikController : ControllerBase
         _context = context;
     }
 
-    [HttpPost("ekle")]
-    public async Task<IActionResult> MusaitlikEkle([FromBody] MusaitlikEkleDto dto)
+    [HttpPost("musaitlik-ekle")]
+    public async Task<IActionResult> MusaitlikEkle([FromBody] MusaitlikHaftalikDto dto)
     {
         // 1. Kullanıcı ve Yetki Kontrolü
         if (HttpContext.Items["User"] is not Kullanici user)
@@ -29,87 +29,89 @@ public class MusaitlikController : ControllerBase
 
         int antrenorId = user.kullanici_id;
 
+        // 2. OTOMATİK TARİH HESAPLAMA (Önümüzdeki Haftayı Hedefler)
+        // Bugünün tarihinden sonraki ilk Pazartesi'yi bulalım (Gelecek haftanın başlangıcı)
+        int bugunHangiGun = (int)DateTime.Now.DayOfWeek; // Pazar=0, Pzt=1...
+        int pazarGuneKadar = bugunHangiGun == 0 ? 0 : 7 - bugunHangiGun;
+        DateTime gelecekPazartesi = DateTime.Now.AddDays(pazarGuneKadar + 1).Date;
 
-        // 2. Zaman Sıralaması Kontrolü (Bitiş başlangıçtan önce olamaz)
-        if (dto.BaslangicSaati >= dto.BitisSaati)
+        // DTO'dan gelen gün ismine göre offset (gün farkı) belirleyelim
+        int gunOffset = dto.GunAdi.ToLower() switch
         {
-            return BadRequest(new
-            {
-                success = false,
-                message = "Bitiş saati, başlangıç saatinden sonra olmalıdır. (Örn: 11:00 - 13:00)"
-            });
-        }
+            "pazartesi" => 0,
+            "salı" => 1,
+            "çarşamba" => 2,
+            "perşembe" => 3,
+            "cuma" => 4,
+            "cumartesi" => 5,
+            "pazar" => 6,
+            _ => -1
+        };
 
-        // 3. Süre Kontrolü (Tam 1 saat / 60 dakika olma zorunluluğu)
-        double toplamDakika = (dto.BitisSaati - dto.BaslangicSaati).TotalMinutes;
-        if (toplamDakika != 60)
-        {
-            return BadRequest(new
-            {
-                success = false,
-                message = $"Ders süresi tam 1 saat olmalıdır."
-            });
-        }
+        if (gunOffset == -1)
+            return BadRequest(new { success = false, message = "Geçersiz gün ismi girdiniz." });
 
+        // Hedeflenen Gerçek Takvim Tarihi
+        DateTime hedefTarih = gelecekPazartesi.AddDays(gunOffset);
 
-        // 4. Hafta Kısıtlaması (İçinde bulunulan haftaya ekleme yapılamaz)
-        DateTime suAn = DateTime.Now;
-        int gunFarki = ((int)dto.Tarih.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
-        DateTime hedefPazartesi = dto.Tarih.AddDays(-gunFarki).Date;
-
-        if (suAn.Date >= hedefPazartesi)
-        {
-            return BadRequest(new
-            {
-                success = false,
-                message = "İçinde bulunulan haftaya yeni kayıt eklenemez. Lütfen gelecek haftalar için planlama yapın."
-            });
-        }
-
-        // 5. Çalışma Günü Tanımı Kontrolü
-        string gunAdi = dto.Tarih.ToString("dddd", new CultureInfo("tr-TR"));
+        // 3. Çalışma Günü Tanımı Kontrolü (VT'deki AntrenorCalismaGunleri tablosundan)
         bool calismaGunuMu = await _context.AntrenorCalismaGunleri
-            .AnyAsync(cg => cg.AntrenorId == antrenorId && cg.Gun == gunAdi);
+            .AnyAsync(cg => cg.AntrenorId == antrenorId && cg.Gun.ToLower() == dto.GunAdi.ToLower());
 
         if (!calismaGunuMu)
-            return BadRequest(new { success = false, message = $"{dto.Tarih:dd.MM.yyyy} ({gunAdi}) günü çalışma takviminizde yer almıyor." });
+            return BadRequest(new { success = false, message = $"{dto.GunAdi} günü sizin genel çalışma takviminizde (AntrenorCalismaGunleri) yer almıyor." });
 
-        // 6. Aylık Kapasite Kontrolü
-        var antrenorBilgi = user.antrenorbilgi;
+        // 4. Zaman Sıralaması ve Süre Kontrolü
+        if (dto.BaslangicSaati >= dto.BitisSaati)
+            return BadRequest(new { success = false, message = "Bitiş saati başlangıçtan sonra olmalıdır." });
+
+        double toplamDakika = (dto.BitisSaati - dto.BaslangicSaati).TotalMinutes;
+        if (toplamDakika < 60)
+            return BadRequest(new { success = false, message = "En az 1 saatlik (60 dk) bir aralık girmelisiniz." });
+
+        // 5. Aylık Kapasite Kontrolü
+        var antrenorBilgi = await _context.AntrenorBilgiler.FirstOrDefaultAsync(a => a.antrenor_id == antrenorId);
         if (antrenorBilgi == null)
-            return BadRequest(new { success = false, message = "Antrenör kapasite bilgisine ulaşılamadı." });
+            return BadRequest(new { success = false, message = "Antrenör kapasite bilgisi bulunamadı." });
 
         var mevcutToplamDakika = await _context.AntrenorMusaitlikPlanlamalari
-            .Where(p => p.AntrenorId == antrenorId && p.Tarih.Month == dto.Tarih.Month && p.Tarih.Year == dto.Tarih.Year)
+            .Where(p => p.AntrenorId == antrenorId && p.Tarih.Month == hedefTarih.Month && p.Tarih.Year == hedefTarih.Year)
             .SumAsync(p => (p.BitisSaati - p.BaslangicSaati).TotalMinutes);
 
         if ((mevcutToplamDakika + toplamDakika) / 60 > antrenorBilgi.aylik_uye_kapasitesi)
-            return BadRequest(new { success = false, message = $"Aylık {antrenorBilgi.aylik_uye_kapasitesi} saatlik kotanız dolmak üzere." });
+            return BadRequest(new { success = false, message = $"Aylık {antrenorBilgi.aylik_uye_kapasitesi} saatlik kotanızı aşıyorsunuz." });
 
-        // 7. Çakışma Kontrolü (Aynı saatte başka ders var mı?)
+        // 6. Çakışma Kontrolü (Aynı Gün ve Saat Aralığı)
         bool cakismaVarMi = await _context.AntrenorMusaitlikPlanlamalari
             .AnyAsync(p => p.AntrenorId == antrenorId &&
-                           p.Tarih.Date == dto.Tarih.Date &&
+                           p.Tarih.Date == hedefTarih.Date &&
                            dto.BaslangicSaati < p.BitisSaati && dto.BitisSaati > p.BaslangicSaati);
 
         if (cakismaVarMi)
-            return BadRequest(new { success = false, message = "Bu saat aralığında zaten bir planınız mevcut." });
+            return BadRequest(new { success = false, message = $"Önümüzdeki {dto.GunAdi} günü için bu saatlerde zaten bir planınız var." });
 
-        // 8. Kayıt
+        // 7. Kayıt
         var yeniPlan = new AntrenorMusaitlikPlanlama
         {
             AntrenorId = antrenorId,
-            Tarih = dto.Tarih.Date,
+            Tarih = hedefTarih,
             BaslangicSaati = dto.BaslangicSaati,
             BitisSaati = dto.BitisSaati,
-            DoluMu = false
         };
 
         _context.AntrenorMusaitlikPlanlamalari.Add(yeniPlan);
         await _context.SaveChangesAsync();
 
-        return Ok(new { success = true, message = "1 saatlik müsaitlik başarıyla eklendi.", id = yeniPlan.Id });
+        return Ok(new
+        {
+            success = true,
+            message = $"Önümüzdeki hafta {dto.GunAdi} ({hedefTarih:dd.MM.yyyy}) günü için programınız başarıyla eklendi."
+        });
     }
+
+
+
+
 
     [HttpGet("haftalik-ozet-takvim")]
     public async Task<IActionResult> GetHaftalikOzetTakvim()
@@ -180,7 +182,6 @@ public class MusaitlikController : ControllerBase
                 {
                     Baslangic = s.BaslangicSaati,
                     Bitis = s.BitisSaati,
-                    DoluMu = s.DoluMu
                 }).ToList()
             }).ToList();
 
@@ -194,5 +195,49 @@ public class MusaitlikController : ControllerBase
         });
     }
 
+    [HttpGet("calisma-gunleri")]
+    public async Task<IActionResult> GetCalismaGunleri()
+    {
+        // 1. Kullanıcı ve Yetki Kontrolü
+        if (HttpContext.Items["User"] is not Kullanici user || user.rol != rol_tipi.antrenor)
+            return Unauthorized(new { success = false, message = "Kullanıcı doğrulanamadı veya antrenör değilsiniz." });
+
+        int antrenorId = user.kullanici_id;
+
+        // 2. Antrenörün çalışma günlerini getir (veritabanından çek, sonra client-side sırala)
+        var calismaGunleri = await _context.AntrenorCalismaGunleri
+            .Where(cg => cg.AntrenorId == antrenorId)
+            .ToListAsync();
+
+        if (!calismaGunleri.Any())
+            return Ok(new { success = true, message = "Hiçbir çalışma günü tanımlanmamış.", gunler = new List<object>() });
+
+        // Client-side sıralama
+        var siraliGunler = calismaGunleri
+            .OrderBy(cg => GetGunSirasi(cg.Gun))
+            .Select(cg => new
+            {
+                cg.Gun,
+            })
+            .ToList();
+
+        return Ok(new { success = true, gunler = siraliGunler });
+    }
+
+    // Günleri sıralamak için yardımcı metod
+    private static int GetGunSirasi(string gun)
+    {
+        return gun switch
+        {
+            "Pazartesi" => 1,
+            "Salı" => 2,
+            "Çarşamba" => 3,
+            "Perşembe" => 4,
+            "Cuma" => 5,
+            "Cumartesi" => 6,
+            "Pazar" => 7,
+            _ => 8
+        };
+    }
 
 }

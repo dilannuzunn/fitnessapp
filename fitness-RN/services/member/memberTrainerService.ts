@@ -91,4 +91,64 @@ export const memberTrainerService = {
       throw error;
     }
   },
+
+  // Antrenörün müsait saatleri ve kalan kotasını getir
+  async getTrainerAvailability(trainerId: number): Promise<{
+    availableSlots: Array<{
+      GunAdi: string;
+      Tarih: string;
+      Slotlar: Array<{
+        MusaitlikId: number;
+        Baslangic: string;
+        Bitis: string;
+        DoluMu: boolean;
+      }>;
+    }>;
+    remainingQuota: number;
+  }> {
+    try {
+      // Seçilen günleri al (pazartesiden cumartesiye)
+      const days = [
+        "Pazartesi",
+        "Salı",
+        "Çarşamba",
+        "Perşembe",
+        "Cuma",
+        "Cumartesi",
+      ];
+
+      // Query string olarak gönder: gunler=Pazartesi&gunler=Salı&gunler=...
+      const queryString = days
+        .map((day) => `gunler=${encodeURIComponent(day)}`)
+        .join("&");
+
+      const response = await apiClient.get<{
+        availableSlots: Array<{
+          GunAdi: string;
+          Tarih: string;
+          Slotlar: Array<{
+            MusaitlikId: number;
+            Baslangic: string;
+            Bitis: string;
+            DoluMu: boolean;
+          }>;
+        }>;
+        remainingQuota: number;
+      }>(`/uye/Musaitlik/gun-bazli-musait/${trainerId}?${queryString}`);
+
+      console.log("Trainer availability response:", response);
+
+      return {
+        availableSlots: response.availableSlots || [],
+        remainingQuota: response.remainingQuota || 16,
+      };
+    } catch (error) {
+      console.error("Get trainer availability error:", error);
+      // Fallback döndür
+      return {
+        availableSlots: [],
+        remainingQuota: 16,
+      };
+    }
+  },
 };

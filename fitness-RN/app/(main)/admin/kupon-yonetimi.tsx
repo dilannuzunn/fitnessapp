@@ -78,17 +78,13 @@ export default function KuponYonetimiScreen() {
         bonusMonths: couponData.EkSüre,
         startDate: "01.11.2025",
         endDate: "31.12.2025",
-        isActive: true,
+        isActive: couponData.KAktifMi,
       });
     } catch (error) {
       console.error("Error loading campaign:", error);
     }
   };
 
-  // TODO: Backend'de GET /api/admin/Kupon/kazananlar endpoint'i eklenmeli
-  // Backend ekibinden istenmesi gereken endpoint:
-  // GET /api/admin/Kupon/kazananlar
-  // Response: [{ UyeId, AdSoyad, Telefon, KuponKodu }]
   const loadCouponWinners = async () => {
     try {
       const data = await couponService.getCouponWinners();
@@ -147,6 +143,7 @@ export default function KuponYonetimiScreen() {
       await couponService.updateCouponLimit({
         GelmeSayisi: updatedCampaign.entryThreshold,
         EkSure: updatedCampaign.bonusMonths,
+        KAktifMi: updatedCampaign.isActive,
       });
 
       setCampaign(updatedCampaign);

@@ -1,22 +1,18 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
-
 // React Native için API base URL'i - Platform bazlı yapılandırma
 const getApiBaseUrl = () => {
-  if (!__DEV__) {
-    return "http://localhost:5196/api"; // Production için
+  if (__DEV__) {
+    if (Platform.OS === "android") {
+      return "http://10.0.2.2:5196/api"; // Android emulator için
+    } else {
+      return "http://192.168.1.9:5196/api"; // iOS/Physical device için - doğru IP adresi
+    }
   }
-
-  // Development ortamı için platform bazlı URL
-  if (Platform.OS === "android") {
-    return "http://10.0.2.2:5196/api"; // Android emulator için
-  } else {
-    return "http://localhost:5196/api"; // iOS simulator için
-  }
+  return "http://localhost:5196/api"; // Production
 };
 
 const API_BASE_URL = getApiBaseUrl();
-
 interface RequestOptions {
   headers?: Record<string, string>;
   requireAuth?: boolean;

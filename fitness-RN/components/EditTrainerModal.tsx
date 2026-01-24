@@ -312,7 +312,14 @@ export default function EditTrainerModal({
       capacity: capacity,
       certification: certification,
       // Sertifika PDF dosyası - yeni seçilen dosya varsa gönder
-      certificationFile: selectedPdfUri, // Yeni seçilen PDF'in URI'si
+      certificationFile:
+        selectedPdfUri && selectedPdfUri.startsWith("file://")
+          ? {
+              uri: selectedPdfUri,
+              name: selectedPdfUri.split("/").pop() || "sertifika.pdf",
+              type: "application/pdf",
+            }
+          : null,
       monthlyPrivateLessonHours: monthlyPrivateLessonHours
         ? parseInt(monthlyPrivateLessonHours)
         : 0,
@@ -682,7 +689,7 @@ export default function EditTrainerModal({
 
               {/* Seçili Uzmanlıklar Özeti */}
               {selectedSpecialties.length > 0 && (
-                <View className="p-4 bg-gradient-to-b from-[#21BBD5]/15 to-[#21BBD5]/5 rounded-2xl border border-[#21BBD5]/40">
+                <View className="p-4 bg-gradient-to-b from-[#21BBD5]/15 to-[#21BBD5]/5 rounded-2xl border border-[#21BBD5]/40 mt-4">
                   <View className="flex-row items-center mb-2">
                     <Ionicons
                       name="checkmark-circle"
@@ -691,7 +698,7 @@ export default function EditTrainerModal({
                       style={{ marginRight: 8 }}
                     />
                     <Text className="text-[#21BBD5] text-xs font-bold tracking-wider">
-                      SEÇİLİ UZMANLIKLARI ({selectedSpecialties.length})
+                      SEÇİLİ UZMANLIKLAR ({selectedSpecialties.length})
                     </Text>
                   </View>
                   <Text className="text-white text-sm leading-5">

@@ -67,7 +67,7 @@ export default function OTPScreen() {
       console.error("🚨 API Hata:", error);
       Alert.alert(
         "Hata",
-        `Bağlantı sorunu: ${error.message || "Bilinmeyen hata"}`
+        `Bağlantı sorunu: ${error.message || "Bilinmeyen hata"}`,
       );
     } finally {
       setIsLoading(false);
@@ -139,7 +139,7 @@ export default function OTPScreen() {
           console.log("✅ AsyncStorage bekleme tamamlandı");
 
           console.log(
-            "🚀 Admin sayfasına yönlendiriliyor: /(main)/(tabs)/admin"
+            "🚀 Admin sayfasına yönlendiriliyor: /(main)/(tabs)/admin",
           );
           router.replace("/(main)/(tabs)/admin");
           console.log("✅ router.replace çağrıldı");
@@ -175,7 +175,7 @@ export default function OTPScreen() {
             await new Promise((resolve) => setTimeout(resolve, 300));
 
             console.log(
-              `✅ Üye girişi tamamlandı, profil complete: ${isComplete}`
+              `✅ Üye girişi tamamlandı, profil complete: ${isComplete}`,
             );
 
             if (isComplete) {
@@ -197,7 +197,7 @@ export default function OTPScreen() {
         console.error("🚨 API Hata:", error);
         Alert.alert(
           "Hata",
-          "Geçersiz kod. Test kodu: 111111 (Backend test modunda sadece bu kodu kabul ediyor)"
+          "Geçersiz kod. Test kodu: 111111 (Backend test modunda sadece bu kodu kabul ediyor)",
         );
         setIsLoading(false);
         return;
@@ -286,18 +286,6 @@ export default function OTPScreen() {
           </TouchableOpacity>
         </View>
       )}
-
-      {/* Test bilgileri */}
-      <View className="mt-8 p-4 bg-[#3A3D4A] rounded-lg">
-        <Text className="text-white text-sm font-bold mb-2">
-          ⚠️ Backend Test Modu: {"\n"} Giriş yaparken tüm roller için kod :
-          111111
-        </Text>
-        <Text className="text-white text-sm font-medium mb-2">
-          admin mail: demir.taha13@outlook.com {"\n"} üye mail:
-          dilarakahramnn@gmail.com {"\n"} antrenör mail: dilan3@example.com
-        </Text>
-      </View>
     </View>
   );
 }

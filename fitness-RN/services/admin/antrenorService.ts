@@ -83,27 +83,48 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
     formData.append("AylikUyeKapasitesi", capacity.toString());
 
     // Sertifika PDF Dosyası
-    if (data.certificationFile && typeof data.certificationFile === "string") {
-      // URI'den file object'i oluştur
-      const filename =
-        data.certificationFile.split("/").pop() || "sertifika.pdf";
-      const pdfFile = {
-        uri: data.certificationFile,
-        name: filename,
-        type: "application/pdf",
-      };
-      console.log(
-        "DEBUG: Sertifika PDF ekleniyor:",
-        filename,
-        data.certificationFile,
-      );
-      // @ts-ignore
-      formData.append("SertifikaYolu", pdfFile);
+    if (data.certificationFile) {
+      let pdfFile;
+
+      if (typeof data.certificationFile === "string") {
+        // URI string olarak gelirse, objeye çevir
+        const filename =
+          data.certificationFile.split("/").pop() || "sertifika.pdf";
+        pdfFile = {
+          uri: data.certificationFile,
+          name: filename,
+          type: "application/pdf",
+        };
+        console.log(
+          "DEBUG: Sertifika PDF ekleniyor (string):",
+          filename,
+          data.certificationFile,
+        );
+      } else if (
+        typeof data.certificationFile === "object" &&
+        data.certificationFile.uri
+      ) {
+        // Zaten obje formatında gelirse, direkt kullan
+        pdfFile = data.certificationFile;
+        console.log(
+          "DEBUG: Sertifika PDF ekleniyor (obje):",
+          pdfFile.name,
+          pdfFile.uri,
+        );
+      } else {
+        console.log(
+          "DEBUG: Sertifika PDF boş veya geçersiz format:",
+          data.certificationFile,
+        );
+        pdfFile = null;
+      }
+
+      if (pdfFile) {
+        // @ts-ignore
+        formData.append("SertifikaYolu", pdfFile);
+      }
     } else {
-      console.log(
-        "DEBUG: Sertifika PDF boş veya geçersiz:",
-        data.certificationFile,
-      );
+      console.log("DEBUG: Sertifika PDF boş");
     }
 
     // Uzmanlıklar (Liste) -> Controller: List<string> Uzmanlik

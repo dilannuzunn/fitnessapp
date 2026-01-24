@@ -40,7 +40,7 @@ namespace FitnessApp.Controllers
                 s.e_posta,
                 s.aktif_uye_sayisi,
                 ozellikler = s.salonOzellikleri
-                                .Select(r => new {r.ozellik.Ad })
+                                .Select(r => new { r.ozellik.OzellikId, r.ozellik.Ad })
                                 .ToList()
             });
 
@@ -86,8 +86,9 @@ namespace FitnessApp.Controllers
             {
                 // 1️⃣ Mevcut ilişkileri temizle
                 _context.SalonOzellikRel.RemoveRange(salon.salonOzellikleri);
+                await _context.SaveChangesAsync();
 
-                var yeniOzellikler = new List<SalonOzellik>();
+                var yeniOzellikRel = new List<SalonOzellikRel>();
 
                 // 2️⃣ Gelen isimleri kontrol et / ekle
                 foreach (var ad in salondto.OzellikAdlari)
@@ -99,20 +100,26 @@ namespace FitnessApp.Controllers
                     {
                         oz = new SalonOzellik { Ad = ad };
                         _context.SalonOzellikler.Add(oz);
+                        await _context.SaveChangesAsync();
                     }
 
-                    yeniOzellikler.Add(oz);
+                    // 3️⃣ İlişki ekle (tracked entities ile)
+                    var rel = new SalonOzellikRel
+                    {
+                        SalonId = salon.salon_id,
+                        OzellikId = oz.OzellikId
+                    };
+                    yeniOzellikRel.Add(rel);
+                    _context.SalonOzellikRel.Add(rel);
                 }
 
-                // 3️⃣ SaveChangesAsync sadece bir kez çağır
                 await _context.SaveChangesAsync();
-
-                // 4️⃣ Ara tabloya ekle
-                salon.salonOzellikleri = yeniOzellikler.Select(oz => new SalonOzellikRel
-                {
-                    SalonId = salon.salon_id,
-                    OzellikId = oz.OzellikId
-                }).ToList();
+            }
+            else
+            {
+                // Özellik yoksa mevcut ilişkileri temizle
+                _context.SalonOzellikRel.RemoveRange(salon.salonOzellikleri);
+                await _context.SaveChangesAsync();
             }
 
             await _context.SaveChangesAsync();

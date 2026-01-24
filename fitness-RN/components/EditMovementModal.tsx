@@ -44,6 +44,7 @@ export default function EditMovementModal({
   const [description, setDescription] = useState("");
   const [sets, setSets] = useState("");
   const [reps, setReps] = useState("");
+  const [newCategory, setNewCategory] = useState("");
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
   useEffect(() => {
@@ -61,6 +62,7 @@ export default function EditMovementModal({
       setDescription("");
       setSets("");
       setReps("");
+      setNewCategory("");
     }
     setErrors({});
   }, [visible, movement]);
@@ -69,7 +71,7 @@ export default function EditMovementModal({
     setSelectedCategories((prev) =>
       prev.includes(category)
         ? prev.filter((c) => c !== category)
-        : [...prev, category]
+        : [...prev, category],
     );
   };
 
@@ -105,7 +107,7 @@ export default function EditMovementModal({
   };
 
   const availableCategories = Array.from(
-    new Set([...defaultCategories, ...categories])
+    new Set([...defaultCategories, ...categories]),
   ).sort();
 
   return (
@@ -151,7 +153,7 @@ export default function EditMovementModal({
               <Text className="text-white text-sm font-semibold mb-2">
                 Kategori (Birden fazla seçebilirsiniz)
               </Text>
-              <View className="bg-[#3A4857] rounded-lg p-3 border border-transparent">
+              <View className="bg-[#3A4857] rounded-lg p-3 border border-transparent mb-3">
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -181,6 +183,34 @@ export default function EditMovementModal({
                     ))}
                   </View>
                 </ScrollView>
+              </View>
+
+              {/* Yeni Kategori Ekle */}
+              <View className="flex-row gap-2 items-center">
+                <TextInput
+                  className="flex-1 bg-[#3A4857] text-white px-4 py-2 rounded-lg border border-transparent"
+                  placeholder="Yeni kategori ekle"
+                  placeholderTextColor="#9CA3AF"
+                  value={newCategory}
+                  onChangeText={setNewCategory}
+                />
+                <TouchableOpacity
+                  className="bg-[#21BBD5] px-4 py-2 rounded-lg"
+                  onPress={() => {
+                    if (
+                      newCategory.trim() &&
+                      !selectedCategories.includes(newCategory.trim())
+                    ) {
+                      setSelectedCategories([
+                        ...selectedCategories,
+                        newCategory.trim(),
+                      ]);
+                      setNewCategory("");
+                    }
+                  }}
+                >
+                  <Ionicons name="add" size={20} color="white" />
+                </TouchableOpacity>
               </View>
               {errors.category && (
                 <Text className="text-red-500 text-xs mt-1">

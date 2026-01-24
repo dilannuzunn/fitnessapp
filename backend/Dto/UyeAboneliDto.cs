@@ -18,5 +18,7 @@ namespace FitnessApp.Dto
         public int GelmeSayisi { get; set; }
 
         public List<string> Ozellikler { get; set; }
+        
+        public int? AylikOzelDersSaati { get; set; }
     }
 }

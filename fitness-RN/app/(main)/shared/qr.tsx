@@ -17,6 +17,7 @@ export default function QRScannerScreen() {
   const [scanned, setScanned] = useState(false);
   const [loading, setLoading] = useState(false);
   const cameraRef = useRef<CameraView>(null);
+  const scanningRef = useRef(false); // Scanning işlemini kontrol etmek için
   const { role } = useAuthStore();
 
   const navigateToHome = () => {
@@ -52,8 +53,13 @@ export default function QRScannerScreen() {
   }, [permission]);
 
   const handleBarCodeScanned = async ({ data }: { data: string }) => {
-    if (scanned || loading) return;
+    // Eğer zaten scanning işlemi yapılıyorsa, tekrar çalıştırma
+    if (scanningRef.current) {
+      console.log("⚠️ Scanning already in progress, ignoring duplicate scan");
+      return;
+    }
 
+    scanningRef.current = true;
     setScanned(true);
     setLoading(true);
     console.log("QR Code Scanned:", data);
@@ -65,6 +71,9 @@ export default function QRScannerScreen() {
         {
           text: "Tamam",
           onPress: () => {
+            scanningRef.current = false;
+            setScanned(false);
+            setLoading(false);
             navigateToHome();
           },
         },
@@ -81,6 +90,7 @@ export default function QRScannerScreen() {
         {
           text: "Tekrar Dene",
           onPress: () => {
+            scanningRef.current = false;
             setScanned(false);
             setLoading(false);
           },
@@ -88,6 +98,9 @@ export default function QRScannerScreen() {
         {
           text: "Kapat",
           onPress: () => {
+            scanningRef.current = false;
+            setScanned(false);
+            setLoading(false);
             navigateToHome();
           },
         },

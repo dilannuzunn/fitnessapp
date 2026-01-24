@@ -62,7 +62,10 @@ public class AbonelikDetaylariController : ControllerBase
             KalanGun = kalanGun,
             Durum = abonelik.durum.ToString(),
 
-            Ozellikler = ozellikler
+            Ozellikler = ozellikler,
+            
+            // Paket'ten özel ders saatini al
+            AylikOzelDersSaati = abonelik.Paket.ozel_ders_hakki > 0 ? abonelik.Paket.ozel_ders_hakki : null
         };
 
         return Ok(dto);
@@ -79,6 +82,7 @@ public class AbonelikDetaylariController : ControllerBase
                 p.fiyat,
                 p.sure_gun,
                 populer = p.PopulerMi,
+                ozel_ders_hakki = p.ozel_ders_hakki,
                 Ozellikler = _context.PaketOzellikAtama
                     .Where(pa => pa.paket_id == p.paket_id)
                     .Include(pa => pa.Ozellik)

@@ -74,8 +74,8 @@ export default function TumUyelerScreen() {
     try {
       console.log("Getting member details for:", member.Ad, member.Soyad);
 
-      // Telefon numarasından ID bul
-      const memberId = await memberService.getMemberIdByPhone(member.Telefon);
+      // Member ID'yi doğrudan kullan
+      const memberId = member.Id;
 
       if (!memberId) {
         Alert.alert("Hata", "Üye bilgileri bulunamadı");
@@ -190,20 +190,61 @@ export default function TumUyelerScreen() {
           console.log("Final photo URL:", finalPhoto);
 
           // Modal'dan gelen veriyi, listedeki kartın formatına çeviriyoruz.
+          // Paket adı: modal'dan gelen package'i tercih et, yoksa eski PaketAdi'yi koru
+          const paketAdi =
+            memberData.package ||
+            existingMember?.PaketAdi ||
+            memberData.PaketAdi ||
+            "Paket Yok";
+
           const updatedListItem = {
+            id: memberId,
             Id: memberId,
             Ad: memberData.Ad || memberData.name.split(" ")[0],
             Soyad:
               memberData.Soyad || memberData.name.split(" ").slice(1).join(" "),
             Telefon: memberData.phone || memberData.Telefon,
-            PaketAdi: memberData.package || memberData.PaketAdi,
+            PaketAdi: paketAdi,
             Fotograf: finalPhoto,
             Cinsiyet: memberData.Cinsiyet,
           };
 
+          // Paket değişti mi kontrol et
+          const paketDegisti =
+            existingMember &&
+            existingMember.PaketAdi !== paketAdi &&
+            paketAdi !== "Paket Yok";
+
+          // Paket değişti ise aboneliği güncelle
+          if (paketDegisti && memberData.selectedPackageId) {
+            try {
+              console.log(
+                "Paket değişti, abonelik güncelleniyor. Paket ID:",
+                memberData.selectedPackageId,
+              );
+              await memberService.updateMemberSubscription(
+                memberId,
+                memberData.selectedPackageId,
+              );
+              console.log("Abonelik başarıyla güncellendi");
+            } catch (error) {
+              console.error("Abonelik güncelleme hatası:", error);
+              Alert.alert(
+                "Uyarı",
+                "Üye bilgileri güncellendi ama paket değişimi uygulanamadı",
+              );
+            }
+          }
+
           // Store'daki özel fonksiyonu tetikle
           if (updateMemberLocally) {
             updateMemberLocally(updatedListItem);
+            // Paket değişti ise, paket detaylarını almak için listeyi yenile
+            if (paketDegisti) {
+              setTimeout(() => {
+                loadTabMembers();
+              }, 500);
+            }
           } else {
             await loadTabMembers();
           }

@@ -542,32 +542,23 @@ export const memberService = {
     }
   },
 
-  // Üyenin aboneliğini güncelle - mevcut aboneliği sonlandırıp yenisini oluştur
+  // Üyenin aboneliğini güncelle - paket ID'si ile (mevcut aboneliği sonlandırıp yenisini oluştur)
   async updateMemberSubscription(
     userId: number,
-    newPackageName: string,
+    packageId: number,
   ): Promise<void> {
     try {
       console.log(
         "Updating subscription for user:",
         userId,
-        "to package:",
-        newPackageName,
+        "to package ID:",
+        packageId,
       );
 
-      // Yeni paket bilgilerini al
-      const packageData = await this.getPackageByName(newPackageName);
-
-      if (!packageData) {
-        console.warn("Package not found:", newPackageName);
-        return;
-      }
-
-      // Pasif üyeyi aktif et endpoint'ini kullan (paket güncellemesi için)
-      // Backend'deki pasif-uye-aktifle endpoint'i aslında abonelik oluşturuyor
+      // Abonelik güncelleme endpoint'ini çağır
       await apiClient.post<any>("/admin/Uye/pasif-uye-aktifle", {
         KullaniciId: userId,
-        PaketId: packageData.id,
+        PaketId: packageId,
       });
 
       console.log("Member subscription updated successfully");

@@ -116,7 +116,26 @@ export default function RandevularimScreen() {
   };
 
   const filteredGroupClasses = useMemo(() => {
-    return groupClasses.filter((cls) => cls.status === "Aktif");
+    // Önceki hafta başlangıcını hesapla (7 gün öncesi)
+    const today = new Date();
+    const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+    
+    return groupClasses.filter((cls) => {
+      // Durum "Aktif" olmalı
+      if (cls.status !== "Aktif") return false;
+      
+      // Schedule'dan geliştirip gelecek tarihi olan dersler (7 gün öncesinden sonra)
+      if (cls.schedule && cls.schedule.length > 0) {
+        return cls.schedule.some((slot) => {
+          if (!slot.date) return false;
+          const slotDate = new Date(slot.date);
+          return slotDate >= oneWeekAgo;
+        });
+      }
+      
+      // Schedule yoksa varsayılan olarak göster
+      return true;
+    });
   }, [groupClasses]);
 
   const filteredPrivateLessons = useMemo(() => {
@@ -406,6 +425,35 @@ export default function RandevularimScreen() {
           <Ionicons name="location-outline" size={16} color="#21BBD5" />
           <Text className="text-gray-400 text-sm ml-3">{groupClass.room}</Text>
         </View>
+
+        {/* Schedule - Gelecek tarihler */}
+        {groupClass.schedule && groupClass.schedule.length > 0 && (
+          <View className="mt-3 pt-3 border-t border-gray-600">
+            <Text className="text-gray-300 text-sm font-semibold mb-2">
+              Ders Tarihleri:
+            </Text>
+            {groupClass.schedule
+              .filter((slot) => {
+                // Sadece gelecek tarihleri göster (bugünden sonra)
+                if (!slot.date) return false;
+                const slotDate = new Date(slot.date);
+                const today = new Date();
+                return slotDate >= today;
+              })
+              .map((slot, idx) => {
+                const slotDate = new Date(slot.date).toLocaleDateString("tr-TR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
+                });
+                return (
+                  <Text key={idx} className="text-gray-400 text-xs ml-2 mb-1">
+                    • {slotDate} ({slot.day}) {slot.startTime} - {slot.endTime}
+                  </Text>
+                );
+              })}
+          </View>
+        )}
       </View>
     </View>
   );

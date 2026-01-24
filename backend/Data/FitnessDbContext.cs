@@ -294,20 +294,33 @@ namespace FitnessApp.Data
             .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<TelafiDersler>(entity =>
-    {
-        // uye_id -> kullanici(kullanici_id) ilişkisi
-        entity.HasOne(d => d.Uye)
-              .WithMany()
-              .HasForeignKey(d => d.UyeId)
-              .OnDelete(DeleteBehavior.Cascade);
+            {
+                entity.ToTable("telafi_dersler");
+                entity.HasKey(e => e.DersId);
 
-        // ders_id -> randevular(randevu_id) ilişkisi
-        entity.HasOne(d => d.Ders)
-              .WithMany()
-              .HasForeignKey(d => d.DersId)
-              .OnDelete(DeleteBehavior.Cascade);
-    });
+                // 1. uye_id -> kullanici(kullanici_id) ilişkisi
+                entity.HasOne(d => d.Uye)
+                        .WithMany()
+                        .HasForeignKey(d => d.UyeId)
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                // 2. ders_id -> randevular(randevu_id) ilişkisi (İptal Olan Orijinal Ders)
+                // ÖNEMLİ: Burada d.DersId değil, navigasyon property olan d.OrijinalDers kullanılmalı
+                entity.HasOne(d => d.OrijinalDers)
+                      .WithMany()
+                      .HasForeignKey(d => d.DersId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // 3. yeni_randevu_id -> randevular(randevu_id) ilişkisi (Üyenin Seçtiği Yeni Ders)
+                entity.HasOne(d => d.YeniRandevu)
+                    .WithMany()
+                    .HasForeignKey(d => d.YeniRandevuId)
+                    .IsRequired(false); // BURASI KRİTİK: İlişkinin zorunlu olmadığını belirtir
+
+                // Özel karakterli sütun ismini mapleme (PostgreSQL'deki tam isimle eşleşmeli)
+                entity.Property(e => e.SonKullanimSuresi).HasColumnName("son_kullanim_süresi");
+            });
+
         }
-
     }
 }

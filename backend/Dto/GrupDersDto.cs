@@ -20,11 +20,11 @@ namespace FitnessApp.Dto
     }
     public class DersGunleriDto
     {
-
         public string? Gun { get; set; }
         public TimeSpan BaslangicSaati { get; set; }
         public TimeSpan BitisSaati { get; set; }
-
+        public DateTime Tarih { get; set; }
+        public bool KatildiMi { get; set; } // Bu tarihte katılıp katılmadığı
     }
     public class AntrenorDersOzetDto
     {
@@ -35,11 +35,12 @@ namespace FitnessApp.Dto
         public int GrupDersId { get; set; }
 
         public string DersIsmi { get; set; } = null!;
-        public DateTime Tarih { get; set; }
         public string? Aciklama { get; set; }
         public int MaxKatilimci { get; set; }
         public List<DersGunleriDto> DersGunleri { get; set; }
         public DateTime KatilimTarihi { get; set; }
+        public string? AntrenorAdi { get; set; }
+        public string? SalonAdi { get; set; }
     }
     
 }

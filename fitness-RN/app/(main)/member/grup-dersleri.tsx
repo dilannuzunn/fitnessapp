@@ -34,7 +34,7 @@ export default function MemberGroupClassesScreen() {
     }, [loadGroupClasses]),
   );
 
-  const handleEnroll = async (classId: number, isEnrolled: boolean) => {
+  const handleEnroll = async (classId: number, enrollDate: string, isEnrolled: boolean) => {
     let success: boolean;
 
     if (isEnrolled) {
@@ -46,8 +46,8 @@ export default function MemberGroupClassesScreen() {
         Alert.alert("Hata", "Dersten çıkış yapılamadı.");
       }
     } else {
-      // Enroll
-      success = await enrollInClass(classId);
+      // Enroll on specific date
+      success = await enrollInClass(classId, enrollDate);
       if (success) {
         Alert.alert("Başarılı", "Derse kaydınız başarılı olmuştur.");
       } else {
@@ -170,19 +170,67 @@ export default function MemberGroupClassesScreen() {
                   </View>
                 )}
 
-                {/* Enroll Button */}
-                <TouchableOpacity
-                  onPress={() => {
-                    handleEnroll(groupClass.id, groupClass.isEnrolled);
-                  }}
-                  className={`py-3 rounded-lg ${
-                    groupClass.isEnrolled ? "bg-red-500" : "bg-[#21BBD5]"
-                  }`}
-                >
-                  <Text className="text-center font-semibold text-white">
-                    {groupClass.isEnrolled ? "Dersten Çık" : "Derse Katıl"}
-                  </Text>
-                </TouchableOpacity>
+                {/* Schedule with Enroll Buttons */}
+                {groupClass.schedule && groupClass.schedule.length > 0 ? (
+                  <View className="mb-4">
+                    <Text className="text-gray-300 text-sm font-semibold mb-3">
+                      Ders Tarihleri ve Katılım:
+                    </Text>
+                    {groupClass.schedule.map((slot, idx) => {
+                      const scheduleDate = new Date(slot.date).toLocaleDateString("tr-TR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      });
+                      return (
+                        <View
+                          key={idx}
+                          className="flex-row items-center justify-between bg-[#2A2C38] p-3 rounded-lg mb-2"
+                        >
+                          <View className="flex-1">
+                            <Text className="text-white text-sm font-medium">
+                              {scheduleDate} ({slot.day})
+                            </Text>
+                            <Text className="text-gray-400 text-xs">
+                              {slot.startTime} - {slot.endTime}
+                            </Text>
+                          </View>
+                          <TouchableOpacity
+                            onPress={() => {
+                              handleEnroll(
+                                groupClass.id,
+                                slot.date,
+                                slot.isEnrolled // Bu tarihte katılıp katılmadığını kontrol et
+                              );
+                            }}
+                            className={`px-4 py-2 rounded-lg ${
+                              slot.isEnrolled // Her tarih için ayrı kontrol
+                                ? "bg-red-500"
+                                : "bg-[#21BBD5]"
+                            }`}
+                          >
+                            <Text className="text-white text-xs font-semibold">
+                              {slot.isEnrolled ? "Çık" : "Katıl"}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    onPress={() => {
+                      handleEnroll(groupClass.id, "", groupClass.isEnrolled);
+                    }}
+                    className={`py-3 rounded-lg mb-4 ${
+                      groupClass.isEnrolled ? "bg-red-500" : "bg-[#21BBD5]"
+                    }`}
+                  >
+                    <Text className="text-center font-semibold text-white">
+                      {groupClass.isEnrolled ? "Dersten Çık" : "Derse Katıl"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             );
           })

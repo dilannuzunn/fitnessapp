@@ -4,19 +4,18 @@ import { apiClient } from "@/services/apiClient";
 // Backend'den gelen grup dersi response
 interface GrupDersUyeBackendResponse {
   GrupDersId: number;
-  Tarih: string;
-  Saat?: string;
+  DersIsmi?: string;
   MaxKatilimci: number;
   Aciklama?: string;
   KatildiMi: boolean;
   AntrenorAdi?: string;
   SalonAdi?: string;
   DersGunleri: Array<{
-    Id: number;
-    GrupDersId: number;
     Gun: string;
     BaslangicSaati: string;
     BitisSaati: string;
+    Tarih: string; // Dinamik hesaplanan tarih
+    KatildiMi: boolean; // Bu tarihte katılıp katılmadığı
   }>;
 }
 
@@ -34,6 +33,8 @@ export interface MemberGroupClass {
     day: string;
     startTime: string;
     endTime: string;
+    date: string; // Her gün için hesaplanan tarih
+    isEnrolled: boolean; // Bu spesifik tarihte katılıp katılmadığı
   }>;
   instructor?: string;
   room?: string;
@@ -48,32 +49,38 @@ export const memberGroupClassService = {
       );
 
       return data.map((ders) => {
-        // Saat bilgisi için: Eğer Saat varsa onu kullan, yoksa DersGunleri'ndeki ilk saati kullan
+        // Saat bilgisi: DersGunleri'ndeki ilk saati kullan
         let timeString = "Belirtilmemiş";
-        if (ders.Saat) {
-          timeString = ders.Saat.substring(0, 5);
-        } else if (ders.DersGunleri && ders.DersGunleri.length > 0) {
+        if (ders.DersGunleri && ders.DersGunleri.length > 0) {
           const firstDay = ders.DersGunleri[0];
           timeString = `${firstDay.BaslangicSaati.substring(0, 5)} - ${firstDay.BitisSaati.substring(0, 5)}`;
         }
 
-        return {
-          id: ders.GrupDersId,
-          className: "Grup Dersi", // Backend'de DersIsmi yok, varsayılan
-          date: new Date(ders.Tarih).toLocaleDateString("tr-TR", {
+        // Tarih bilgisi: İlk ders gününün tarihini kullan
+        let dateString = "Belirtilmemiş";
+        if (ders.DersGunleri && ders.DersGunleri.length > 0) {
+          dateString = new Date(ders.DersGunleri[0].Tarih).toLocaleDateString("tr-TR", {
             day: "2-digit",
             month: "long",
             year: "numeric",
-          }),
+          });
+        }
+
+        return {
+          id: ders.GrupDersId,
+          className: ders.DersIsmi || "Grup Dersi",
+          date: dateString,
           time: timeString,
           maxCapacity: ders.MaxKatilimci,
           description: ders.Aciklama,
           isEnrolled: ders.KatildiMi,
-          schedule: ders.DersGunleri.map((gun) => ({
-            id: gun.Id,
+          schedule: ders.DersGunleri.map((gun, idx) => ({
+            id: idx,
             day: gun.Gun,
             startTime: gun.BaslangicSaati.substring(0, 5),
             endTime: gun.BitisSaati.substring(0, 5),
+            date: gun.Tarih,
+            isEnrolled: gun.KatildiMi, // Bu tarihte katılıp katılmadığı
           })),
           instructor: ders.AntrenorAdi || "Belirtilmemiş",
           room: ders.SalonAdi || "Belirtilmemiş",
@@ -85,10 +92,16 @@ export const memberGroupClassService = {
     }
   },
 
-  // Derse katıl
-  async enrollInClass(classId: number): Promise<void> {
+  // Derse katıl (belirli bir tarihte)
+  async enrollInClass(classId: number, enrollDate?: string): Promise<void> {
     try {
-      await apiClient.put(`/uye/GrupDers/katil/${classId}`, {});
+      // Eğer tarih sağlanmadıysa, ilk ders tarihini kullan
+      const dateToEnroll = enrollDate || new Date().toISOString().split('T')[0];
+      
+      await apiClient.put(`/uye/GrupDers/katil`, {
+        DersId: classId,
+        DersTarihi: dateToEnroll,
+      });
     } catch (error) {
       console.error("Enroll in class error:", error);
       throw error;

@@ -12,6 +12,8 @@ namespace backend.Models
         public int? KullaniciId { get; set; }
         [Column("katilim_tarihi")]
         public DateTime KatilimTarihi { get; set; }
+        [Column("ders_tarihi")]
+        public DateTime? DersTarihi { get; set; }
 
         public GrupDers? Ders { get; set; }
         public Kullanici? Kullanici { get; set; }

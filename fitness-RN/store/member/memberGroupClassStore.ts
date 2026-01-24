@@ -12,7 +12,7 @@ interface MemberGroupClassStore {
 
   // Actions
   loadGroupClasses: () => Promise<void>;
-  enrollInClass: (classId: number) => Promise<boolean>;
+  enrollInClass: (classId: number, enrollDate?: string) => Promise<boolean>;
   leaveClass: (classId: number) => Promise<boolean>;
 }
 
@@ -39,14 +39,27 @@ export const useMemberGroupClassStore = create<MemberGroupClassStore>(
       }
     },
 
-    enrollInClass: async (classId: number) => {
+    enrollInClass: async (classId: number, enrollDate?: string) => {
       try {
-        await memberGroupClassService.enrollInClass(classId);
+        await memberGroupClassService.enrollInClass(classId, enrollDate);
 
-        // Local state'i güncelle
-        const updatedClasses = get().groupClasses.map((cls) =>
-          cls.id === classId ? { ...cls, isEnrolled: true } : cls
-        );
+        // Local state'i güncelle - hem dersin genel durumunu hem de schedule'daki spesifik tarihi
+        const updatedClasses = get().groupClasses.map((cls) => {
+          if (cls.id === classId) {
+            return {
+              ...cls,
+              isEnrolled: true,
+              schedule: cls.schedule.map((slot) => {
+                // Katılınan tarihe ait slot'u güncelle
+                if (enrollDate && slot.date === enrollDate) {
+                  return { ...slot, isEnrolled: true };
+                }
+                return slot;
+              }),
+            };
+          }
+          return cls;
+        });
         set({ groupClasses: updatedClasses });
 
         return true;
@@ -64,10 +77,20 @@ export const useMemberGroupClassStore = create<MemberGroupClassStore>(
       try {
         await memberGroupClassService.leaveClass(classId);
 
-        // Local state'i güncelle
-        const updatedClasses = get().groupClasses.map((cls) =>
-          cls.id === classId ? { ...cls, isEnrolled: false } : cls
-        );
+        // Local state'i güncelle - tüm schedule slot'larının isEnrolled'ını false yap
+        const updatedClasses = get().groupClasses.map((cls) => {
+          if (cls.id === classId) {
+            return {
+              ...cls,
+              isEnrolled: false,
+              schedule: cls.schedule.map((slot) => ({
+                ...slot,
+                isEnrolled: false,
+              })),
+            };
+          }
+          return cls;
+        });
         set({ groupClasses: updatedClasses });
 
         return true;

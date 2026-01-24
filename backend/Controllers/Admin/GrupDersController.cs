@@ -13,33 +13,51 @@ public class GrupDersController : Controller
         _context = context;
     }
 
+    // Sistem tarihinden başlayarak dersin hangi günü için o haftanın tarihini hesapla
+    private static DateTime GetNextOccurrenceDate(string day)
+    {
+        var dayOfWeek = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.DayNames;
+        var dayIndex = System.Array.IndexOf(dayOfWeek, day);
+
+        if (dayIndex == -1)
+            return DateTime.Now;
+
+        var today = DateTime.Now;
+        var todayDayOfWeek = (int)today.DayOfWeek;
+        var diff = dayIndex - todayDayOfWeek;
+
+        // Eğer gün geçmiş ise bir sonraki haftanın o günü
+        if (diff <= 0)
+            diff += 7;
+
+        return today.AddDays(diff);
+    }
     [HttpGet("grup-ders")]
-        public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll()
+    {
+        var dersler = await _context.GrupDersleri
+            .Include(g => g.DersGunleri)
+            .Include(g => g.DersAntrenor)
+            .ToListAsync();
+
+        var response = dersler.Select(d => new GrupDersResponseAdminDto
         {
-            var dersler = await _context.GrupDersleri
-                .Include(g => g.DersGunleri)
-                .Include(g => g.DersAntrenor)
-                .ToListAsync();
-
-            var response = dersler.Select(d => new GrupDersResponseAdminDto
+            GrupDersId = d.GrupDersId,
+            DersIsmi = d.DersIsmi,
+            MaxKatilimci = d.MaxKatilimci,
+            Aciklama = d.Aciklama,
+            AntrenorId = d.DersAntrenor?.FirstOrDefault()?.AntrenorId,
+            KatilimciSayisi = _context.DersKatilim.Count(k => k.DersId == d.GrupDersId),
+            DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
             {
-                GrupDersId = d.GrupDersId,
-                DersIsmi = d.DersIsmi,
-                Tarih = d.Tarih,
-                MaxKatilimci = d.MaxKatilimci,
-                Aciklama = d.Aciklama,
-                AntrenorId = d.DersAntrenor?.FirstOrDefault()?.AntrenorId,
-                KatilimciSayisi = _context.DersKatilim.Count(k => k.DersId == d.GrupDersId),
-                DersGunleri = d.DersGunleri.Select(g => new DersGunleriDto
-                {
-                    Gun = g.Gun,
-                    BaslangicSaati = g.BaslangicSaati,
-                    BitisSaati = g.BitisSaati
-                }).ToList()
-            }).ToList();
+                Gun = g.Gun,
+                BaslangicSaati = g.BaslangicSaati,
+                BitisSaati = g.BitisSaati,
+            }).ToList()
+        }).ToList();
 
-            return Ok(response);
-        }
+        return Ok(response);
+    }
 
 
     [HttpGet("{id}")]
@@ -54,7 +72,6 @@ public class GrupDersController : Controller
         {
             GrupDersId = ders.GrupDersId,
             DersIsmi = ders.DersIsmi,
-            Tarih = ders.Tarih,
             MaxKatilimci = ders.MaxKatilimci,
             Aciklama = ders.Aciklama,
             AntrenorId = ders.DersAntrenor?.FirstOrDefault()?.AntrenorId,
@@ -63,13 +80,14 @@ public class GrupDersController : Controller
             {
                 Gun = g.Gun,
                 BaslangicSaati = g.BaslangicSaati,
-                BitisSaati = g.BitisSaati
+                BitisSaati = g.BitisSaati,
+                Tarih = GetNextOccurrenceDate(g.Gun)
             }).ToList()
         };
 
         return Ok(response);
     }
-        
+
     [HttpPut("grup-ders/{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] GrupDersUpdateDto dto)
     {
@@ -103,7 +121,7 @@ public class GrupDersController : Controller
             }
         }
 
-        ders.DersIsmi=dto.DersIsmi;
+        ders.DersIsmi = dto.DersIsmi;
         ders.Tarih = dto.Tarih;
         ders.MaxKatilimci = dto.MaxKatilimci;
         ders.Aciklama = dto.Aciklama;

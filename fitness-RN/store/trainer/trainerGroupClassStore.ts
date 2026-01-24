@@ -14,7 +14,6 @@ interface TrainerGroupClassStore {
 
   // Actions
   loadGroupClasses: () => Promise<void>;
-  loadParticipants: (classId: string) => Promise<void>;
   toggleExpanded: (classId: string) => void;
   clearError: () => void;
 }
@@ -31,21 +30,13 @@ export const useTrainerGroupClassStore = create<TrainerGroupClassStore>(
       try {
         const apiData = await trainerGroupClassService.getAllGroupClasses();
 
-        // İlk önce basic mapping yap
-        const basicMapped = apiData.map((d) => mapApiGrupDersToFrontend(d, 0));
-
-        // Her ders için katılımcı sayısını paralel olarak çek
-        const classesWithCounts = await Promise.all(
-          basicMapped.map(async (ders) => {
-            const count = await trainerGroupClassService.getClassParticipantCount(
-              ders.id
-            );
-            return { ...ders, currentStudents: count };
-          })
+        // Backend'den gelen veriyi frontend formatına map et
+        const mappedClasses = apiData.map((d) =>
+          mapApiGrupDersToFrontend(d)
         );
 
-        console.log("🔄 Mapped trainer classes with counts:", classesWithCounts);
-        set({ groupClasses: classesWithCounts, loading: false });
+        console.log("🔄 Mapped trainer classes:", mappedClasses);
+        set({ groupClasses: mappedClasses, loading: false });
       } catch (error: any) {
         console.error("❌ Load trainer group classes error:", error);
         set({
@@ -60,20 +51,7 @@ export const useTrainerGroupClassStore = create<TrainerGroupClassStore>(
     },
 
     loadParticipants: async (classId: string) => {
-      try {
-        const participants = await trainerGroupClassService.getClassParticipants(
-          classId
-        );
-
-        // İlgili dersin participants listesini güncelle
-        set((state) => ({
-          groupClasses: state.groupClasses.map((cls) =>
-            cls.id === classId ? { ...cls, participants } : cls
-          ),
-        }));
-      } catch (error) {
-        console.error("❌ Load participants error:", error);
-      }
+      // Artık gerekli değil, veriler backend'den direkt geliyor
     },
 
     toggleExpanded: (classId: string) => {
@@ -84,11 +62,7 @@ export const useTrainerGroupClassStore = create<TrainerGroupClassStore>(
         newExpanded.delete(classId);
       } else {
         newExpanded.add(classId);
-        // Expand olduğunda katılımcıları yükle
-        const targetClass = get().groupClasses.find((c) => c.id === classId);
-        if (targetClass && targetClass.participants.length === 0) {
-          get().loadParticipants(classId);
-        }
+        // Expand olduğunda katılımcılar zaten yüklü
       }
 
       set({ expandedItems: newExpanded });

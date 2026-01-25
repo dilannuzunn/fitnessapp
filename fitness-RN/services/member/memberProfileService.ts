@@ -182,8 +182,8 @@ export const memberProfileService = {
       console.log("=== Update Request ===");
       console.log("FormData appended (photo included)");
 
-      // /api/kullanici/uye-guncelle endpoint'ini kullan (multipart/form-data)
-      await apiClient.put("/kullanici/uye-guncelle", formData);
+      // /api/kullanici/Kullanici/uye-guncelle endpoint'ini kullan (multipart/form-data)
+      await apiClient.put("/kullanici/Kullanici/uye-guncelle", formData);
     } catch (error) {
       console.error("Update member profile error:", error);
       throw error;

@@ -98,15 +98,11 @@ export const useMemberProfileStore = create<MemberProfileStore>((set, get) => ({
   updateProfile: async (data: Partial<MemberProfile>) => {
     try {
       // Backend'e güncelleme gönder (boy/kilo dahil)
-      const fotoUrl = await memberProfileService.updateMyProfile(data);
+      await memberProfileService.updateMyProfile(data);
 
-      // Backend'den dönen fotoğraf URL'sini kullan
+      // Local state'i güncelle - gönderilen data'yı direkt kullan
       const updatedData = { ...data };
-      if (fotoUrl) {
-        updatedData.profilePhoto = fotoUrl;
-      }
 
-      // Local state'i güncelle
       set((state) => ({
         profile: { ...state.profile, ...updatedData },
       }));

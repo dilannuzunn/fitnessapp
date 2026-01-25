@@ -30,10 +30,14 @@ export const useTrainerGroupClassStore = create<TrainerGroupClassStore>(
       try {
         const apiData = await trainerGroupClassService.getAllGroupClasses();
 
+        if (!apiData || apiData.length === 0) {
+          console.log("ℹ️ No group classes found");
+          set({ groupClasses: [], loading: false });
+          return;
+        }
+
         // Backend'den gelen veriyi frontend formatına map et
-        const mappedClasses = apiData.map((d) =>
-          mapApiGrupDersToFrontend(d)
-        );
+        const mappedClasses = apiData.map((d) => mapApiGrupDersToFrontend(d));
 
         console.log("🔄 Mapped trainer classes:", mappedClasses);
         set({ groupClasses: mappedClasses, loading: false });
@@ -69,5 +73,5 @@ export const useTrainerGroupClassStore = create<TrainerGroupClassStore>(
     },
 
     clearError: () => set({ error: null }),
-  })
+  }),
 );

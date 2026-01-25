@@ -124,7 +124,6 @@ export default function TrainerScreen() {
 
   const menuItems = [
     { title: "Salon\nDetayları", icon: "card-outline" },
-    { title: "Antrenman Takibi", icon: "fitness-outline" },
     { title: "Hazır Programlar", icon: "calendar-outline" },
     { title: "Grup Dersleri", icon: "people-circle-outline" },
     { title: "Özel Dersler", icon: "person-outline" },
@@ -138,9 +137,6 @@ export default function TrainerScreen() {
       switch (title) {
         case "Salon\nDetayları":
           router.push("/(main)/trainer/salon-detaylari");
-          break;
-        case "Antrenman Takibi":
-          router.push("/(main)/trainer/antrenman-takibi");
           break;
         case "Hazır Programlar":
           router.push("/(main)/trainer/hazir-programlar");
@@ -232,7 +228,7 @@ export default function TrainerScreen() {
                   </View>
                   <Text className="text-gray-400 text-sm font-medium">
                     %
-                    {capacity > 0
+                    {femaleCount > 0 && capacity > 0
                       ? Math.round((femaleCount / capacity) * 100)
                       : 0}
                   </Text>
@@ -248,7 +244,7 @@ export default function TrainerScreen() {
                   </View>
                   <Text className="text-gray-400 text-sm font-medium">
                     %
-                    {capacity > 0
+                    {maleCount > 0 && capacity > 0
                       ? Math.round((maleCount / capacity) * 100)
                       : 0}
                   </Text>
@@ -303,14 +299,6 @@ export default function TrainerScreen() {
                 onPress={() => handleTabPress(item.title)}
               />
             ))}
-          </View>
-          {/* MyQR Kartı - Tam Ortalanmış */}
-          <View className="flex-row justify-center">
-            <MenuCard
-              title={menuItems[6].title}
-              icon={menuItems[6].icon}
-              onPress={() => handleTabPress(menuItems[6].title)}
-            />
           </View>
         </View>
       </ScrollView>

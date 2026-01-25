@@ -18,7 +18,7 @@ namespace backend.Models
         public string mesaj { get; set; } = null!;
 
 
-          public DateTime olusturulma_tarihi { get; set; }
+        public DateTime olusturulma_tarihi { get; set; }
         public TimeSpan olusturulma_saati { get; set; }
 
         // Navigation

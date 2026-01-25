@@ -52,9 +52,9 @@ export const memberProfileService = {
       const authUser = authUserStr ? JSON.parse(authUserStr) : null;
       const userId = authUser?.kullanici_id || authUser?.id || 0;
 
-      // /api/kullanici/Kullanici/profil endpoint'ini kullan
+      // /api/kullanici/profil endpoint'ini kullan
       const profilData = await apiClient.get<KullaniciProfilResponse>(
-        "/kullanici/Kullanici/profil",
+        "/kullanici/profil",
       );
 
       const fullName = `${profilData.Ad} ${profilData.Soyad}`;
@@ -166,21 +166,17 @@ export const memberProfileService = {
         }
       });
 
-      // Fotoğraf gönderimi (admin panel gibi)
-      if (
-        profileData.profilePhoto &&
-        profileData.profilePhoto.startsWith("file://")
-      ) {
-        const filename =
-          profileData.profilePhoto.split("/").pop() || "profile.jpg";
+      // 📸 Fotoğraf gönderme
+      if (profileData.profilePhoto && profileData.profilePhoto.startsWith("file://")) {
+        const filename = profileData.profilePhoto.split("/").pop() || "profile.jpg";
         const match = /\.(\w+)$/.exec(filename);
         const type = match ? `image/${match[1]}` : `image/jpeg`;
+        
         formData.append("Fotograf", {
           uri: profileData.profilePhoto,
           name: filename,
           type: type,
         } as any);
-        console.log("📸 Fotoğraf gönderiliyor:", filename);
       }
 
       console.log("=== Update Request ===");
@@ -205,8 +201,8 @@ export const memberProfileService = {
       console.log("=== İlk Ölçüm Request ===");
       console.log("Request Body:", JSON.stringify(requestBody, null, 2));
 
-      // /api/kullanici/Kullanici/ilk-olcum endpoint'ini kullan
-      await apiClient.post("/kullanici/Kullanici/ilk-olcum", requestBody);
+      // /api/kullanici/ilk-olcum endpoint'ini kullan
+      await apiClient.post("/kullanici/ilk-olcum", requestBody);
     } catch (error) {
       console.error("Add first measurement error:", error);
       throw error;

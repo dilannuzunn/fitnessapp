@@ -175,6 +175,7 @@ export const memberService = {
       const activeMembers = await apiClient.get<any[]>(
         "/admin/Uye/liste-aktif",
       );
+      console.log("✅ AKTİF ÜYELERİ API RESPONSE:", JSON.stringify(activeMembers, null, 2));
       return activeMembers.map((member: any) => ({
         Id: member.Id,
         Ad: member.Ad || "",
@@ -198,6 +199,7 @@ export const memberService = {
       const passiveMembers = await apiClient.get<any[]>(
         "/admin/Uye/liste-pasif",
       );
+      console.log("❌ PASIF ÜYELERİ API RESPONSE:", JSON.stringify(passiveMembers, null, 2));
       return passiveMembers.map((member: any) => ({
         Id: member.Id,
         Ad: member.Ad || "",

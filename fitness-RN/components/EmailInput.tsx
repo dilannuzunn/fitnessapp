@@ -15,6 +15,7 @@ interface EmailInputProps {
   label?: string;
   showIcon?: boolean;
   showValidation?: boolean;
+  editable?: boolean;
 }
 
 export default function EmailInput({
@@ -24,6 +25,7 @@ export default function EmailInput({
   label = "E-posta",
   showIcon = true,
   showValidation = true,
+  editable = true,
 }: EmailInputProps) {
   const [isFocused, setIsFocused] = useState(false);
 
@@ -41,7 +43,9 @@ export default function EmailInput({
       )}
       <View
         className={`flex-row items-center px-4 py-3 rounded-xl ${
-          isFocused
+          !editable
+            ? "bg-[#1A1D28] border border-[#3A4857] opacity-60"
+            : isFocused
             ? "bg-[#21BBD5]/10 border border-[#21BBD5]"
             : "bg-[#3A4857] border border-[#4A4D5A]"
         }`}
@@ -59,6 +63,7 @@ export default function EmailInput({
           onBlur={() => setIsFocused(false)}
           keyboardType="email-address"
           autoCapitalize="none"
+          editable={editable}
         />
         {showValidation && value.trim() !== "" && (
           <Ionicons

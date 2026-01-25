@@ -8,7 +8,7 @@ using static FitnessApp.Enums.Enums;
 namespace FitnessApp.Controllers
 {
     [ApiController]
-    [Route("api/kullanici/[controller]")]
+    [Route("api/[controller]")]
     public class KullaniciController : ControllerBase
     {
         private readonly IUserProfileService _profileService;
@@ -148,23 +148,36 @@ namespace FitnessApp.Controllers
             // 📸 FOTOĞRAF GÜNCELLEME MANTIĞI
             if (dto.Fotograf != null && dto.Fotograf.Length > 0)
             {
-                // 1. Eski fotoğraf varsa Firebase'den sil
-                if (!string.IsNullOrEmpty(user.Fotograf))
+                try
                 {
-                    try
+                    // 1. Eski fotoğraf varsa Firebase'den sil
+                    if (!string.IsNullOrEmpty(user.Fotograf))
                     {
-                        await _firebaseHelper.DeleteFileAsync(user.Fotograf);
+                        try
+                        {
+                            await _firebaseHelper.DeleteFileAsync(user.Fotograf);
+                        }
+                        catch (Exception ex) 
+                        { 
+                            // Silme hatası işlemi durdurmasın, sadece log yap
+                            Console.WriteLine($"Eski fotoğraf silme hatası: {ex.Message}");
+                        }
                     }
-                    catch { /* Silme hatası işlemi durdurmasın */ }
+
+                    // 2. Yeni fotoğrafı yükle
+                    using (var stream = dto.Fotograf.OpenReadStream())
+                    {
+                        string extension = Path.GetExtension(dto.Fotograf.FileName);
+                        string fileName = $"uye_{user.kullanici_id}_{Guid.NewGuid()}{extension}";
+
+                        user.Fotograf = await _firebaseHelper.UploadFileAsync(stream, fileName, "profiller/uyeler"); // Standardize: profiller/uyeler
+                        Console.WriteLine($"✅ Fotoğraf yüklendi: {user.Fotograf}");
+                    }
                 }
-
-                // 2. Yeni fotoğrafı yükle
-                using (var stream = dto.Fotograf.OpenReadStream())
+                catch (Exception ex)
                 {
-                    string extension = Path.GetExtension(dto.Fotograf.FileName);
-                    string fileName = $"uye_{user.kullanici_id}_{Guid.NewGuid()}{extension}";
-
-                    user.Fotograf = await _firebaseHelper.UploadFileAsync(stream, fileName, "uye_fotolar");
+                    Console.WriteLine($"❌ Fotoğraf güncelleme hatası: {ex.Message}");
+                    return BadRequest(new { message = "Fotoğraf yükleme başarısız.", error = ex.Message });
                 }
             }
 

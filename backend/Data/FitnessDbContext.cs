@@ -157,7 +157,20 @@ namespace FitnessApp.Data
             modelBuilder.Entity<SalonGirisCikis>()
                     .ToTable("salongiriscikis")
                     .HasKey(x => x.GirisId);
+modelBuilder.Entity<TelafiDersler>()
+    .HasOne<Kullanici>()   // veya gerçek entity adı
+    .WithMany()
+    .HasForeignKey(t => t.UyeId)
+    .OnDelete(DeleteBehavior.Restrict);
+    modelBuilder.Entity<TelafiDersler>()
+    .Property(x => x.UyeId)
+    .IsRequired();
 
+
+modelBuilder.Entity<TelafiDersler>()
+    .HasOne(t => t.YeniRandevu)
+    .WithMany()
+    .HasForeignKey(t => t.YeniRandevuId);
 
 
             modelBuilder.Entity<Abonelik>()

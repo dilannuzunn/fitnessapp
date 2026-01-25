@@ -17,6 +17,7 @@ interface GrupDersBackendResponse {
     BitisSaati?: string;
     Tarih: string; // Dinamik hesaplanan tarih
     KatildiMi: boolean; // Bu tarihte katılıp katılmadığı
+    IptalMi: boolean; // İzin nedeniyle iptal edildi mi
   }>;
 }
 
@@ -50,6 +51,7 @@ export interface GroupClassAppointment {
     endTime: string;
     date: string; // Dinamik hesaplanan tarih
     isEnrolled: boolean; // Bu tarihte katılıp katılmadığı
+    isCanceled?: boolean; // İzin nedeniyle iptal edildi mi
   }>;
 }
 
@@ -122,6 +124,7 @@ export const appointmentsService = {
               : "Belirtilmemiş",
             date: gun.Tarih, // Dinamik hesaplanan tarih
             isEnrolled: gun.KatildiMi, // Bu tarihte katılıp katılmadığı
+            isCanceled: gun.IptalMi, // İzin nedeniyle iptal edildi mi
           })),
         };
       });
@@ -252,6 +255,101 @@ export const appointmentsService = {
       };
     } catch (error) {
       console.error("❌ Create private lesson error:", error);
+      throw error;
+    }
+  },
+
+  // Telafi dersi iste
+  async createTelafiDersRequest(
+    trainerId: number,
+    startTime: Date,
+    endTime: Date,
+  ): Promise<any> {
+    try {
+      const user = useAuthStore.getState().user;
+
+      if (!user) {
+        throw new Error("Kullanıcı oturumu bulunamadı");
+      }
+
+      const userId = parseInt(user.kullanici_id);
+
+      console.log("📝 Telafi dersi talebi oluşturuluyor:", {
+        trainerId,
+        userId,
+        startTime,
+        endTime,
+      });
+
+      // 1. Antrenörün müsaitlik bilgisini çek
+      const selectedDay = startTime.toLocaleDateString("tr-TR", {
+        weekday: "long",
+      });
+
+      console.log("📅 Seçilen gün:", selectedDay);
+
+      // Query parametresi URL'ye eklenmeli
+      const bosSaatlerResponse = await apiClient.get(
+        `/uye/Musaitlik/gun-bazli-bos-saatler/${trainerId}?gunler=${encodeURIComponent(selectedDay)}`,
+      );
+
+      console.log("🔍 Müsaitlik bilgileri:", bosSaatlerResponse);
+
+      // 2. Seçilen saat için MusaitlikId'sini bul
+      let musaitlikId = 0;
+      const startHour = startTime.getHours();
+      const startMinutes = startTime.getMinutes();
+      const startTimeStr = `${String(startHour).padStart(2, "0")}:${String(startMinutes).padStart(2, "0")}`;
+
+      if (Array.isArray(bosSaatlerResponse)) {
+        const dayData = bosSaatlerResponse[0];
+        if (dayData && dayData.Slotlar) {
+          const matchingSlot = dayData.Slotlar.find(
+            (slot: any) => slot.BaslangicSaati === startTimeStr && !slot.DoluMu,
+          );
+          if (matchingSlot) {
+            musaitlikId = matchingSlot.MusaitlikId;
+          }
+        }
+      }
+
+      if (musaitlikId === 0) {
+        throw new Error("Seçilen saat müsait değil veya bulunamadı");
+      }
+
+      console.log("✅ MusaitlikId bulundu:", musaitlikId);
+
+      // 3. Telafi dersi talebini oluştur
+      const requestPayload = {
+        AntrenorId: trainerId,
+        UyeId: userId,
+        SalonId: 1,
+        SecilenSaatler: [
+          {
+            MusaitlikId: musaitlikId,
+            BaslangicSaati: `${String(startHour).padStart(2, "0")}:${String(startMinutes).padStart(2, "0")}:00`, // TimeSpan format: HH:mm:ss
+          },
+        ],
+      };
+
+      console.log(
+        "🔄 Telafi dersi isteği:",
+        JSON.stringify(requestPayload, null, 2),
+      );
+
+      const data = await apiClient.post(
+        "/uye/Musaitlik/toplu-talep-olustur",
+        requestPayload,
+      );
+
+      console.log("✅ Telafi dersi talebi oluşturuldu:", data);
+      return {
+        success: true,
+        message: "Telafi dersi talebi oluşturuldu",
+        data,
+      };
+    } catch (error) {
+      console.error("❌ Create telafi lesson error:", error);
       throw error;
     }
   },

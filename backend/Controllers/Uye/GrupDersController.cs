@@ -262,8 +262,9 @@ namespace FitnessApp.Controllers.Uye
             if (user.rol != rol_tipi.uye)
                 return Forbid("Bu işlem için üye olmalısınız.");
 
+            // ✅ TÜM katılımları al (iptal da dahil) - frontend'de filtrelenecek
             var katilimlar = await _context.DersKatilim
-                .Where(x => x.KullaniciId == user.kullanici_id && !x.IptalMi) // ✅ İptal olmayan katılımlar
+                .Where(x => x.KullaniciId == user.kullanici_id)
                 .ToListAsync();
 
             if (!katilimlar.Any())
@@ -326,37 +327,32 @@ namespace FitnessApp.Controllers.Uye
                         k.DersTarihi.Value.Date == gunTarihi.Date &&
                         k.IptalMi);
 
-                    // Sadece katıldığı ve gelecek dersleri ekle
-                    if (katildiMiBuTarihte && gunTarihi >= DateTime.Now.Date)
+                    // ✅ Tüm dersleri ekle (geçmiş, gelecek, iptal olmuş - frontend'de filtrelenecek)
+                    dersGunleri.Add(new DersGunleriDto
                     {
-                        dersGunleri.Add(new DersGunleriDto
-                        {
-                            Gun = g.Gun,
-                            BaslangicSaati = g.BaslangicSaati,
-                            BitisSaati = g.BitisSaati,
-                            Tarih = gunTarihi,
-                            KatildiMi = katildiMiBuTarihte,
-                            IptalMi = iptalMiBuTarihte
-                        });
-                    }
-                }
-
-                if (dersGunleri.Any())
-                {
-                    response.Add(new GrupDersResponseUyeDto
-                    {
-                        GrupDersId = d.GrupDersId,
-                        DersIsmi = d.DersIsmi ?? string.Empty,
-                        Aciklama = d.Aciklama,
-                        MaxKatilimci = d.MaxKatilimci,
-                        KatilimTarihi = katilimlar.First(k => k.DersId == d.GrupDersId).KatilimTarihi,
-                        AntrenorAdi = antrenorAdi,
-                        SalonAdi = salonAdi,
-                        DersGunleri = dersGunleri
-                            .OrderBy(dg => dg.Tarih)
-                            .ToList()
+                        Gun = g.Gun,
+                        BaslangicSaati = g.BaslangicSaati,
+                        BitisSaati = g.BitisSaati,
+                        Tarih = gunTarihi,
+                        KatildiMi = katildiMiBuTarihte,
+                        IptalMi = iptalMiBuTarihte
                     });
                 }
+
+                // ✅ DersGunleri boş olsa bile dersi döndür
+                response.Add(new GrupDersResponseUyeDto
+                {
+                    GrupDersId = d.GrupDersId,
+                    DersIsmi = d.DersIsmi ?? string.Empty,
+                    Aciklama = d.Aciklama,
+                    MaxKatilimci = d.MaxKatilimci,
+                    KatilimTarihi = katilimlar.First(k => k.DersId == d.GrupDersId).KatilimTarihi,
+                    AntrenorAdi = antrenorAdi,
+                    SalonAdi = salonAdi,
+                    DersGunleri = dersGunleri
+                        .OrderBy(dg => dg.Tarih)
+                        .ToList()
+                });
             }
 
             return Ok(response

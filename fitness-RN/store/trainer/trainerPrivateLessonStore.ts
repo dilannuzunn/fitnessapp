@@ -65,14 +65,19 @@ export const useTrainerPrivateLessonStore = create<TrainerPrivateLessonStore>(
 
     approveLesson: async (randevuId: number) => {
       try {
+        set({ loading: true, error: null });
         await trainerPrivateLessonService.approveLesson(randevuId, true);
-        // Store'da privateLessons güncellenmiş olacak
-        // Detail page'de local state zaten güncellendi
+
+        // Paneli yenile - güncel verileri al
+        const lessons =
+          await trainerPrivateLessonService.getAllPrivateLessons();
+        set({ privateLessons: lessons, loading: false });
       } catch (error: any) {
         console.error("❌ Approve lesson error:", error);
         set({
           error:
             error instanceof Error ? error.message : "Derse onay verilemedi",
+          loading: false,
         });
         throw error;
       }
@@ -80,13 +85,18 @@ export const useTrainerPrivateLessonStore = create<TrainerPrivateLessonStore>(
 
     rejectLesson: async (randevuId: number) => {
       try {
+        set({ loading: true, error: null });
         await trainerPrivateLessonService.approveLesson(randevuId, false);
-        // Store'da privateLessons güncellenmiş olacak
-        // Detail page'de local state zaten güncellendi
+
+        // Paneli yenile - güncel verileri al
+        const lessons =
+          await trainerPrivateLessonService.getAllPrivateLessons();
+        set({ privateLessons: lessons, loading: false });
       } catch (error: any) {
         console.error("❌ Reject lesson error:", error);
         set({
           error: error instanceof Error ? error.message : "Ders reddedilemedi",
+          loading: false,
         });
         throw error;
       }

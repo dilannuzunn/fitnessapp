@@ -619,9 +619,24 @@ export default function EditTrainerModal({
               {/* İzin Tarihleri - Only show when onLeave is true */}
               {onLeave && (
                 <View className="mb-6 p-4 bg-gray-600 rounded-lg border border-orange-600/30">
-                  <Text className="text-white text-base font-medium mb-4">
-                    İzin Tarihleri
-                  </Text>
+                  <View className="flex-row items-center justify-between mb-4">
+                    <Text className="text-white text-base font-medium">
+                      İzin Tarihleri
+                    </Text>
+                    {(leaveStartDate || leaveEndDate) && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setLeaveStartDate("");
+                          setLeaveEndDate("");
+                        }}
+                        className="bg-red-600/50 px-3 py-1 rounded"
+                      >
+                        <Text className="text-red-300 text-xs font-medium">
+                          Sil
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                   <View className="gap-3">
                     <Text className="text-gray-300 text-xs">
                       Başlangıç: {leaveStartDate || "Seçilmedi"}

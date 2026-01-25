@@ -17,7 +17,7 @@ public class MusaitlikController : ControllerBase
         _context = context;
     }
 
-    [HttpPost("musaitlik-ekle")]
+  [HttpPost("musaitlik-ekle")]
     public async Task<IActionResult> MusaitlikEkle([FromBody] MusaitlikHaftalikDto dto)
     {
         // 1. Kullanıcı ve Yetki Kontrolü
@@ -72,19 +72,7 @@ public class MusaitlikController : ControllerBase
         if (toplamDakika < 60)
             return BadRequest(new { success = false, message = "En az 1 saatlik (60 dk) bir aralık girmelisiniz." });
 
-        // 5. Aylık Kapasite Kontrolü
-        var antrenorBilgi = await _context.AntrenorBilgiler.FirstOrDefaultAsync(a => a.antrenor_id == antrenorId);
-        if (antrenorBilgi == null)
-            return BadRequest(new { success = false, message = "Antrenör kapasite bilgisi bulunamadı." });
-
-        var mevcutToplamDakika = await _context.AntrenorMusaitlikPlanlamalari
-            .Where(p => p.AntrenorId == antrenorId && p.Tarih.Month == hedefTarih.Month && p.Tarih.Year == hedefTarih.Year)
-            .SumAsync(p => (p.BitisSaati - p.BaslangicSaati).TotalMinutes);
-
-        if ((mevcutToplamDakika + toplamDakika) / 60 > antrenorBilgi.aylik_uye_kapasitesi)
-            return BadRequest(new { success = false, message = $"Aylık {antrenorBilgi.aylik_uye_kapasitesi} saatlik kotanızı aşıyorsunuz." });
-
-        // 6. Çakışma Kontrolü (Aynı Gün ve Saat Aralığı)
+        // 5. Çakışma Kontrolü (Aynı Gün ve Saat Aralığı)
         bool cakismaVarMi = await _context.AntrenorMusaitlikPlanlamalari
             .AnyAsync(p => p.AntrenorId == antrenorId &&
                            p.Tarih.Date == hedefTarih.Date &&
@@ -93,7 +81,7 @@ public class MusaitlikController : ControllerBase
         if (cakismaVarMi)
             return BadRequest(new { success = false, message = $"Önümüzdeki {dto.GunAdi} günü için bu saatlerde zaten bir planınız var." });
 
-        // 7. Kayıt
+        // 6. Kayıt
         var yeniPlan = new AntrenorMusaitlikPlanlama
         {
             AntrenorId = antrenorId,
@@ -196,7 +184,7 @@ public class MusaitlikController : ControllerBase
         });
     }
 
-    [HttpGet("calisma-gunleri")]
+  [HttpGet("calisma-gunleri")]
     public async Task<IActionResult> GetCalismaGunleri()
     {
         // 1. Kullanıcı ve Yetki Kontrolü
@@ -205,16 +193,40 @@ public class MusaitlikController : ControllerBase
 
         int antrenorId = user.kullanici_id;
 
-        // 2. Antrenörün çalışma günlerini getir (veritabanından çek, sonra client-side sırala)
-        var calismaGunleri = await _context.AntrenorCalismaGunleri
+        // 2. Antrenörün Kayıtlı Çalışma Günlerini Getir
+        var kayıtlıCalismaGunleri = await _context.AntrenorCalismaGunleri
             .Where(cg => cg.AntrenorId == antrenorId)
             .ToListAsync();
 
-        if (!calismaGunleri.Any())
+        if (!kayıtlıCalismaGunleri.Any())
             return Ok(new { success = true, message = "Hiçbir çalışma günü tanımlanmamış.", gunler = new List<object>() });
 
-        // Client-side sıralama
-        var siraliGunler = calismaGunleri
+        // 3. Önümüzdeki 7 Günlük İzinleri Kontrol Et
+        var bugun = DateTime.Today;
+        var birHaftaSona = bugun.AddDays(7);
+
+        var izinler = await _context.AntrenorIzin
+            .Where(i => i.AntrenorId == antrenorId &&
+                       i.BitisTarihi >= bugun &&
+                       i.BaslangicTarihi <= birHaftaSona)
+            .ToListAsync();
+
+        // İzinli olunan gün adlarını belirle
+        var izinliGunAdlari = new HashSet<string>();
+        foreach (var izin in izinler)
+        {
+            for (var d = izin.BaslangicTarihi.Date; d <= izin.BitisTarihi.Date; d = d.AddDays(1))
+            {
+                if (d >= bugun && d <= birHaftaSona)
+                {
+                    izinliGunAdlari.Add(GetTurkceGunAdi(d.DayOfWeek));
+                }
+            }
+        }
+
+        // 4. İzinli Günleri Listeden Çıkar ve Sırala
+        var filtrelenmisGunler = kayıtlıCalismaGunleri
+            .Where(cg => !izinliGunAdlari.Contains(cg.Gun)) // İzinli günleri ele
             .OrderBy(cg => GetGunSirasi(cg.Gun))
             .Select(cg => new
             {
@@ -222,7 +234,7 @@ public class MusaitlikController : ControllerBase
             })
             .ToList();
 
-        return Ok(new { success = true, gunler = siraliGunler });
+        return Ok(new { success = true, gunler = filtrelenmisGunler });
     }
 
     [HttpDelete("musaitlik-sil/{id}")]
@@ -315,5 +327,16 @@ public class MusaitlikController : ControllerBase
             _ => 8
         };
     }
+    private string GetTurkceGunAdi(DayOfWeek day) => day switch
+    {
+        DayOfWeek.Monday => "Pazartesi",
+        DayOfWeek.Tuesday => "Salı",
+        DayOfWeek.Wednesday => "Çarşamba",
+        DayOfWeek.Thursday => "Perşembe",
+        DayOfWeek.Friday => "Cuma",
+        DayOfWeek.Saturday => "Cumartesi",
+        DayOfWeek.Sunday => "Pazar",
+        _ => ""
+    };
 
 }

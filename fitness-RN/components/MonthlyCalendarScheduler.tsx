@@ -1,5 +1,10 @@
 import React, { useState, useMemo } from "react";
-import { View, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
+import {
+  View,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+} from "react-native";
 import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -68,10 +73,10 @@ export default function MonthlyCalendarScheduler({
   const getThisWeekMonday = (): Date => {
     const today = new Date();
     const dayOfWeek = today.getDay(); // 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
-    
+
     // Pazartesi'ye gitmek için gün sayısını hesapla (Pazartesi=1)
     const daysBack = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-    
+
     const monday = new Date(today);
     monday.setDate(today.getDate() - daysBack);
     monday.setHours(0, 0, 0, 0);
@@ -93,7 +98,7 @@ export default function MonthlyCalendarScheduler({
 
     // Sadece 1 hafta (gelecek hafta)
     const weekDays = [];
-    
+
     // Seçilen günler için sadece o gün indexlerini göster
     WEEK_DAYS.forEach((dayName, dayIndex) => {
       if (selectedDays.includes(dayName)) {
@@ -165,10 +170,18 @@ export default function MonthlyCalendarScheduler({
     }
 
     // Antrenörün dolu saatleri kontrol et
-    const busySlot = trainerBusySlots.find(
-      (slot) => slot.date.toDateString() === date.toDateString(),
-    );
+    // Tarih karşılaştırması: Hem slot date'i hem de compare date'i YYYY-MM-DD formatına çevir (timezone fark etmez)
+    const dateStr = date.toISOString().split("T")[0]; // YYYY-MM-DD
+    const busySlot = trainerBusySlots.find((slot) => {
+      const slotDateStr = slot.date.toISOString().split("T")[0]; // YYYY-MM-DD
+      console.log(
+        `🔍 Tarih Karşılaştırması: slotDate="${slotDateStr}" vs checkDate="${dateStr}"`,
+      );
+      return slotDateStr === dateStr;
+    });
+
     if (busySlot && busySlot.times.includes(time)) {
+      console.log(`❌ Saat DOLU: ${busySlot.date} ${time}`);
       return false;
     }
     return true;
@@ -397,59 +410,92 @@ export default function MonthlyCalendarScheduler({
           </Text>
 
           <ScrollView className="max-h-96">
-            {selectedDays.map((day) => (
-              <View key={day} className="mb-6">
-                <View className="flex-row items-center mb-3">
-                  <Ionicons name="calendar" size={16} color="#21BBD5" />
-                  <Text className="text-white font-semibold ml-2">{day}</Text>
-                  {selectedTimes[day] && (
-                    <Text className="text-[#21BBD5] text-sm ml-auto">
-                      ✓ {selectedTimes[day]}
+            {selectedDays.map((day) => {
+              const hasTimeSelected = !!selectedTimes[day];
+
+              return (
+                <View
+                  key={day}
+                  className={`mb-6 ${hasTimeSelected ? "opacity-70" : ""}`}
+                >
+                  <View className="flex-row items-center mb-3">
+                    <Ionicons name="calendar" size={16} color="#21BBD5" />
+                    <Text
+                      className={`font-semibold ml-2 ${hasTimeSelected ? "text-gray-400" : "text-white"}`}
+                    >
+                      {day}
                     </Text>
+                    {selectedTimes[day] && (
+                      <View className="flex-row items-center ml-auto gap-2">
+                        <Text className="text-[#21BBD5] text-sm font-bold">
+                          ✓ {selectedTimes[day]}
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => {
+                            const newTimes = { ...selectedTimes };
+                            delete newTimes[day];
+                            setSelectedTimes(newTimes);
+                          }}
+                          className="bg-[#21BBD5]/20 px-2 py-1 rounded"
+                        >
+                          <Text className="text-[#21BBD5] text-xs font-bold">
+                            DEĞİŞTİR
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+
+                  {!hasTimeSelected ? (
+                    <View className="flex-row flex-wrap gap-2">
+                      {TIME_SLOTS.map((time) => {
+                        const isSelected = selectedTimes[day] === time;
+                        // İlk haftanın bu günü için kontrol et (mock)
+                        const firstWeekDay = calendar[0].find(
+                          (d) => d.dayName === day,
+                        );
+                        const isAvailable = firstWeekDay
+                          ? isTimeAvailable(firstWeekDay.date, time)
+                          : true;
+
+                        return (
+                          <TouchableOpacity
+                            key={time}
+                            onPress={() => isAvailable && selectTime(day, time)}
+                            disabled={!isAvailable}
+                            className={`px-4 py-2 rounded-lg ${
+                              isSelected
+                                ? "bg-[#21BBD5]"
+                                : !isAvailable
+                                  ? "bg-red-900/30 border border-red-500/50"
+                                  : "bg-[#3A4857] border border-gray-600"
+                            }`}
+                          >
+                            <Text
+                              className={`text-sm ${
+                                isSelected
+                                  ? "text-white font-bold"
+                                  : !isAvailable
+                                    ? "text-red-400 line-through"
+                                    : "text-gray-300"
+                              }`}
+                            >
+                              {time}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/30 rounded-lg p-3">
+                      <Text className="text-[#21BBD5] text-sm text-center font-semibold">
+                        Bu gün için saat zaten seçilmiştir
+                      </Text>
+                    </View>
                   )}
                 </View>
-
-                <View className="flex-row flex-wrap gap-2">
-                  {TIME_SLOTS.map((time) => {
-                    const isSelected = selectedTimes[day] === time;
-                    // İlk haftanın bu günü için kontrol et (mock)
-                    const firstWeekDay = calendar[0].find(
-                      (d) => d.dayName === day,
-                    );
-                    const isAvailable = firstWeekDay
-                      ? isTimeAvailable(firstWeekDay.date, time)
-                      : true;
-
-                    return (
-                      <TouchableOpacity
-                        key={time}
-                        onPress={() => isAvailable && selectTime(day, time)}
-                        disabled={!isAvailable}
-                        className={`px-4 py-2 rounded-lg ${
-                          isSelected
-                            ? "bg-[#21BBD5]"
-                            : !isAvailable
-                              ? "bg-red-900/30 border border-red-500/50"
-                              : "bg-[#3A4857] border border-gray-600"
-                        }`}
-                      >
-                        <Text
-                          className={`text-sm ${
-                            isSelected
-                              ? "text-white font-bold"
-                              : !isAvailable
-                                ? "text-red-400 line-through"
-                                : "text-gray-300"
-                          }`}
-                        >
-                          {time}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-            ))}
+              );
+            })}
           </ScrollView>
 
           {/* Özet */}
@@ -492,12 +538,18 @@ export default function MonthlyCalendarScheduler({
           onPress={handleConfirm}
           disabled={!canProceed() || isLoadingTimes}
           className={`flex-1 py-3 rounded-xl flex-row items-center justify-center ${
-            canProceed() && !isLoadingTimes ? "bg-[#21BBD5]" : "bg-gray-600 opacity-50"
+            canProceed() && !isLoadingTimes
+              ? "bg-[#21BBD5]"
+              : "bg-gray-600 opacity-50"
           }`}
         >
           {isLoadingTimes ? (
             <>
-              <ActivityIndicator color="white" size="small" style={{ marginRight: 8 }} />
+              <ActivityIndicator
+                color="white"
+                size="small"
+                style={{ marginRight: 8 }}
+              />
               <Text className="text-white text-center font-semibold">
                 Yükleniyor...
               </Text>

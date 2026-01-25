@@ -2,7 +2,9 @@
 import { apiClient } from "@/services/apiClient";
 
 // TimeSpan'ı parse etmek için helper
-const parseTimeSpan = (timeSpan: string): { hours: number; minutes: number } => {
+const parseTimeSpan = (
+  timeSpan: string,
+): { hours: number; minutes: number } => {
   const parts = timeSpan.split(":");
   return {
     hours: parseInt(parts[0]),
@@ -17,6 +19,7 @@ const timeToTimeSpan = (hour: number, minute: number = 0): string => {
 
 // Frontend tarih/saat formatı
 export interface TimeSlot {
+  id?: number; // Müsaitlik ID'si (backend'den gelen slot'lar için)
   start: string; // "HH:mm" formatı
   end: string; // "HH:mm" formatı
 }
@@ -72,7 +75,7 @@ export const trainerAvailabilityService = {
   async getWeeklyAvailability(): Promise<AntrenorHaftalikProgramDto> {
     try {
       const data = await apiClient.get<AntrenorHaftalikProgramDto>(
-        "/antrenor/musaitlik/haftalik-ozet-takvim"
+        "/antrenor/musaitlik/haftalik-ozet-takvim",
       );
       console.log("✅ Weekly availability loaded:", data);
       return data;
@@ -88,7 +91,7 @@ export const trainerAvailabilityService = {
   async getWorkingDays(): Promise<string[]> {
     try {
       const data = await apiClient.get<CalismaGunleriResponse>(
-        "/antrenor/musaitlik/calisma-gunleri"
+        "/antrenor/musaitlik/calisma-gunleri",
       );
       console.log("✅ Working days loaded:", data);
 
@@ -111,38 +114,58 @@ export const trainerAvailabilityService = {
     try {
       // Tüm zaman aralıklarını backend'e gönder
       // Her zaman aralığı ayrı bir POST isteği olacak
-      const gunGunSiralama: { [key: string]: number } = {
-        "pazartesi": 0,
-        "salı": 1,
-        "çarşamba": 2,
-        "perşembe": 3,
-        "cuma": 4,
-        "cumartesi": 5,
-        "pazar": 6,
-      };
+      const errors: string[] = [];
+      let successCount = 0;
 
       for (const daySchedule of schedule) {
         for (const timeRange of daySchedule.timeRanges) {
-          // "HH:mm" formatını "HH:mm:ss" formatına dönüştür
-          const basHour = parseInt(timeRange.start.split(":")[0]);
-          const basMin = parseInt(timeRange.start.split(":")[1]);
-          const bitHour = parseInt(timeRange.end.split(":")[0]);
-          const bitMin = parseInt(timeRange.end.split(":")[1]);
+          // Yeni eklenen slot'ları (ID < 0) kaydet
+          if (timeRange.id && timeRange.id < 0) {
+            try {
+              // "HH:mm" formatını "HH:mm:ss" formatına dönüştür
+              const basHour = parseInt(timeRange.start.split(":")[0]);
+              const basMin = parseInt(timeRange.start.split(":")[1]);
+              const bitHour = parseInt(timeRange.end.split(":")[0]);
+              const bitMin = parseInt(timeRange.end.split(":")[1]);
 
-          const dto: MusaitlikHaftalikDto = {
-            GunAdi: daySchedule.day,
-            BaslangicSaati: timeToTimeSpan(basHour, basMin),
-            BitisSaati: timeToTimeSpan(bitHour, bitMin),
-          };
+              const dto: MusaitlikHaftalikDto = {
+                GunAdi: daySchedule.day,
+                BaslangicSaati: timeToTimeSpan(basHour, basMin),
+                BitisSaati: timeToTimeSpan(bitHour, bitMin),
+              };
 
-          const response = await apiClient.post<{
-            success: boolean;
-            message: string;
-          }>("/antrenor/musaitlik/musaitlik-ekle", dto);
+              const response = await apiClient.post<{
+                success: boolean;
+                message: string;
+              }>("/antrenor/musaitlik/musaitlik-ekle", dto);
 
-          console.log("✅ Availability slot saved:", response);
+              console.log("✅ Availability slot saved:", response);
+              successCount++;
+            } catch (slotError: any) {
+              console.error("❌ Error saving single slot:", slotError);
+              const errorMsg =
+                slotError?.response?.data?.message ||
+                slotError?.message ||
+                "Bilinmeyen hata";
+              errors.push(
+                `${daySchedule.day} günü ${timeRange.start}-${timeRange.end}: ${errorMsg}`,
+              );
+            }
+          }
         }
       }
+
+      // Eğer hiç başarılı olmadıysa hata fırla
+      if (successCount === 0 && errors.length > 0) {
+        throw new Error(errors.join("\n"));
+      }
+
+      // Kısmi hata olursa uyar ama başarılı işle
+      if (errors.length > 0) {
+        console.warn("⚠️ Some slots failed:", errors);
+      }
+
+      console.log(`✅ Successfully saved ${successCount} slot(s)`);
     } catch (error) {
       console.error("❌ Save weekly availability error:", error);
       throw error;
@@ -152,7 +175,9 @@ export const trainerAvailabilityService = {
   /**
    * Müsaitlik takvimini Frontend formatına dönüştür
    */
-  convertToDaySchedule(haftalikProgram: AntrenorHaftalikProgramDto): DaySchedule[] {
+  convertToDaySchedule(
+    haftalikProgram: AntrenorHaftalikProgramDto,
+  ): DaySchedule[] {
     const dayScheduleMap: { [key: string]: DaySchedule } = {};
 
     haftalikProgram.HaftalikTakvim.forEach((gunPlan) => {
@@ -171,7 +196,7 @@ export const trainerAvailabilityService = {
           id: slot.Id, // Backend'den gelen müsaitlik ID'si
           start: basZaman,
           end: bitZaman,
-        } as any); // Type compatibility için 'as any' kullan
+        });
       });
     });
 
@@ -204,7 +229,7 @@ export const trainerAvailabilityService = {
   }> {
     try {
       console.log(`🗑️ Deleting availability with ID: ${id}`);
-      
+
       const data = await apiClient.delete<{
         success: boolean;
         message: string;
@@ -225,4 +250,3 @@ export const trainerAvailabilityService = {
     }
   },
 };
-

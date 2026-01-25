@@ -30,14 +30,8 @@ export default function DateInput({
         return parsed;
       }
     }
-    // Varsayılan tarih: maxDate true ise bugün, false ise gelecek bir tarih
-    // Her zaman 1970'ten sonra bir tarih döndür
-    const defaultDate = maxDate ? new Date() : new Date(Date.now() + 86400000);
-    // Eğer varsayılan tarih 1970'ten önceyse (olması gerekmez ama güvenlik için), bugünü kullan
-    if (defaultDate.getFullYear() < 1970) {
-      return new Date();
-    }
-    return defaultDate;
+    // Varsayılan tarih: Her zaman bugün
+    return new Date();
   }, [value, maxDate]);
 
   const [selectedDate, setSelectedDate] = useState(getSelectedDate());
@@ -97,7 +91,7 @@ export default function DateInput({
         onChangeText(formattedDate);
       }
     },
-    [onChangeText]
+    [onChangeText],
   );
 
   const handleOpenDatePicker = useCallback(() => {
@@ -135,8 +129,8 @@ export default function DateInput({
             mode="date"
             display={Platform.OS === "ios" ? "spinner" : "default"}
             onChange={handleDateChange}
-            maximumDate={maxDate ? new Date() : undefined}
-            minimumDate={new Date(1970, 0, 1)} // 1970'ten sonraki tarihleri seçebilmek için
+            maximumDate={maxDate ? new Date() : new Date(2100, 11, 31)} // maxDate false ise 2100'e kadar izin ver
+            minimumDate={maxDate ? new Date(1970, 0, 1) : new Date()} // maxDate false (izin tarihleri) ise minimum bugün
             textColor="#FFFFFF"
           />
           {Platform.OS === "ios" && (

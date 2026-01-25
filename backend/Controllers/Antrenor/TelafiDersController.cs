@@ -64,13 +64,13 @@ namespace FitnessApp.Controllers.Antrenor
 
                 // 2. PLANLANANLAR: Üye seçim yaptı (ID var) ve randevu 'Beklemede' durumunda.
                 Planlananlar = telafiSorgusu
-                    .Where(t => t.YeniRandevuId > 0 && t.YeniRandevu?.Durum == randevu_durum_enum.beklemede)
+                    .Where(t => t.YeniRandevuId.HasValue && t.YeniRandevu?.Durum == randevu_durum_enum.beklemede)
                     .Select(t => MapToDto(t))
                     .ToList(),
 
                 // 3. TAMAMLANANLAR: Ders onaylandıysa veya telafi hakkı kullanıldıysa buraya düşer.
                 Tamamlananlar = telafiSorgusu
-                    .Where(t => t.KullandildiMi || (t.YeniRandevuId > 0 && t.YeniRandevu?.Durum == randevu_durum_enum.onaylandi))
+                    .Where(t => t.KullandildiMi || (t.YeniRandevuId.HasValue && t.YeniRandevu?.Durum == randevu_durum_enum.onaylandi))
                     .Select(t => MapToDto(t))
                     .ToList()
             };
@@ -82,14 +82,17 @@ namespace FitnessApp.Controllers.Antrenor
         public async Task<IActionResult> TelafiOnayla(int telafiId)
         {
             var telafi = await _context.TelafiDersler
-                .Include(t => t.YeniRandevu)
-                .FirstOrDefaultAsync(t => t.DersId == telafiId);
+                .FirstOrDefaultAsync(t => t.TelafiDerslerId == telafiId);
 
-            if (telafi == null || telafi.YeniRandevu == null)
+            if (telafi == null || !telafi.YeniRandevuId.HasValue)
                 return NotFound("Telafi kaydı veya seçilen randevu bulunamadı.");
 
+            var yeniRandevu = await _context.randevular.FirstOrDefaultAsync(r => r.RandevuId == telafi.YeniRandevuId.Value);
+            if (yeniRandevu == null)
+                return NotFound("Seçilen randevu bulunamadı.");
+
             // Randevuyu aktifleştir ve telafi hakkını kapat
-            telafi.YeniRandevu.Durum = randevu_durum_enum.onaylandi;
+            yeniRandevu.Durum = randevu_durum_enum.onaylandi;
             telafi.KullandildiMi = true;
 
             await _context.SaveChangesAsync();
@@ -100,15 +103,18 @@ namespace FitnessApp.Controllers.Antrenor
         public async Task<IActionResult> TelafiReddet(int telafiId)
         {
             var telafi = await _context.TelafiDersler
-                .Include(t => t.YeniRandevu)
-                .FirstOrDefaultAsync(t => t.DersId == telafiId);
+                .FirstOrDefaultAsync(t => t.TelafiDerslerId == telafiId);
 
-            if (telafi == null || telafi.YeniRandevu == null)
+            if (telafi == null || !telafi.YeniRandevuId.HasValue)
                 return NotFound("İşlem yapılacak kayıt bulunamadı.");
 
+            var yeniRandevu = await _context.randevular.FirstOrDefaultAsync(r => r.RandevuId == telafi.YeniRandevuId.Value);
+            if (yeniRandevu == null)
+                return NotFound("Seçilen randevu bulunamadı.");
+
             // Seçilen geçici randevuyu iptal et ve telafiyi tekrar seçime aç
-            telafi.YeniRandevu.Durum = randevu_durum_enum.iptal;
-            telafi.YeniRandevuId = 0;
+            yeniRandevu.Durum = randevu_durum_enum.iptal;
+            telafi.YeniRandevuId = null;
 
             await _context.SaveChangesAsync();
             return Ok(new { message = "Seçilen tarih reddedildi, üye yeni seçim yapabilir." });

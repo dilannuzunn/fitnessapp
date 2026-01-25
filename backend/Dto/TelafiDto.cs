@@ -5,7 +5,7 @@ namespace FitnessApp.Dto
     public class TelafiDersDto
     {
         public int TelafiId { get; set; }
-        public string UyeAdSoyad { get; set; }
+        public string? UyeAdSoyad { get; set; }
         public randevu_tur_enum? DersTuru { get; set; }
 
 

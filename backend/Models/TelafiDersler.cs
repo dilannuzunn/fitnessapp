@@ -18,12 +18,13 @@ namespace backend.Models
         public DateTime OlusturmaTarihi { get; set; }
         [Column("kullanildi_mi")]
         public bool KullandildiMi { get; set; }
-
-        public virtual Kullanici Uye { get; set; }
+ [ForeignKey("UyeId")]
+        public virtual Kullanici? Uye { get; set; }
         [ForeignKey("DersId")]
-        public virtual Randevular OrijinalDers { get; set; }
+        public virtual Randevular? OrijinalDers { get; set; }
+         
 
         [ForeignKey("YeniRandevuId")]
-        public virtual Randevular YeniRandevu { get; set; }
+        public virtual Randevular? YeniRandevu { get; set; }
     }
 }

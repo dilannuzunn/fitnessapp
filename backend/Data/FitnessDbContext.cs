@@ -157,20 +157,35 @@ namespace FitnessApp.Data
             modelBuilder.Entity<SalonGirisCikis>()
                     .ToTable("salongiriscikis")
                     .HasKey(x => x.GirisId);
-modelBuilder.Entity<TelafiDersler>()
-    .HasOne<Kullanici>()   // veya gerçek entity adı
-    .WithMany()
-    .HasForeignKey(t => t.UyeId)
-    .OnDelete(DeleteBehavior.Restrict);
-    modelBuilder.Entity<TelafiDersler>()
-    .Property(x => x.UyeId)
-    .IsRequired();
+modelBuilder.Entity<TelafiDersler>(entity =>
+{
+    entity.ToTable("telafi_dersler");
+    entity.HasKey(e => e.TelafiDerslerId); // PK düzeltildi
 
+    // 1. UyeId -> Kullanici ilişkisi
+    entity.HasOne(d => d.Uye)
+          .WithMany()
+          .HasForeignKey(d => d.UyeId)
+          .OnDelete(DeleteBehavior.Restrict); // Cascade yerine Restrict tavsiye
 
-modelBuilder.Entity<TelafiDersler>()
-    .HasOne(t => t.YeniRandevu)
-    .WithMany()
-    .HasForeignKey(t => t.YeniRandevuId);
+    // 2. DersId -> Randevular (İptal Olan Orijinal Ders)
+    entity.HasOne(d => d.OrijinalDers)
+          .WithMany()
+          .HasForeignKey(d => d.DersId)
+          .OnDelete(DeleteBehavior.Restrict);
+
+    // 3. YeniRandevuId -> Randevular (Üyenin Seçtiği Yeni Ders)
+    entity.HasOne(d => d.YeniRandevu)
+          .WithMany()
+          .HasForeignKey(d => d.YeniRandevuId)
+          .IsRequired(false) // Nullable olmalı
+          .OnDelete(DeleteBehavior.Restrict);
+
+    // Özel karakterli sütun isimleri mapping
+    entity.Property(e => e.SonKullanimSuresi).HasColumnName("son_kullanim_süresi");
+    entity.Property(e => e.OlusturmaTarihi).HasColumnName("oluşturulma_zamani");
+});
+
 
 
             modelBuilder.Entity<Abonelik>()

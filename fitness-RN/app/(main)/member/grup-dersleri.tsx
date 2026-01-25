@@ -185,34 +185,53 @@ export default function MemberGroupClassesScreen() {
                       return (
                         <View
                           key={idx}
-                          className="flex-row items-center justify-between bg-[#2A2C38] p-3 rounded-lg mb-2"
+                          className={`flex-row items-center justify-between bg-[#2A2C38] p-3 rounded-lg mb-2 ${
+                            slot.isCanceled ? "opacity-60" : ""
+                          }`}
                         >
                           <View className="flex-1">
-                            <Text className="text-white text-sm font-medium">
-                              {scheduleDate} ({slot.day})
-                            </Text>
+                            <View className="flex-row items-center gap-2">
+                              <Text className="text-white text-sm font-medium">
+                                {scheduleDate} ({slot.day})
+                              </Text>
+                              {slot.isCanceled && (
+                                <View className="bg-red-500 px-2 py-1 rounded">
+                                  <Text className="text-white text-xs font-semibold">
+                                    İPTAL
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
                             <Text className="text-gray-400 text-xs">
                               {slot.startTime} - {slot.endTime}
                             </Text>
                           </View>
-                          <TouchableOpacity
-                            onPress={() => {
-                              handleEnroll(
-                                groupClass.id,
-                                slot.date,
-                                slot.isEnrolled // Bu tarihte katılıp katılmadığını kontrol et
-                              );
-                            }}
-                            className={`px-4 py-2 rounded-lg ${
-                              slot.isEnrolled // Her tarih için ayrı kontrol
-                                ? "bg-red-500"
-                                : "bg-[#21BBD5]"
-                            }`}
-                          >
-                            <Text className="text-white text-xs font-semibold">
-                              {slot.isEnrolled ? "Çık" : "Katıl"}
-                            </Text>
-                          </TouchableOpacity>
+                          {!slot.isCanceled ? (
+                            <TouchableOpacity
+                              onPress={() => {
+                                handleEnroll(
+                                  groupClass.id,
+                                  slot.date,
+                                  slot.isEnrolled // Bu tarihte katılıp katılmadığını kontrol et
+                                );
+                              }}
+                              className={`px-4 py-2 rounded-lg ${
+                                slot.isEnrolled // Her tarih için ayrı kontrol
+                                  ? "bg-red-500"
+                                  : "bg-[#21BBD5]"
+                              }`}
+                            >
+                              <Text className="text-white text-xs font-semibold">
+                                {slot.isEnrolled ? "Çık" : "Katıl"}
+                              </Text>
+                            </TouchableOpacity>
+                          ) : (
+                            <View className="px-4 py-2 rounded-lg bg-gray-600">
+                              <Text className="text-white text-xs font-semibold">
+                                İptal
+                              </Text>
+                            </View>
+                          )}
                         </View>
                       );
                     })}

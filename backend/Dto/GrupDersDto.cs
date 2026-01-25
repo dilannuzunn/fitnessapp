@@ -26,6 +26,7 @@ namespace FitnessApp.Dto
         public TimeSpan BitisSaati { get; set; }
         public DateTime Tarih { get; set; }
         public bool KatildiMi { get; set; } // Bu tarihte katılıp katılmadığı
+        public bool IptalMi { get; set; } // ✅ İzin nedeniyle iptal edildi mi
         public int KatilimciSayisi { get; set; } // O gün için katılımcı sayısı
         public List<KatilimciDto> Son5Katilimci { get; set; } = new List<KatilimciDto>(); // Son 5 katılımcı
     }

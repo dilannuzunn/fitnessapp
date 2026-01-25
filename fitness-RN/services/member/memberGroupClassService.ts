@@ -16,6 +16,7 @@ interface GrupDersUyeBackendResponse {
     BitisSaati: string;
     Tarih: string; // Dinamik hesaplanan tarih
     KatildiMi: boolean; // Bu tarihte katılıp katılmadığı
+    IptalMi: boolean; // ✅ İzin nedeniyle iptal edildi mi
   }>;
 }
 
@@ -35,6 +36,7 @@ export interface MemberGroupClass {
     endTime: string;
     date: string; // Her gün için hesaplanan tarih
     isEnrolled: boolean; // Bu spesifik tarihte katılıp katılmadığı
+    isCanceled?: boolean; // ✅ İzin nedeniyle iptal edildi mi
   }>;
   instructor?: string;
   room?: string;
@@ -81,6 +83,7 @@ export const memberGroupClassService = {
             endTime: gun.BitisSaati.substring(0, 5),
             date: gun.Tarih,
             isEnrolled: gun.KatildiMi, // Bu tarihte katılıp katılmadığı
+            isCanceled: gun.IptalMi, // ✅ İzin nedeniyle iptal edildi mi
           })),
           instructor: ders.AntrenorAdi || "Belirtilmemiş",
           room: ders.SalonAdi || "Belirtilmemiş",

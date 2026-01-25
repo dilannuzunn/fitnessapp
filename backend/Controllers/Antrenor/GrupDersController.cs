@@ -43,8 +43,8 @@ namespace FitnessApp.Controllers.Antrenor
             var todayDayOfWeek = (int)today.DayOfWeek;
             var diff = targetDayOfWeek - todayDayOfWeek;
 
-            // Eğer gün geçmiş ise bir sonraki haftanın o günü
-            if (diff <= 0)
+            // Bugünse 0, geçmişse veya gelecekse ilerleme
+            if (diff < 0)
                 diff += 7;
 
             return today.AddDays(diff);
@@ -61,29 +61,39 @@ namespace FitnessApp.Controllers.Antrenor
                 return Forbid("Bu işlem için antrenör olmalısınız.");
 
             var today = DateTime.Now;
-            var weekStart = today.AddDays(-(int)today.DayOfWeek + (int)DayOfWeek.Monday);
-            var nextWeekStart = weekStart.AddDays(7);
-            var nextWeekEnd = nextWeekStart.AddDays(7);
+            var startDate = today.Date; // Bugünden başla
+            var endDate = today.AddDays(14).Date; // 2 hafta sonrasına kadar
+
+            Console.WriteLine($"🔍 [GrupDersController] Antrenör ID: {user.kullanici_id}, Adı: {user.ad} {user.soyad}");
+            Console.WriteLine($"📅 Tarih Aralığı: {startDate:dd.MM.yyyy} - {endDate:dd.MM.yyyy}");
 
             // Sadece bu antrenöre ait dersleri getir
             var dersler = await _context.GrupDersleri
                 .Include(g => g.DersGunleri)
+                .Include(g => g.DersAntrenor)
                 .Where(g => g.DersAntrenor.Any(da => da.AntrenorId == user.kullanici_id))
                 .ToListAsync();
+
+            Console.WriteLine($"📚 Antrenöre ait toplam derler: {dersler.Count}");
 
             var result = new List<GrupDersResponseUyeDto>();
 
             foreach (var g in dersler)
             {
+                Console.WriteLine($"  📖 İşlenen Ders: {g.DersIsmi} (ID: {g.GrupDersId})");
                 var dersGunleri = new List<DersGunleriDto>();
 
                 foreach (var dg in g.DersGunleri)
                 {
                     var dersTarihi = GetNextOccurrenceDate(dg.Gun ?? "");
+                    Console.WriteLine($"    📅 Gün: {dg.Gun}, Hesaplanan Tarih: {dersTarihi:dd.MM.yyyy}");
                     
-                    // Tarihe göre filtreleme: sadece gelecek haftanın derslerini göster
-                    if (dersTarihi < nextWeekStart || dersTarihi >= nextWeekEnd)
+                    // Tarihe göre filtreleme: 2 hafta içindeki dersler
+                    if (dersTarihi < startDate || dersTarihi > endDate)
+                    {
+                        Console.WriteLine($"      ⏭️  Tarih aralığı dışında, atlanıyor");
                         continue;
+                    }
 
                     // O gün için katılımcıları getir
                     var katilimcilar = await _context.Derskatilim
@@ -93,6 +103,8 @@ namespace FitnessApp.Controllers.Antrenor
                         .Include(k => k.Kullanici)
                         .OrderByDescending(k => k.KatilimTarihi)
                         .ToListAsync();
+
+                    Console.WriteLine($"      👥 Katılımcı Sayısı: {katilimcilar.Count}");
 
                     dersGunleri.Add(new DersGunleriDto
                     {
@@ -131,6 +143,7 @@ namespace FitnessApp.Controllers.Antrenor
                 }
             }
 
+            Console.WriteLine($"✅ Döndürülen Derler: {result.Count}");
             return Ok(result);
         }
 

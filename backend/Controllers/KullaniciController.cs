@@ -170,7 +170,7 @@ namespace FitnessApp.Controllers
                         string extension = Path.GetExtension(dto.Fotograf.FileName);
                         string fileName = $"uye_{user.kullanici_id}_{Guid.NewGuid()}{extension}";
 
-                        user.Fotograf = await _firebaseHelper.UploadFileAsync(stream, fileName, "uye_fotolar");
+                        user.Fotograf = await _firebaseHelper.UploadFileAsync(stream, fileName, "profiller/uyeler"); // Standardize: profiller/uyeler
                         Console.WriteLine($"✅ Fotoğraf yüklendi: {user.Fotograf}");
                     }
                 }

@@ -18,7 +18,8 @@ namespace FitnessApp.Controllers.Uye
             _authHelper = authHelper;
         }
 
-        // Sistem tarihinden başlayarak dersin hangi günü için o haftanın tarihini hesapla
+        // Sistem tarihinden başlayarak dersin hangi günü için en yakın tarihi hesapla
+        // Bugün varsa bugün, yoksa gelecek hafta
         private static DateTime GetNextOccurrenceDate(string? day)
         {
             var dayOfWeek = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.DayNames;
@@ -31,7 +32,8 @@ namespace FitnessApp.Controllers.Uye
             var todayDayOfWeek = (int)today.DayOfWeek;
             var diff = dayIndex - todayDayOfWeek;
 
-            if (diff <= 0)
+            // Bugün ise 0, geçmişse gelecek hafta
+            if (diff < 0)
                 diff += 7;
 
             return today.AddDays(diff);
@@ -47,29 +49,24 @@ namespace FitnessApp.Controllers.Uye
             if (user.rol != rol_tipi.uye)
                 return Forbid("Bu işlemi gerçekleştirmek için üye olmalısınız.");
 
-            // Önce kullanıcının katıldığı dersleri al
+            // Kullanıcının katıldığı dersleri al
             var kullaniciKatilimlari = await _context.DersKatilim
                 .Where(x => x.KullaniciId == user.kullanici_id)
                 .ToListAsync();
 
-            if (!kullaniciKatilimlari.Any())
-                return Ok(new List<GrupDersResponseDto>());
-
-            var dersIds = kullaniciKatilimlari.Select(x => x.DersId).Distinct().ToList();
-
-            var dersler = await _context.GrupDersleri
+            // TÜM grup dersleri al (filtre yok!)
+            var tümlüDersler = await _context.GrupDersleri
                 .Include(g => g.DersGunleri)
                 .Include(g => g.DersAntrenor)
                     .ThenInclude(da => da.Antrenor)
                         .ThenInclude(a => a.antrenorbilgi)
-                .Where(d => dersIds.Contains(d.GrupDersId))
                 .ToListAsync();
 
             // Salon isimlerini önceden yükleyelim (N+1 sorgusunu önlemek için)
             var salonlar = await _context.Salonlar.ToListAsync();
             var salonDict = salonlar.ToDictionary(s => s.salon_id, s => s.ad);
 
-            var response = dersler.Select(d =>
+            var response = tümlüDersler.Select(d =>
             {
                 // Antrenör bilgisi (varsa) — ilk atanan antrenör
                 var antrenorRel = d.DersAntrenor?.FirstOrDefault();
@@ -96,7 +93,7 @@ namespace FitnessApp.Controllers.Uye
                     DersIsmi = d.DersIsmi ?? string.Empty,
                     MaxKatilimci = d.MaxKatilimci,
                     Aciklama = d.Aciklama,
-                    KatildiMi = kullaniciKatilimlari.Any(x => x.DersId == d.GrupDersId), // Herhangi bir tarihte katılı mı (header bilgisi)
+                    KatildiMi = kullaniciKatilimlari.Any(x => x.DersId == d.GrupDersId), // ✅ Herhangi bir tarihte katılı mı
                     DersGunleri = d.DersGunleri.Select(g =>
                     {
                         var gunTarihi = GetNextOccurrenceDate(g.Gun);
@@ -111,15 +108,21 @@ namespace FitnessApp.Controllers.Uye
                             BaslangicSaati = g.BaslangicSaati,
                             BitisSaati = g.BitisSaati,
                             Tarih = gunTarihi,
-                            KatildiMi = katildiMiBuTarihte // Bu spesifik tarihte katılıp katılmadığı
+                            KatildiMi = katildiMiBuTarihte // ✅ Bu spesifik tarihte katılıp katılmadığı
                         };
-                    }).ToList(),
+                    })
+                    .OrderBy(dg => dg.Tarih) // ✅ En yakın tarihe göre sırala
+                    .ToList(),
+                    Tarih = d.DersGunleri
+                        .Select(g => GetNextOccurrenceDate(g.Gun))
+                        .OrderBy(t => t)
+                        .FirstOrDefault(), // ✅ En yakın tarihi ata
                     AntrenorAdi = antrenorAdi,
                     SalonAdi = salonAdi
                 };
-            });
-
-
+            })
+            .OrderBy(d => d.Tarih) // ✅ Dersler de en yakın tarihine göre sıralanır
+            .ToList();
 
             return Ok(response);
         }
@@ -268,10 +271,12 @@ namespace FitnessApp.Controllers.Uye
                                 k.DersTarihi.Value.Date == GetNextOccurrenceDate(g.Gun).Date)
                         })
                         .Where(dg => dg.KatildiMi && dg.Tarih >= DateTime.Now.Date) // Katıldığı ve bugünden sonrası
+                        .OrderBy(dg => dg.Tarih) // ✅ En yakın tarihe göre sırala
                         .ToList()
                     };
                 })
                 .Where(r => r.DersGunleri.Any()) // Gelecek dersi olan dersler
+                .OrderBy(r => r.DersGunleri.FirstOrDefault()?.Tarih) // ✅ Dersler de en yakın tarihine göre sıralanır
                 .ToList();
 
             return Ok(response);

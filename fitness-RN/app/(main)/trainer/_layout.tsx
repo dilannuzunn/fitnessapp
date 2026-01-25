@@ -9,10 +9,12 @@ export default function TrainerLayout() {
       <Stack.Screen name="qr-kod" />
       <Stack.Screen name="salon-detaylari" />
       <Stack.Screen name="antrenman-takibi" />
-      <Stack.Screen name="randevular" />
-      <Stack.Screen name="grup-dersleri" />
+      <Stack.Screen name="bildirimler_hoca" />
+      <Stack.Screen name="grup_dersleri" />
       <Stack.Screen name="ozel-dersler" />
       <Stack.Screen name="ozel-ders-detay" />
+      <Stack.Screen name="telafi-dersleri" />
+      <Stack.Screen name="hazir-programlar" />
     </Stack>
   );
 }

@@ -164,14 +164,15 @@ namespace FitnessApp.Controllers
                 kayit_tarihi = DateTime.Now,
                 AcilDurumTel = yeniUye.AcilDurumTel,
                 Notlar = yeniUye.Notlar,
-                token = Guid.NewGuid()
+                token = Guid.NewGuid(),
+                gelme_sayisi = 0 // ✅ Yeni üye temiz başlasın (varsayılan değer)
             };
 
             // 📸 FOTOĞRAF YÜKLEME
             if (yeniUye.Fotograf != null && yeniUye.Fotograf.Length > 0)
             {
                 var uploader = new FirebaseUploader();
-                string folder = "uyeler/profiller";
+                string folder = "profiller/uyeler"; // Standardize: profiller/uyeler
                 string fileName = $"{Guid.NewGuid()}{Path.GetExtension(yeniUye.Fotograf.FileName)}";
 
                 using (var stream = yeniUye.Fotograf.OpenReadStream())
@@ -236,7 +237,7 @@ namespace FitnessApp.Controllers
                         }
                     }
 
-                    string folder = "uyeler/profiller";
+                    string folder = "profiller/uyeler"; // Standardize: profiller/uyeler
                     string fileName = $"{Guid.NewGuid()}{Path.GetExtension(guncelUye.Fotograf.FileName)}";
 
                     using (var stream = guncelUye.Fotograf.OpenReadStream())
@@ -400,6 +401,43 @@ namespace FitnessApp.Controllers
                     return BadRequest("Geçersiz abonelik verisi.");
                 }
 
+                var uye = await _context.kullanici.FindAsync(abonelik.KullaniciId);
+                if (uye == null)
+                    return NotFound("Üye bulunamadı.");
+
+                var paket = await _context.Paketler.FindAsync(abonelik.PaketId);
+                if (paket == null)
+                    return BadRequest("Paket bulunamadı.");
+
+                // ✅ ÖNEMLİ: Mevcut AKTİF aboneliği PASIF YAP
+                // Böylece database trigger'ı (UPDATE) çalışır ve temizlik yapar
+                var aktifAbonelik = await _context.Abonelikler
+                    .Where(a => a.KullaniciId == abonelik.KullaniciId && a.durum == abonelik_durum_enum.aktif)
+                    .FirstOrDefaultAsync();
+
+                if (aktifAbonelik != null)
+                {
+                    // Mevcut aktif aboneliği pasif yap
+                    // Bu UPDATE trigger'ını tetikleyecek (fn_trg_abonelik_degisim_temizligi)
+                    // Trigger şu işlemleri yapacak:
+                    // - Gelecek randevuları iptal et
+                    // - Ders katılımlarını sil
+                    // - Gelme sayısını sıfırla
+                    aktifAbonelik.durum = abonelik_durum_enum.pasif;
+                    await _context.SaveChangesAsync(); // Trigger çalışsın
+                }
+
+                // ✅ TELAFİ DERSLERİNİ SİL (Yeni paket başlıyorsa hak sıfırlanır)
+                var telafiDersler = await _context.TelafiDersler
+                    .Where(td => td.UyeId == abonelik.KullaniciId)
+                    .ToListAsync();
+
+                foreach (var telafiDers in telafiDersler)
+                {
+                    _context.TelafiDersler.Remove(telafiDers);
+                }
+
+                // Yeni aktif abonelik oluştur
                 var yeniAbonelik = new Abonelik
                 {
                     KullaniciId = abonelik.KullaniciId,
@@ -416,11 +454,13 @@ namespace FitnessApp.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest($"Abonelik eklenirken hata oluştu: {ex.Message}");
+                var errorMessage = ex.InnerException?.Message ?? ex.Message;
+                System.Diagnostics.Debug.WriteLine($"DEBUG - Detaylı Hata: {errorMessage}");
+                return BadRequest($"Abonelik eklenirken hata oluştu: {errorMessage}");
             }
         }
 
-        // PAŞİF ÜYEYİ AKTİF ETME (PAKETLİ)
+        // PAsİF ÜYEYİ AKTİF ETME (PAKETLİ)
         [AdminAuthorize]
         [HttpPost("pasif-uye-aktifle")]
         public async Task<IActionResult> ActivatePassiveMember([FromBody] PasifUyeAktifleDto dto)
@@ -440,6 +480,28 @@ namespace FitnessApp.Controllers
                 if (paket == null)
                     return BadRequest("Paket bulunamadı.");
 
+                // ✅ ÖNEMLİ: Mevcut AKTİF aboneliği PASIF YAP FIRST
+                // Böylece database trigger'ı (UPDATE) çalışır ve temizlik yapar
+                var aktifAbonelik = await _context.Abonelikler
+                    .Where(a => a.KullaniciId == dto.KullaniciId && a.durum == abonelik_durum_enum.aktif)
+                    .FirstOrDefaultAsync();
+
+                if (aktifAbonelik != null)
+                {
+                    aktifAbonelik.durum = abonelik_durum_enum.pasif;
+                    await _context.SaveChangesAsync(); // Trigger çalışsın ve temizlik yapsın
+                }
+
+                // ✅ TELAFİ DERSLERİNİ SİL (Pasife düşünce hak sıfırlanır)
+                var telafiDersler = await _context.TelafiDersler
+                    .Where(td => td.UyeId == dto.KullaniciId)
+                    .ToListAsync();
+
+                foreach (var telafiDers in telafiDersler)
+                {
+                    _context.TelafiDersler.Remove(telafiDers);
+                }
+
                 // Mevcut pasif abonelikleri sil (varsa)
                 var pasifAbonelikler = await _context.Abonelikler
                     .Where(a => a.KullaniciId == dto.KullaniciId && a.durum == abonelik_durum_enum.pasif)
@@ -449,6 +511,9 @@ namespace FitnessApp.Controllers
                 {
                     _context.Abonelikler.Remove(pasifAbone);
                 }
+                
+                // Pasif abonelikleri silme işlemini kaydet
+                await _context.SaveChangesAsync();
 
                 // Yeni aktif abonelik oluştur
                 var yeniAbonelik = new Abonelik
@@ -467,7 +532,10 @@ namespace FitnessApp.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest($"Üye aktif edilirken hata oluştu: {ex.Message}");
+                var errorMessage = ex.InnerException?.Message ?? ex.Message;
+                System.Diagnostics.Debug.WriteLine($"DEBUG - Detaylı Hata: {errorMessage}");
+                System.Diagnostics.Debug.WriteLine($"DEBUG - Full Exception: {ex}");
+                return BadRequest($"Üye aktif edilirken hata oluştu: {errorMessage}");
             }
         }
     }

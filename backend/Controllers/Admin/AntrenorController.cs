@@ -176,7 +176,7 @@ public class AntrenorController : ControllerBase
                 string extension = Path.GetExtension(dto.FotografYolu.FileName);
                 string fileName = $"antrenor_{yeniKullanici.kullanici_id}_{Guid.NewGuid()}{extension}";
 
-                yeniKullanici.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, "antrenor_fotolar");
+                yeniKullanici.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, "profiller/antrenorler"); // Standardize: profiller/antrenorler
                 // Fotoğraf URL'sini güncellemek için tekrar kaydet
                 await _context.SaveChangesAsync();
             }
@@ -345,7 +345,7 @@ public class AntrenorController : ControllerBase
 
                 string fileName = $"profil_{DateTime.Now.Ticks}{Path.GetExtension(dto.FotografYolu.FileName)}";
                 using var stream = dto.FotografYolu.OpenReadStream();
-                kullanici.Fotograf = await uploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}");
+                kullanici.Fotograf = await uploader.UploadFileAsync(stream, fileName, "profiller/antrenorler"); // Standardize: profiller/antrenorler
             }
             catch (Exception ex)
             {

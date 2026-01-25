@@ -18,7 +18,6 @@ export interface GroupClass {
 export interface GroupLesson {
   GrupDersId: number;
   DersIsmi?: string;
-  Tarih: string;
   MaxKatilimci: number;
   Aciklama?: string;
   AntrenorId?: number;
@@ -47,7 +46,7 @@ class GroupLessonService {
   async getAllGroupLessons(): Promise<GroupLesson[]> {
     console.log("Fetching group lessons from backend...");
     const data = await apiClient.get<GroupLesson[]>(
-      "/admin/GrupDers/grup-ders"
+      "/admin/GrupDers/grup-ders",
     );
     console.log("Group lessons data:", data);
     return data;
@@ -70,12 +69,12 @@ class GroupLessonService {
 
   async updateGroupLesson(
     id: number,
-    groupLessonData: GroupLessonDto
+    groupLessonData: GroupLessonDto,
   ): Promise<any> {
     console.log("Updating group lesson:", id, groupLessonData);
     const data = await apiClient.put(
       `/admin/GrupDers/grup-ders/${id}`,
-      groupLessonData
+      groupLessonData,
     );
     console.log("Updated group lesson:", data);
     return data;
@@ -102,16 +101,17 @@ export const mapGroupLessonToFrontend = (lesson: GroupLesson): GroupClass => {
   };
   const startTime = formatTime(firstTime?.BaslangicSaati);
   const endTime = formatTime(firstTime?.BitisSaati);
+
   return {
     id: lesson.GrupDersId,
-    name: lesson.DersIsmi || lesson.Aciklama || "İsimsiz Ders",
+    name: lesson.DersIsmi || "İsimsiz Ders",
     startTime,
     endTime,
     time: `${startTime} - ${endTime}`,
     days: lesson.DersGunleri ? lesson.DersGunleri.map((g) => g.Gun) : [],
     capacity: lesson.MaxKatilimci || 0,
     currentCapacity: lesson.KatilimciSayisi || 0,
-    instructor: "Antrenör", // Bu bilgi backend'den gelmiyor, trainer store'dan alınabilir
+    instructor: "Antrenör",
     trainerId: lesson.AntrenorId || 0,
     status: "Düzenle" as const,
   };

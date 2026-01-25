@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  Image,
+  Animated,
+} from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
-import GroupClassCard from "@/components/GroupClassCard";
-import GroupClassModal from "@/components/GroupClassModal";
 import groupLessonService, {
   GroupLesson,
   GroupLessonDto,
@@ -14,6 +19,77 @@ import groupLessonService, {
 import { Ionicons } from "@expo/vector-icons";
 import { useTrainerStore } from "@/store/trainerStore";
 import { useSalonStore } from "@/store/salonStore";
+import GroupClassModal from "@/components/GroupClassModal";
+
+/* ================= ACCORDION COMPONENT ================= */
+
+const AdminAccordionItem = ({
+  item,
+  onEdit,
+  onDelete,
+}: {
+  item: GroupClass;
+  onEdit: (item: GroupClass) => void;
+  onDelete: (id: number) => void;
+}) => {
+  return (
+    <View className="bg-[#3A4857] rounded-2xl mb-4 overflow-hidden p-5">
+      <View className="flex-row justify-between items-center">
+        <View className="flex-1">
+          <View className="flex-row items-center mb-2">
+            <Text className="text-white text-lg font-bold mr-3">
+              {item.name}
+            </Text>
+            <View className="px-2 py-1 rounded-xl bg-[#21BBD5]/20">
+              <Text className="text-xs font-semibold text-[#21BBD5]">
+                {item.currentCapacity}/{item.capacity}
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row items-center mb-3">
+            <Ionicons name="time" size={16} color="#21BBD5" />
+            <Text className="text-gray-400 text-sm ml-2">{item.time}</Text>
+          </View>
+          <View className="flex-row items-center">
+            <Ionicons name="calendar" size={16} color="#21BBD5" />
+            <Text className="text-gray-400 text-sm ml-2">
+              {item.days.join(", ")}
+            </Text>
+          </View>
+        </View>
+        <View className="flex-row items-center gap-2 ml-4">
+          <TouchableOpacity
+            onPress={() => onEdit(item)}
+            className="bg-[#21BBD5]/20 p-2 rounded-lg"
+          >
+            <Ionicons name="pencil" size={18} color="#21BBD5" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              Alert.alert(
+                "Sil",
+                `"${item.name}" dersi silinecek. Emin misiniz?`,
+                [
+                  { text: "İptal", style: "cancel" },
+                  {
+                    text: "Sil",
+                    style: "destructive",
+                    onPress: () => onDelete(item.id),
+                  },
+                ],
+              );
+            }}
+            className="bg-red-500/20 p-2 rounded-lg"
+          >
+            <Ionicons name="trash" size={18} color="#EF4444" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+};
+
+/* ================= SCREEN ================= */
 
 export default function GrupDersleriScreen() {
   const { loadTrainers } = useTrainerStore();
@@ -54,8 +130,7 @@ export default function GrupDersleriScreen() {
 
   const filteredClasses = groupLessons.map(mapGroupLessonToFrontend);
 
-  const handleEditClass = (groupClass: any) => {
-    // Tip kontrolünü gevşet
+  const handleEditClass = (groupClass: GroupClass) => {
     setEditingClass(groupClass);
     setModalVisible(true);
   };
@@ -143,30 +218,71 @@ export default function GrupDersleriScreen() {
         showMenuButton={false}
       />
 
-      {/* Classes List */}
-      <ScrollView className="flex-1 mx-6" showsVerticalScrollIndicator={false}>
-        {loading ? (
-          <View className="flex-1 items-center justify-center mt-20">
-            <Text className="text-gray-400 text-lg">
-              Grup dersleri yükleniyor...
-            </Text>
-          </View>
-        ) : filteredClasses.length > 0 ? (
-          filteredClasses.map((groupClass) => (
-            <GroupClassCard
-              key={`group-class-${groupClass.id}`}
-              groupClass={groupClass}
-              onEdit={handleEditClass}
-            />
-          ))
-        ) : (
-          <View className="flex-1 items-center justify-center mt-20">
-            <Ionicons name="people-outline" size={64} color="#6B7280" />
-            <Text className="text-gray-400 text-lg mt-4 text-center">
-              Henüz grup dersi bulunmuyor
-            </Text>
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        {/* Stats Cards */}
+        {!loading && filteredClasses.length > 0 && (
+          <View className="flex-row mx-6 mt-5 mb-5 justify-between">
+            <View className="bg-[#3A4857] rounded-xl p-4 flex-1 mr-2">
+              <View className="flex-row items-center justify-between">
+                <View>
+                  <Text className="text-[#21BBD5] text-2xl font-bold">
+                    {filteredClasses.length}
+                  </Text>
+                  <Text className="text-gray-400 text-xs">Aktif Ders</Text>
+                </View>
+                <Ionicons name="fitness" size={24} color="#21BBD5" />
+              </View>
+            </View>
+
+            <View className="bg-[#3A4857] rounded-xl p-4 flex-1 ml-2">
+              <View className="flex-row items-center justify-between">
+                <View>
+                  <Text className="text-[#4ECDC4] text-2xl font-bold">
+                    {filteredClasses.reduce(
+                      (total, cls) => total + cls.currentCapacity,
+                      0,
+                    )}
+                  </Text>
+                  <Text className="text-gray-400 text-xs">
+                    Toplam Katılımcı
+                  </Text>
+                </View>
+                <Ionicons name="people" size={24} color="#4ECDC4" />
+              </View>
+            </View>
           </View>
         )}
+
+        {/* Classes List */}
+        <View className="mx-6 mb-24">
+          <Text className="text-white text-lg font-semibold mb-4">
+            {loading ? "Yükleniyor..." : "Aktif Dersler"}
+          </Text>
+          {loading ? (
+            <View className="items-center py-12">
+              <Text className="text-gray-400">Grup dersleri yükleniyor...</Text>
+            </View>
+          ) : filteredClasses.length > 0 ? (
+            filteredClasses.map((groupClass) => (
+              <AdminAccordionItem
+                key={`group-class-${groupClass.id}`}
+                item={groupClass}
+                onEdit={handleEditClass}
+                onDelete={handleDeleteClass}
+              />
+            ))
+          ) : (
+            <View className="bg-[#3A4857] rounded-2xl p-8 items-center">
+              <Ionicons name="people-outline" size={48} color="#21BBD5" />
+              <Text className="text-gray-400 text-lg font-semibold mt-4">
+                Henüz grup dersi bulunmuyor
+              </Text>
+              <Text className="text-gray-500 text-sm mt-2 text-center">
+                Grup dersi eklemek için aşağıdaki butonu kullanın.
+              </Text>
+            </View>
+          )}
+        </View>
       </ScrollView>
 
       {/* FAB Button */}

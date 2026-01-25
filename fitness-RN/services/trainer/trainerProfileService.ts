@@ -61,14 +61,19 @@ export const trainerProfileService = {
   // Profil bilgilerini güncelle (trainer kendi profilini update etme)
   async updateProfile(userId: string, formData: FormData): Promise<any> {
     try {
+      console.log("📤 Trainer profile update request:");
+      console.log("  userId:", userId);
+      console.log("  endpoint: /api/kullanici/Kullanici/antrenor-guncelle");
+
       const result = await apiClient.put<any>(
-        `/kullanici/antrenor-guncelle`,
+        `/api/kullanici/Kullanici/antrenor-guncelle`,
         formData,
       );
       console.log("✅ Profile updated:", result);
       return result;
-    } catch (error) {
+    } catch (error: any) {
       console.error("❌ Update profile error:", error);
+      console.error("Error response:", error.response?.data);
       throw error;
     }
   },

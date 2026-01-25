@@ -48,6 +48,11 @@ export interface TrainerResponse {
     Uzmanliklar: string[];
     CalismaGunleri?: { Gun: string; Dolu: boolean }[]; // Çalışma günleri
   };
+  // ✅ İzin tarihleri
+  AntrenorIzinler?: {
+    BaslangicTarihi?: string; // YYYY-MM-DD
+    BitisTarihi?: string; // YYYY-MM-DD
+  };
 }
 
 const createTrainerFormData = (data: any, isUpdate: boolean) => {
@@ -226,39 +231,39 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
 export const mapTrainerResponseToFrontend = (
   trainer: TrainerResponse,
 ): Trainer => {
-  // Doğum tarihini DD.MM.YYYY formatına çevir
+  // ✅ Doğum tarihini DD.MM.YYYY formatına çevir (UTC timezone-aware parsing)
   let formattedBirthDate: string | undefined = undefined;
   if (trainer.DogumTarihi) {
     try {
-      let date: Date;
+      // Backend'den gelen tarih UTC format (YYYY-MM-DD veya YYYY-MM-DDTHH:MM:SS.fffZ)
+      const dateString = trainer.DogumTarihi.split("T")[0]; // Sadece tarih kısmını al
+      const parts = dateString.split("-");
 
-      // YYYY-MM-DD formatını kontrol et
-      if (trainer.DogumTarihi.includes("-")) {
-        const parts = trainer.DogumTarihi.split("T")[0].split("-");
-        if (parts.length === 3) {
-          const year = parseInt(parts[0]);
-          const month = parseInt(parts[1]);
-          const day = parseInt(parts[2]);
-          // Local timezone'da tarih oluştur - timezone offset'i dikkate al
-          date = new Date(year, month - 1, day);
-        } else {
-          date = new Date(trainer.DogumTarihi);
-        }
-      } else {
-        date = new Date(trainer.DogumTarihi);
-      }
+      if (parts.length === 3) {
+        // ✅ ÖNEMLI: UTC string'den parse et, local timezone offset'i ekleme!
+        const year = parseInt(parts[0]);
+        const month = parseInt(parts[1]);
+        const day = parseInt(parts[2]);
 
-      if (!isNaN(date.getTime())) {
-        // Local timezone tarihini al
-        const day = String(date.getDate()).padStart(2, "0");
-        const month = String(date.getMonth() + 1).padStart(2, "0");
-        const year = date.getFullYear();
-        formattedBirthDate = `${day}.${month}.${year}`;
+        // Tarih-only format: Timezone farkı yapmadan sadece değerleri kullan
+        formattedBirthDate = `${String(day).padStart(2, "0")}.${String(month).padStart(2, "0")}.${year}`;
+
+        console.log("✅ Doğum tarihi parse:", {
+          raw: trainer.DogumTarihi,
+          dateString,
+          parts,
+          formatted: formattedBirthDate,
+        });
       } else {
         // Eğer zaten DD.MM.YYYY formatındaysa olduğu gibi kullan
         formattedBirthDate = trainer.DogumTarihi;
       }
     } catch (error) {
+      console.error(
+        "❌ Doğum tarihi parse hatası:",
+        error,
+        trainer.DogumTarihi,
+      );
       // Parse edilemezse olduğu gibi kullan
       formattedBirthDate = trainer.DogumTarihi;
     }
@@ -273,10 +278,30 @@ export const mapTrainerResponseToFrontend = (
     ).map((g) => g.Gun!.trim());
   }
 
+  // ✅ İzin tarihlerini mapping et (YYYY-MM-DD -> DD.MM.YYYY)
+  let leaveStartDate: string | undefined = undefined;
+  let leaveEndDate: string | undefined = undefined;
+
+  if (trainer.AntrenorIzinler?.BaslangicTarihi) {
+    const startParts = trainer.AntrenorIzinler.BaslangicTarihi.split("-");
+    if (startParts.length === 3) {
+      leaveStartDate = `${startParts[2]}.${startParts[1]}.${startParts[0]}`;
+    }
+  }
+
+  if (trainer.AntrenorIzinler?.BitisTarihi) {
+    const endParts = trainer.AntrenorIzinler.BitisTarihi.split("-");
+    if (endParts.length === 3) {
+      leaveEndDate = `${endParts[2]}.${endParts[1]}.${endParts[0]}`;
+    }
+  }
+
   console.log("Mapping trainer:", {
     id: trainer.Id,
     rawAvailability: trainer.AntrenorBilgi?.CalismaGunleri,
     mappedAvailability: availability,
+    leaveStartDate,
+    leaveEndDate,
   });
 
   return {
@@ -288,6 +313,8 @@ export const mapTrainerResponseToFrontend = (
     experience: trainer.AntrenorBilgi?.DeneyimYili?.toString() || "0",
     status: trainer.AntrenorBilgi?.İzinDurumu === 0 ? "İzinli" : "Aktif",
     onLeave: trainer.AntrenorBilgi?.İzinDurumu === 0,
+    leaveStartDate,
+    leaveEndDate,
     gender: trainer.Cinsiyet === 0 ? "Erkek" : "Kadın",
     photo: trainer.Fotograf, // Fotoğraf kullanıcı seviyesinde
     phone: trainer.Telefon,

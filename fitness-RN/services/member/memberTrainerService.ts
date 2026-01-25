@@ -8,6 +8,9 @@ export interface MemberTrainerResponse {
   Telefon?: string;
   Cinsiyet: string;
   DogumTarihi?: string;
+  // ✅ İzin tarihleri (DD.MM.YYYY formatında)
+  LeaveStartDate?: string;
+  LeaveEndDate?: string;
   AntrenorBilgi?: {
     SaatlikUcret?: number;
     Fotograf?: string;
@@ -96,11 +99,11 @@ export const memberTrainerService = {
   async getAntrenorDersDetay(antrenorId: number): Promise<any> {
     try {
       console.log(`Fetching trainer lesson details for trainer ${antrenorId}`);
-      
+
       const response = await apiClient.get<any>(
-        `/uye/Musaitlik/antrenor-dersi-detay/${antrenorId}`
+        `/uye/Musaitlik/antrenor-dersi-detay/${antrenorId}`,
       );
-      
+
       console.log("✅ Trainer detail loaded:", response);
       return response;
     } catch (error) {
@@ -110,21 +113,27 @@ export const memberTrainerService = {
   },
 
   // Toplu ders talep oluştur
-  async createBulkLessonRequests(antrenorId: number, secilenSaatler: Array<{
-    MusaitlikId: number;
-    BaslangicSaati: string;
-  }>): Promise<any> {
+  async createBulkLessonRequests(
+    antrenorId: number,
+    secilenSaatler: Array<{
+      MusaitlikId: number;
+      BaslangicSaati: string;
+    }>,
+  ): Promise<any> {
     try {
-      console.log(`Creating bulk lesson requests for trainer ${antrenorId}`, secilenSaatler);
-      
+      console.log(
+        `Creating bulk lesson requests for trainer ${antrenorId}`,
+        secilenSaatler,
+      );
+
       const response = await apiClient.post<any>(
         `/uye/Musaitlik/toplu-talep-olustur`,
         {
           AntrenorId: antrenorId,
           SecilenSaatler: secilenSaatler,
-        }
+        },
       );
-      
+
       console.log("✅ Bulk lesson requests created:", response);
       return response;
     } catch (error) {

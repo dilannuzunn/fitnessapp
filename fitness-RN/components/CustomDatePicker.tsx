@@ -387,8 +387,9 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                       className={`
                         flex-1 items-center justify-center rounded-full
                         ${isSelected ? "bg-[#21BBD5]" : ""}
+                        ${!isWorkDay && item.isCurrentMonth ? "bg-gray-900 opacity-40" : ""}
                         ${
-                          isToday && !isSelected
+                          isToday && !isSelected && isWorkDay
                             ? "border border-[#21BBD5]"
                             : ""
                         }
@@ -398,7 +399,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                         className={`
                           text-sm
                           ${!item.isCurrentMonth ? "text-gray-700" : ""}
-                          ${!isWorkDay && item.isCurrentMonth ? "text-gray-600" : ""}
+                          ${!isWorkDay && item.isCurrentMonth ? "text-gray-600 line-through" : ""}
                           ${
                             item.isCurrentMonth && !isSelected && isWorkDay
                               ? "text-gray-300"

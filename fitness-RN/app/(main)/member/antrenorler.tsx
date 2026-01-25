@@ -79,7 +79,9 @@ export default function AntrenerlerScreen() {
       Cumartesi: 5,
       Pazar: 6,
     };
-    return gunler.map((gun) => gunHaritasi[gun] || 0).filter((idx) => idx !== undefined);
+    return gunler
+      .map((gun) => gunHaritasi[gun] || 0)
+      .filter((idx) => idx !== undefined);
   };
 
   useEffect(() => {
@@ -95,14 +97,15 @@ export default function AntrenerlerScreen() {
 
       // Kalan özel ders hakkını çek
       try {
-        const lessonRights = await abonelikDetaylariService.getKalanOzelDersHakki();
+        const lessonRights =
+          await abonelikDetaylariService.getKalanOzelDersHakki();
         setMonthlyLessonHours(lessonRights.kalanHak);
         setTotalLessonHours(lessonRights.toplamHak);
         console.log(
           "✅ Kalan özel ders hakkı:",
           lessonRights.kalanHak,
           "/ Toplam:",
-          lessonRights.toplamHak
+          lessonRights.toplamHak,
         );
       } catch (rightsErr) {
         console.error("Ders hakları yüklenirken hata:", rightsErr);
@@ -125,6 +128,27 @@ export default function AntrenerlerScreen() {
   };
 
   const handleRequestLesson = async (trainer: MemberTrainerResponse) => {
+    // ✅ İzin durumu kontrolü
+    if (trainer.AntrenorBilgi?.İzinDurumu === "izinli") {
+      let izinMetni = "Bu antrenör şu anda izinli durumdadır.";
+
+      if (trainer.LeaveStartDate && trainer.LeaveEndDate) {
+        izinMetni = `Bu antrenör şu anda izinli durumdadır.\n\nİzin Tarihleri: ${trainer.LeaveStartDate} - ${trainer.LeaveEndDate}`;
+      }
+
+      Alert.alert(
+        "Antrenör İzinli",
+        `${izinMetni}\n\nLütfen başka bir antrenör seçiniz veya antrenör çalışmaya başladığında tekrar ders alabilirsiniz.`,
+        [
+          {
+            text: "Tamam",
+            style: "cancel",
+          },
+        ],
+      );
+      return;
+    }
+
     // Özel ders hakkı kontrolü
     if (monthlyLessonHours <= 0) {
       Alert.alert(
@@ -151,94 +175,176 @@ export default function AntrenerlerScreen() {
     // Antrenör ders detay bilgilerini çek
     try {
       console.log(`Fetching antrenor-dersi-detay for trainer ${trainer.Id}`);
-      const detayResponse = await memberTrainerService.getAntrenorDersDetay(trainer.Id);
-      
+      const detayResponse = await memberTrainerService.getAntrenorDersDetay(
+        trainer.Id,
+      );
+
       if (detayResponse && detayResponse.success) {
         console.log("✅ Antrenör detay bilgileri:", detayResponse);
+
+        // ✅ Antrenör izinli mi kontrol et
+        if (detayResponse.izinliMi === true) {
+          setModalVisible(false);
+          Alert.alert(
+            "Antrenör İzinli",
+            `Bu antrenör şu anda izinlidir.\n\nİzin Tarihleri: ${detayResponse.izinBaslangici} - ${detayResponse.izinBitisi}\n\nLütfen başka bir antrenör seçiniz veya antrenör çalışmaya başladığında tekrar ders alabilirsiniz.`,
+            [
+              {
+                text: "Tamam",
+                style: "cancel",
+              },
+            ],
+          );
+          return;
+        }
+
         console.log("📅 Çalışma günleri:", detayResponse.calismaGunleri);
         const workDayIndices = getWorkDaysIndices(detayResponse.calismaGunleri);
         console.log("🔢 Mapping sonrası indeksler:", workDayIndices);
         setTrainerDetay(detayResponse);
+
+        // ✅ Çalışma günleri boş değilse uygun saatleri çek
+        if (
+          detayResponse.calismaGunleri &&
+          detayResponse.calismaGunleri.length > 0
+        ) {
+          try {
+            await fetchAvailableTimesForSelectedDays(
+              trainer.Id,
+              detayResponse.calismaGunleri,
+            );
+          } catch (slotError) {
+            console.error("❌ Müsaitlik saatleri yüklenirken hata:", slotError);
+          }
+
+          // Kullanıcının bu antrenörle olan mevcut randevularını yükle (beklemede/onaylı)
+          try {
+            console.log("📥 Kullanıcının mevcut randevuları yükleniyor...");
+
+            // Store'dan tüm özel ders randevularını al
+            const privateLessons =
+              useAppointmentsStore.getState().privateLessons || [];
+
+            // Bu antrenörle olan randevuları filtrele (antrenör adı ile)
+            const trainerName = `${trainer.Ad} ${trainer.Soyad}`;
+            const trainerAppointments = privateLessons.filter(
+              (apt: any) => apt.trainer === trainerName,
+            );
+
+            console.log("✅ Antrenörün randevuları:", trainerAppointments);
+
+            // Mevcut randevuları dolu saatlere ekle
+            const existingBusySlots: { date: Date; times: string[] }[] = [];
+
+            trainerAppointments.forEach((apt: any) => {
+              try {
+                // apt.time format: "HH:mm - HH:mm"
+                const timeMatch = apt.time.match(/(\d{2}):(\d{2})/);
+                if (timeMatch) {
+                  const startHour = timeMatch[1];
+                  const startMinute = timeMatch[2];
+                  const time = `${startHour}:${startMinute}`;
+
+                  // apt.date format: "DD Month YYYY" (tr-TR)
+                  const dateStr = apt.date; // örn: "26 Ocak 2026"
+                  const months: { [key: string]: number } = {
+                    Ocak: 0,
+                    Şubat: 1,
+                    Mart: 2,
+                    Nisan: 3,
+                    Mayıs: 4,
+                    Haziran: 5,
+                    Temmuz: 6,
+                    Ağustos: 7,
+                    Eylül: 8,
+                    Ekim: 9,
+                    Kasım: 10,
+                    Aralık: 11,
+                  };
+
+                  const dateParts = dateStr.split(" ");
+                  if (dateParts.length >= 3) {
+                    const day = parseInt(dateParts[0]);
+                    const monthName = dateParts[1];
+                    const year = parseInt(dateParts[2]);
+                    const month = months[monthName] ?? 0;
+
+                    const startDate = new Date(year, month, day);
+
+                    const existingSlot = existingBusySlots.find(
+                      (slot) =>
+                        slot.date.getFullYear() === startDate.getFullYear() &&
+                        slot.date.getMonth() === startDate.getMonth() &&
+                        slot.date.getDate() === startDate.getDate(),
+                    );
+
+                    if (existingSlot) {
+                      if (!existingSlot.times.includes(time)) {
+                        existingSlot.times.push(time);
+                      }
+                    } else {
+                      existingBusySlots.push({
+                        date: startDate,
+                        times: [time],
+                      });
+                    }
+                  }
+                }
+              } catch (parseErr) {
+                console.warn(
+                  "⚠️ Randevu tarihi parse edilemedi:",
+                  apt.date,
+                  parseErr,
+                );
+              }
+            });
+
+            console.log(
+              "📌 Kullanıcının mevcut dolu saatleri:",
+              existingBusySlots,
+            );
+
+            // Antrenörün dolu saatleri + kullanıcının mevcut randevuları
+            setTrainerBusySlots((prevSlots) => {
+              const combined = [...prevSlots, ...existingBusySlots];
+              console.log("🔗 Birleştirilmiş dolu saatler:", combined);
+              return combined;
+            });
+          } catch (existingErr) {
+            console.error(
+              "⚠️ Mevcut randevular yüklenirken hata:",
+              existingErr,
+            );
+            // Devam et, bu hata kritik değil
+          }
+        }
       }
     } catch (error) {
       console.error("Antrenör detay bilgileri yüklenirken hata:", error);
       // Hata olsa da modal açılmaya devam et
     }
-
-    // MOCK: Antrenörün dolu saatleri (örnek veri)
-    const mockBusySlots = [
-      {
-        date: getNextMonday(0),
-        times: ["10:00", "14:00", "16:00"],
-      },
-      {
-        date: getNextMonday(2), // 2 gün sonrası (çarşamba)
-        times: ["09:00", "11:00", "15:00"],
-      },
-    ];
-    setTrainerBusySlots(mockBusySlots);
-  };
-
-  // MOCK TEST: Paket hakkı varmış gibi test et
-  const handleTestModal = (trainer: MemberTrainerResponse) => {
-    setSelectedTrainer(trainer);
-    setModalVisible(true);
-    setLessonDate("");
-    setStartTime("");
-    setEndTime("");
-    setNotes("");
-    setLessonSchedule([]);
-
-    // MOCK: 16 saatlik paket hakkı var gibi davran
-    setMonthlyLessonHours(16);
-
-    // MOCK: Antrenörün dolu saatleri
-    const mockBusySlots = [
-      {
-        date: getNextMonday(0),
-        times: ["10:00", "14:00", "16:00"],
-      },
-      {
-        date: getNextMonday(2),
-        times: ["09:00", "11:00", "15:00"],
-      },
-      {
-        date: getNextMonday(7), // İkinci hafta pazartesi
-        times: ["13:00", "17:00"],
-      },
-    ];
-    setTrainerBusySlots(mockBusySlots);
-  };
-
-  // Yardımcı fonksiyon: İlk pazartesiden itibaren gün ekle
-  const getNextMonday = (daysToAdd: number = 0): Date => {
-    const today = new Date();
-    const dayOfWeek = today.getDay();
-    const daysUntilMonday =
-      dayOfWeek === 0 ? 1 : dayOfWeek === 1 ? 7 : 8 - dayOfWeek;
-    const nextMonday = new Date(today);
-    nextMonday.setDate(today.getDate() + daysUntilMonday + daysToAdd);
-    nextMonday.setHours(0, 0, 0, 0);
-    return nextMonday;
   };
 
   // Backend'den seçilen günlere göre boş saatleri çek
-  const fetchAvailableTimesForSelectedDays = async (selectedDays: string[]): Promise<void> => {
-    if (!selectedTrainer) {
-      throw new Error("Antrenör seçilmemiş");
+  const fetchAvailableTimesForSelectedDays = async (
+    trainerId: number,
+    selectedDays: string[],
+  ): Promise<void> => {
+    if (!trainerId) {
+      throw new Error("Antrenör ID'si bulunamadı");
     }
 
     try {
       console.log("📥 Boş saatleri çekiliyor - Seçilen günler:", selectedDays);
-      
+
       // Query string oluştur
       const queryString = selectedDays
         .map((day) => `gunler=${encodeURIComponent(day)}`)
         .join("&");
-      
+
       // Backend'den boş saatleri çek
       const response = await apiClient.get(
-        `/uye/Musaitlik/gun-bazli-bos-saatler/${selectedTrainer.Id}?${queryString}`
+        `/uye/Musaitlik/gun-bazli-bos-saatler/${trainerId}?${queryString}`,
       );
 
       console.log("✅ Backend cevabı:", response);
@@ -246,31 +352,77 @@ export default function AntrenerlerScreen() {
       if (Array.isArray(response)) {
         // Tüm slot verisini sakla
         setAllSlotData(response);
-        
+
+        // İzin dönemini kontrol et
+        let leaveStart: Date | null = null;
+        let leaveEnd: Date | null = null;
+
+        if (selectedTrainer?.LeaveStartDate && selectedTrainer?.LeaveEndDate) {
+          const leaveStartParts = selectedTrainer.LeaveStartDate.split(".");
+          const leaveEndParts = selectedTrainer.LeaveEndDate.split(".");
+
+          leaveStart = new Date(
+            parseInt(leaveStartParts[2]),
+            parseInt(leaveStartParts[1]) - 1,
+            parseInt(leaveStartParts[0]),
+          );
+          leaveEnd = new Date(
+            parseInt(leaveEndParts[2]),
+            parseInt(leaveEndParts[1]) - 1,
+            parseInt(leaveEndParts[0]),
+          );
+
+          leaveStart.setHours(0, 0, 0, 0);
+          leaveEnd.setHours(0, 0, 0, 0);
+
+          console.log("🗓️ İzin dönemi:", leaveStart, "-", leaveEnd);
+        }
+
         // Dolu saatleri ayıkla (UI için)
         const busySlots: { date: Date; times: string[] }[] = [];
 
         response.forEach((dayData: any) => {
           if (dayData.Slotlar && Array.isArray(dayData.Slotlar)) {
-            const dolmusSaatler = dayData.Slotlar
-              .filter((slot: any) => slot.DoluMu === true)
-              .map((slot: any) => slot.Saat);
+            const dolmusSaatler = dayData.Slotlar.filter(
+              (slot: any) => slot.DoluMu === true,
+            ).map((slot: any) => slot.Saat);
 
             if (dolmusSaatler.length > 0) {
               // Tarihi parse et (dd.MM.yyyy format)
               const [gün, ay, yıl] = dayData.Tarih.split(".").map(Number);
               const date = new Date(yıl, ay - 1, gün);
+              date.setHours(0, 0, 0, 0);
 
-              busySlots.push({
-                date,
-                times: dolmusSaatler,
-              });
+              // ✅ İzin dönemine denk gelip gelmediğini kontrol et
+              let isInLeaveperiod = false;
+              if (leaveStart && leaveEnd) {
+                isInLeaveperiod = date >= leaveStart && date <= leaveEnd;
+              }
+
+              if (!isInLeaveperiod) {
+                busySlots.push({
+                  date,
+                  times: dolmusSaatler,
+                });
+              } else {
+                console.log(
+                  `🚫 ${dayData.Tarih} izin döneminde olduğu için filtrelendi`,
+                );
+              }
             }
           }
         });
 
-        console.log("🔴 Dolu saatler (busySlots):", busySlots);
-        setTrainerBusySlots(busySlots);
+        console.log(
+          "🔴 Antrenörün dolu saatleri (backend, izin günleri hariç):",
+          busySlots,
+        );
+        // Eski dolu saatlerin üzerine yazma, mevcut randevularla birleştir
+        setTrainerBusySlots((prevSlots) => {
+          const combined = [...busySlots, ...prevSlots];
+          console.log("🔗 Birleştirilmiş tüm dolu saatler:", combined);
+          return combined;
+        });
       }
     } catch (error) {
       console.error("❌ Boş saatler yüklenirken hata:", error);
@@ -278,30 +430,206 @@ export default function AntrenerlerScreen() {
     }
   };
 
-  // Ders programı seçildiğinde toplu-talep oluştur
-  const handleScheduleConfirm = async (schedule: LessonSchedule[]) => {
+  // Schedule güncellendiğinde state'e kaydet (otomatik istek gönderme)
+  const handleScheduleChange = (schedule: LessonSchedule[]) => {
+    console.log("📋 Ders programı güncellendi:", schedule);
+
+    // ✅ İzin günleri kontrolü
+    if (
+      selectedTrainer &&
+      selectedTrainer.LeaveStartDate &&
+      selectedTrainer.LeaveEndDate
+    ) {
+      const leaveStart = new Date(
+        parseInt(selectedTrainer.LeaveStartDate.split(".")[2]),
+        parseInt(selectedTrainer.LeaveStartDate.split(".")[1]) - 1,
+        parseInt(selectedTrainer.LeaveStartDate.split(".")[0]),
+      );
+      const leaveEnd = new Date(
+        parseInt(selectedTrainer.LeaveEndDate.split(".")[2]),
+        parseInt(selectedTrainer.LeaveEndDate.split(".")[1]) - 1,
+        parseInt(selectedTrainer.LeaveEndDate.split(".")[0]),
+      );
+
+      // Seçilen derslerin izin günlerine denk gelip gelmediğini kontrol et
+      for (const lesson of schedule) {
+        const lessonDate = new Date(lesson.date);
+        lessonDate.setHours(0, 0, 0, 0);
+        leaveStart.setHours(0, 0, 0, 0);
+        leaveEnd.setHours(0, 0, 0, 0);
+
+        if (lessonDate >= leaveStart && lessonDate <= leaveEnd) {
+          const formattedDate = `${String(lessonDate.getDate()).padStart(2, "0")}.${String(lessonDate.getMonth() + 1).padStart(2, "0")}.${lessonDate.getFullYear()}`;
+          Alert.alert(
+            "Antrenör İzinli",
+            `Bu antrenör ${formattedDate} tarihinde izinlidir.\n\nLütfen başka bir gün seçiniz.`,
+            [{ text: "Tamam", style: "cancel" }],
+          );
+          return; // Seçimi kabul etme
+        }
+      }
+    }
+
+    // 1 gün içinde max 1 saat (1 ders) kontrolü
+    const lessonsByDay: { [key: string]: LessonSchedule[] } = {};
+
+    schedule.forEach((lesson) => {
+      // UTC timezone'dan etkilenmemek için: Date objesindeki local saati kul
+      const date = new Date(lesson.date);
+      const localYear = date.getFullYear();
+      const localMonth = String(date.getMonth() + 1).padStart(2, "0");
+      const localDate = String(date.getDate()).padStart(2, "0");
+
+      const dateKey = `${localYear}-${localMonth}-${localDate}`;
+      console.log(
+        `📅 Lesson Date: ${lesson.date.toISOString()} → Local Key: ${dateKey}`,
+      );
+
+      if (!lessonsByDay[dateKey]) {
+        lessonsByDay[dateKey] = [];
+      }
+      lessonsByDay[dateKey].push(lesson);
+    });
+
+    console.log("🔍 Günlere göre dersler:", lessonsByDay);
+
+    // Aynı gün içinde birden fazla ders var mı kontrol et
+    const invalidDays = Object.entries(lessonsByDay).filter(
+      ([_, lessons]) => lessons.length > 1,
+    );
+
+    if (invalidDays.length > 0) {
+      const invalidDateStrings = invalidDays
+        .map(([dateKey, _]) => {
+          const [y, m, d] = dateKey.split("-");
+          return `${d}/${m}/${y}`;
+        })
+        .join(", ");
+      Alert.alert(
+        "Hata",
+        `Her gün maksimum 1 saat ders seçebilirsiniz.\n\nSorun olan günler: ${invalidDateStrings}`,
+        [{ text: "Tamam", style: "cancel" }],
+      );
+      console.warn("⚠️ Aynı günde birden fazla ders seçildi:", invalidDays);
+      return; // Seçimi kabul etme
+    }
+
+    // Mevcut randevularla çakışma kontrol et
+    if (selectedTrainer) {
+      const privateLessons =
+        useAppointmentsStore.getState().privateLessons || [];
+      const trainerName = `${selectedTrainer.Ad} ${selectedTrainer.Soyad}`;
+      const trainerAppointments = privateLessons.filter(
+        (apt: any) => apt.trainer === trainerName,
+      );
+
+      console.log(
+        "🔎 Çakışma kontrolü - Mevcut randevular:",
+        trainerAppointments,
+      );
+
+      // Seçilen her dersi mevcut randevularla kontrol et
+      for (const newLesson of schedule) {
+        const newDate = new Date(newLesson.date);
+        const newYear = newDate.getFullYear();
+        const newMonth = String(newDate.getMonth() + 1).padStart(2, "0");
+        const newDay = String(newDate.getDate()).padStart(2, "0");
+        const newDateKey = `${newYear}-${newMonth}-${newDay}`;
+        const newTime = newLesson.time;
+
+        for (const existingLesson of trainerAppointments) {
+          try {
+            // existingLesson.date format: "DD Month YYYY" (tr-TR)
+            const months: { [key: string]: number } = {
+              Ocak: 0,
+              Şubat: 1,
+              Mart: 2,
+              Nisan: 3,
+              Mayıs: 4,
+              Haziran: 5,
+              Temmuz: 6,
+              Ağustos: 7,
+              Eylül: 8,
+              Ekim: 9,
+              Kasım: 10,
+              Aralık: 11,
+            };
+
+            const dateParts = existingLesson.date.split(" ");
+            if (dateParts.length >= 3) {
+              const day = String(parseInt(dateParts[0])).padStart(2, "0");
+              const monthName = dateParts[1];
+              const year = dateParts[2];
+              const monthIndex = months[monthName] ?? 0;
+              const month = String(monthIndex + 1).padStart(2, "0");
+
+              const existingDateKey = `${year}-${month}-${day}`;
+
+              // existingLesson.time format: "HH:mm - HH:mm"
+              const timeMatch = existingLesson.time.match(/(\d{2}):(\d{2})/);
+              const existingTime = timeMatch
+                ? `${timeMatch[1]}:${timeMatch[2]}`
+                : null;
+
+              console.log(
+                `🔍 Kontrol: ${newDateKey} ${newTime} vs ${existingDateKey} ${existingTime} | Aynı gün: ${newDateKey === existingDateKey}, Aynı saat: ${existingTime === newTime}`,
+              );
+
+              if (newDateKey === existingDateKey && existingTime === newTime) {
+                Alert.alert(
+                  "Hata",
+                  `Bu saat ${existingLesson.status} durumda zaten randevunuz bulunmaktadır.\n\n${existingLesson.date} ${existingTime}`,
+                  [{ text: "Tamam", style: "cancel" }],
+                );
+                console.warn("❌ Çakışan ders bulundu:", existingLesson);
+                return; // Seçimi kabul etme
+              }
+            }
+          } catch (parseErr) {
+            console.warn(
+              "⚠️ Tarih parse edilemedi:",
+              existingLesson.date,
+              parseErr,
+            );
+          }
+        }
+      }
+    }
+
+    setLessonSchedule(schedule);
+  };
+
+  // Ders programı seçildiğinde toplu-talep oluştur (manuel onay)
+  const handleScheduleConfirm = async () => {
     if (!selectedTrainer) {
       Alert.alert("Hata", "Antrenör seçilmemiş");
       return;
     }
 
+    if (lessonSchedule.length === 0) {
+      Alert.alert("Hata", "Lütfen en az bir ders seçiniz");
+      return;
+    }
+
     try {
-      console.log("📤 Toplu talep oluşturuluyor...", schedule);
+      console.log("📤 Toplu talep oluşturuluyor...", lessonSchedule);
 
       // Schedule'deki her dersin için allSlotData'dan MusaitlikId bul
-      const secilenSaatler = schedule.map((lesson) => {
+      const secilenSaatler = lessonSchedule.map((lesson) => {
         // Schedule'deki tarihe ve saate uygun slot verisini bul
         let musaitlikId = 0;
-        
+
         allSlotData.forEach((dayData: any) => {
           if (dayData.Slotlar && Array.isArray(dayData.Slotlar)) {
-            const matchingSlot = dayData.Slotlar.find((slot: any) => 
-              slot.Saat === lesson.time && slot.DoluMu === false
+            const matchingSlot = dayData.Slotlar.find(
+              (slot: any) => slot.Saat === lesson.time && slot.DoluMu === false,
             );
-            
+
             if (matchingSlot) {
               musaitlikId = matchingSlot.MusaitlikId;
-              console.log(`✅ Found MusaitlikId ${musaitlikId} for ${lesson.day} at ${lesson.time}`);
+              console.log(
+                `✅ Found MusaitlikId ${musaitlikId} for ${lesson.day} at ${lesson.time}`,
+              );
             }
           }
         });
@@ -315,24 +643,27 @@ export default function AntrenerlerScreen() {
         };
       });
 
-      console.log("📨 Gönderilen veri:", { AntrenorId: selectedTrainer.Id, SecilenSaatler: secilenSaatler });
+      console.log("📨 Gönderilen veri:", {
+        AntrenorId: selectedTrainer.Id,
+        SecilenSaatler: secilenSaatler,
+      });
 
       // toplu-talep-olustur endpointini çağır
       const response = await memberTrainerService.createBulkLessonRequests(
         selectedTrainer.Id,
-        secilenSaatler
+        secilenSaatler,
       );
 
       if (response.success) {
         console.log("✅ Toplu talep başarıyla oluşturuldu");
-        
+
         Alert.alert(
           "Başarılı",
           "Ders talebiniz antrenörünüze gönderildi. Onaylandığında 'Randevularım' ekranından görebilirsiniz.",
           [
             {
               text: "Tamam",
-              onPress: () => {
+              onPress: async () => {
                 setModalVisible(false);
                 setLessonSchedule([]);
                 // Tüm değerleri temizle
@@ -340,17 +671,18 @@ export default function AntrenerlerScreen() {
                 setTrainerDetay(null);
                 setNotes("");
                 setAllSlotData([]);
-                loadAllAppointments();
+                // Verilerin yüklenmesini bekle
+                await loadAllAppointments();
               },
             },
-          ]
+          ],
         );
       }
     } catch (error) {
       console.error("❌ Toplu talep oluşturulurken hata:", error);
       Alert.alert(
         "Hata",
-        "Ders talebiniz oluşturulurken bir hata oluştu. Lütfen tekrar deneyin."
+        "Ders talebiniz oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.",
       );
     }
   };
@@ -537,7 +869,9 @@ export default function AntrenerlerScreen() {
                 <Text className="text-white text-3xl font-bold">
                   {monthlyLessonHours}
                 </Text>
-                <Text className="text-gray-400 text-lg ml-1">/ {totalLessonHours}</Text>
+                <Text className="text-gray-400 text-lg ml-1">
+                  / {totalLessonHours}
+                </Text>
               </View>
               <Text className="text-gray-400 text-xs mt-2">
                 Maksimum {monthlyLessonHours} ders seçebilirsiniz
@@ -621,16 +955,6 @@ export default function AntrenerlerScreen() {
                   >
                     <Text className="text-white text-sm font-semibold text-center">
                       Özel Ders Talep Et
-                    </Text>
-                  </TouchableOpacity>
-
-                  {/* MOCK TEST BUTONU */}
-                  <TouchableOpacity
-                    className="bg-purple-600 px-4 py-2 rounded-lg mt-2"
-                    onPress={() => handleTestModal(trainer)}
-                  >
-                    <Text className="text-white text-xs font-semibold text-center">
-                      🧪 Test: 16 Saatlik Paket
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -718,8 +1042,8 @@ export default function AntrenerlerScreen() {
                   />
                 </View>
                 <Text className="text-gray-400 text-xs mt-2">
-                  Kullanılan: {trainerDetay.antrenorKullanılanSaat} saat • Kalan:{" "}
-                  {trainerDetay.antrenorKalanSaat} saat
+                  Kullanılan: {trainerDetay.antrenorKullanılanSaat} saat •
+                  Kalan: {trainerDetay.antrenorKalanSaat} saat
                 </Text>
               </View>
             )}
@@ -765,21 +1089,56 @@ export default function AntrenerlerScreen() {
 
             {/* Aylık Ders Programı Takvimi */}
             {monthlyLessonHours > 0 && selectedTrainer && (
-              <MonthlyCalendarScheduler
-                monthlyHours={monthlyLessonHours}
-                lessonsPerWeek={Math.ceil(monthlyLessonHours / 4)}
-                onScheduleChange={handleScheduleConfirm}
-                trainerBusySlots={trainerBusySlots}
-                trainerWorkingHours={{
-                  startHour: 8,
-                  endHour: 20,
-                  workDays: trainerDetay?.calismaGunleri
-                    ? getWorkDaysIndices(trainerDetay.calismaGunleri)
-                    : [1, 2, 3, 4, 5, 6], // Fallback: Pazartesi-Cumartesi
-                }}
-                maxLessons={monthlyLessonHours}
-                onFetchAvailableTimes={fetchAvailableTimesForSelectedDays}
-              />
+              <View>
+                <View className="mb-4">
+                  <Text className="text-gray-300 text-sm font-medium mb-2">
+                    Dersleri Seçin ({lessonSchedule.length}/{monthlyLessonHours}
+                    )
+                  </Text>
+                  <MonthlyCalendarScheduler
+                    monthlyHours={monthlyLessonHours}
+                    lessonsPerWeek={Math.ceil(monthlyLessonHours / 4)}
+                    onScheduleChange={handleScheduleChange}
+                    trainerBusySlots={trainerBusySlots}
+                    trainerWorkingHours={{
+                      startHour: 8,
+                      endHour: 20,
+                      workDays: trainerDetay?.calismaGunleri
+                        ? getWorkDaysIndices(trainerDetay.calismaGunleri)
+                        : [1, 2, 3, 4, 5, 6], // Fallback: Pazartesi-Cumartesi
+                    }}
+                    maxLessons={monthlyLessonHours}
+                  />
+                </View>
+
+                {/* Seçim Özeti ve Onay Butonu */}
+                {lessonSchedule.length > 0 && (
+                  <View className="bg-[#21BBD5]/10 border border-[#21BBD5]/30 rounded-2xl p-4 mb-4">
+                    <Text className="text-[#21BBD5] text-sm font-medium mb-3">
+                      ✅ {lessonSchedule.length} Ders Seçildi
+                    </Text>
+                    <ScrollView
+                      className="mb-3 max-h-32"
+                      showsVerticalScrollIndicator={false}
+                    >
+                      {lessonSchedule.map((lesson, idx) => (
+                        <Text key={idx} className="text-gray-300 text-xs mb-1">
+                          {lesson.day} {lesson.date.getDate()}/
+                          {lesson.date.getMonth() + 1} - {lesson.time}
+                        </Text>
+                      ))}
+                    </ScrollView>
+                    <TouchableOpacity
+                      className="bg-[#21BBD5] px-4 py-3 rounded-lg"
+                      onPress={handleScheduleConfirm}
+                    >
+                      <Text className="text-white text-sm font-semibold text-center">
+                        Dersleri Onayla ve Gönder
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
             )}
 
             {/* Notlar (Opsiyonel) */}

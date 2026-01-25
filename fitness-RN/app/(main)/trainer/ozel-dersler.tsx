@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   ScrollView,
@@ -7,6 +7,7 @@ import {
   Alert,
   Modal,
   ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
@@ -32,10 +33,13 @@ export default function OzelDerslerScreen() {
   const [availabilitySchedule, setAvailabilitySchedule] = useState<any[]>([]);
   const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
   const [isSavingAvailability, setIsSavingAvailability] = useState(false);
+  const [refreshScheduler, setRefreshScheduler] = useState(0);
 
   // MOCK: Antrenörün aylık özel ders saati ve kalan kota
-  const [monthlyPrivateLessonHours, setMonthlyPrivateLessonHours] = useState(16); // Aylık toplam limit
+  const [monthlyPrivateLessonHours, setMonthlyPrivateLessonHours] =
+    useState(16); // Aylık toplam limit
   const [usedLessonHours, setUsedLessonHours] = useState(6); // Şu ana kadar kullanılan saat
+  const [refreshing, setRefreshing] = useState(false);
   const remainingHours = monthlyPrivateLessonHours - usedLessonHours;
 
   // MOCK: Antrenörün çalışma günleri (backend'den gelecek)
@@ -52,11 +56,43 @@ export default function OzelDerslerScreen() {
     loadAvailabilityData();
   }, [loadPrivateLessons]);
 
+  // Modal açıldığında SADECE kota yükle, component'i reset etme
+  useEffect(() => {
+    if (showAvailabilityModal) {
+      loadQuotaOnly();
+    }
+  }, [showAvailabilityModal]);
+
+  // SADECE kota bilgisini güncelle
+  const loadQuotaOnly = async () => {
+    try {
+      setIsLoadingAvailability(true);
+      const haftalikProgram =
+        await trainerAvailabilityService.getWeeklyAvailability();
+      setMonthlyPrivateLessonHours(haftalikProgram.ToplamKotaSaat);
+      setUsedLessonHours(haftalikProgram.HarcananSaat);
+    } catch (error) {
+      console.error("❌ Error loading quota:", error);
+    } finally {
+      setIsLoadingAvailability(false);
+    }
+  };
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await loadPrivateLessons();
+      await loadAvailabilityData();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadPrivateLessons]);
+
   // Backend'den müsaitlik ve çalışma günü verilerini yükle
   const loadAvailabilityData = async () => {
     try {
       setIsLoadingAvailability(true);
-      
+
       // Çalışma günlerini yükle
       const workingDays = await trainerAvailabilityService.getWorkingDays();
       if (workingDays.length > 0) {
@@ -64,8 +100,9 @@ export default function OzelDerslerScreen() {
       }
 
       // Haftalık müsaitlik programını yükle
-      const haftalikProgram = await trainerAvailabilityService.getWeeklyAvailability();
-      
+      const haftalikProgram =
+        await trainerAvailabilityService.getWeeklyAvailability();
+
       // Quota bilgilerini güncelle
       setMonthlyPrivateLessonHours(haftalikProgram.ToplamKotaSaat);
       setUsedLessonHours(haftalikProgram.HarcananSaat);
@@ -89,19 +126,22 @@ export default function OzelDerslerScreen() {
       setIsSavingAvailability(true);
 
       // Backend'e kaydet
-      await trainerAvailabilityService.saveWeeklyAvailability(availabilitySchedule);
-
-      Alert.alert(
-        "Başarılı",
-        "Müsaitlik takvimiz başarıyla kaydedildi"
+      await trainerAvailabilityService.saveWeeklyAvailability(
+        availabilitySchedule,
       );
+
+      Alert.alert("Başarılı", "Müsaitlik takvimiz başarıyla kaydedildi");
+
+      // Scheduler'ı refresh ettir, modal'ı kapat, quota güncelle
+      setRefreshScheduler((prev) => prev + 1);
       setShowAvailabilityModal(false);
     } catch (error) {
       console.error("Error saving availability:", error);
-      Alert.alert(
-        "Hata",
-        "Müsaitlik takvimi kaydedilirken bir hata oluştu. Lütfen tekrar deneyin."
-      );
+      const errorMessage =
+        (error as any)?.response?.data?.message ||
+        (error as any)?.message ||
+        "Müsaitlik takvimi kaydedilirken bir hata oluştu.";
+      Alert.alert("Hata", errorMessage);
     } finally {
       setIsSavingAvailability(false);
     }
@@ -109,19 +149,46 @@ export default function OzelDerslerScreen() {
 
   const filteredLessons = privateLessons.filter((lesson) => {
     if (selectedFilter === "all") return true;
-    if (selectedFilter === "tamamlandi") {
-      // Tamamlandı şu anda Onaylandı statüsü ile aynı (backend güncellemesi gerekli)
-      return lesson.status === "completed";
+
+    if (selectedFilter === "completed") {
+      // Onaylandı: status === "completed" ve ders tarihi henüz gelecekte
+      if (lesson.status !== "completed") return false;
+      // En son slot'ın end time'ı gelecekte mi?
+      if (lesson.slots.length > 0) {
+        const lastSlot = lesson.slots[lesson.slots.length - 1];
+        const endDateTime = new Date(lastSlot.endDateTime);
+        return endDateTime > new Date();
+      }
+      return true;
     }
+
+    if (selectedFilter === "tamamlandi") {
+      // Tamamlandı: status === "completed" ve ders tarihi geçmişte
+      if (lesson.status !== "completed") return false;
+      // En son slot'ın end time'ı geçmişte mi?
+      if (lesson.slots.length > 0) {
+        const lastSlot = lesson.slots[lesson.slots.length - 1];
+        const endDateTime = new Date(lastSlot.endDateTime);
+        return endDateTime <= new Date();
+      }
+      return false;
+    }
+
     return lesson.status === selectedFilter;
   });
 
-  const getStatusText = (status: string) => {
+  const getStatusText = (status: string, lesson?: TrainerPrivateLesson) => {
     switch (status) {
       case "scheduled":
         return "Planlandı";
       case "completed":
-        return "Tamamlandı";
+        // Ders tarihine göre "Onaylandı" veya "Tamamlandı" döndür
+        if (lesson && lesson.slots.length > 0) {
+          const lastSlot = lesson.slots[lesson.slots.length - 1];
+          const endDateTime = new Date(lastSlot.endDateTime);
+          return endDateTime > new Date() ? "Onaylandı" : "Tamamlandı";
+        }
+        return "Onaylandı";
       case "cancelled":
         return "İptal";
       default:
@@ -166,11 +233,11 @@ export default function OzelDerslerScreen() {
               item.status === "scheduled"
                 ? "text-[#21BBD5]"
                 : item.status === "completed"
-                  ? "text-[#10B981]"
+                  ? "bg-green-500/20 text-[#10B981]"
                   : "text-red-400"
             }`}
           >
-            {getStatusText(item.status)}
+            {getStatusText(item.status, item)}
           </Text>
         </View>
       </View>
@@ -212,7 +279,17 @@ export default function OzelDerslerScreen() {
         showMenuButton={false}
       />
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#21BBD5"
+          />
+        }
+      >
         {/* Üst Banner - Müsaitlik Ayarla */}
         <View className="mx-6 mt-5 mb-5">
           <TouchableOpacity
@@ -260,8 +337,15 @@ export default function OzelDerslerScreen() {
               {
                 key: "completed",
                 label: "Onaylandı",
-                count: privateLessons.filter((l) => l.status === "completed")
-                  .length,
+                count: privateLessons.filter((l) => {
+                  if (l.status !== "completed") return false;
+                  if (l.slots.length > 0) {
+                    const lastSlot = l.slots[l.slots.length - 1];
+                    const endDateTime = new Date(lastSlot.endDateTime);
+                    return endDateTime > new Date();
+                  }
+                  return true;
+                }).length,
               },
               {
                 key: "cancelled",
@@ -272,8 +356,15 @@ export default function OzelDerslerScreen() {
               {
                 key: "tamamlandi",
                 label: "Tamamlandı",
-                count: privateLessons.filter((l) => l.status === "completed")
-                  .length,
+                count: privateLessons.filter((l) => {
+                  if (l.status !== "completed") return false;
+                  if (l.slots.length > 0) {
+                    const lastSlot = l.slots[l.slots.length - 1];
+                    const endDateTime = new Date(lastSlot.endDateTime);
+                    return endDateTime <= new Date();
+                  }
+                  return false;
+                }).length,
               },
             ].map((filter) => (
               <TouchableOpacity
@@ -349,9 +440,9 @@ export default function OzelDerslerScreen() {
         presentationStyle="pageSheet"
       >
         <View className="flex-1 bg-[#2A2C38]">
-      {/* Header */}
+          {/* Header */}
           <View className="flex-row items-center justify-between px-6 py-6 border-b border-[#4A5568]">
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => setShowAvailabilityModal(false)}
               disabled={isSavingAvailability}
             >
@@ -360,14 +451,16 @@ export default function OzelDerslerScreen() {
             <Text className="text-lg font-bold text-white">
               Müsaitlik Ayarla
             </Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={handleSaveAvailability}
               disabled={isSavingAvailability}
             >
               {isSavingAvailability ? (
                 <ActivityIndicator color="#21BBD5" />
               ) : (
-                <Text className="text-base font-bold text-[#21BBD5]">Kaydet</Text>
+                <Text className="text-base font-bold text-[#21BBD5]">
+                  Kaydet
+                </Text>
               )}
             </TouchableOpacity>
           </View>
@@ -407,6 +500,7 @@ export default function OzelDerslerScreen() {
               onScheduleChange={setAvailabilitySchedule}
               workingDays={trainerWorkingDays}
               onDeleteSuccess={loadAvailabilityData}
+              refreshTrigger={refreshScheduler}
             />
           </ScrollView>
         </View>

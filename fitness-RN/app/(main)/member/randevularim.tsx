@@ -19,7 +19,7 @@ export default function RandevularimScreen() {
   const [activeTab, setActiveTab] = useState<"grup" | "ozel">("grup");
   const [selectedTrainer, setSelectedTrainer] = useState<string | null>(null);
   const [lessonStatus, setLessonStatus] = useState<
-    "planlandı" | "onaylandı" | "geçmiş"
+    "planlandı" | "onaylandı" | "geçmiş" | "iptal"
   >("planlandı");
   const [rescheduleModalVisible, setRescheduleModalVisible] = useState(false);
   const [selectedCancelledLesson, setSelectedCancelledLesson] =
@@ -116,27 +116,43 @@ export default function RandevularimScreen() {
   };
 
   const filteredGroupClasses = useMemo(() => {
-    // Önceki hafta başlangıcını hesapla (7 gün öncesi)
     const today = new Date();
-    const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-    
+    today.setHours(0, 0, 0, 0); // Bugünün başı
+
     return groupClasses.filter((cls) => {
-      // Durum "Aktif" olmalı
-      if (cls.status !== "Aktif") return false;
-      
-      // Schedule'dan geliştirip gelecek tarihi olan dersler (7 gün öncesinden sonra)
-      if (cls.schedule && cls.schedule.length > 0) {
-        return cls.schedule.some((slot) => {
-          if (!slot.date) return false;
-          const slotDate = new Date(slot.date);
-          return slotDate >= oneWeekAgo;
-        });
+      // DersGunleri'nden iptal ve geçmiş durumları kontrol et
+      const hasSchedule = cls.schedule && cls.schedule.length > 0;
+      if (!hasSchedule) return false;
+
+      const futureSlots = cls.schedule.filter((slot) => {
+        if (!slot.date) return false;
+        const slotDate = new Date(slot.date);
+        slotDate.setHours(0, 0, 0, 0); // Slot tarihi başı
+        return slotDate >= today && !slot.isCanceled;
+      });
+
+      const pastSlots = cls.schedule.filter((slot) => {
+        if (!slot.date) return false;
+        const slotDate = new Date(slot.date);
+        slotDate.setHours(0, 0, 0, 0); // Slot tarihi başı
+        return slotDate < today;
+      });
+
+      const cancelledSlots = cls.schedule.filter((slot) => slot.isCanceled);
+
+      // Durum sekmesine göre filtrele
+      if (lessonStatus === "geçmiş") {
+        // Geçmiş tarihleri göster
+        return pastSlots.length > 0;
+      } else if (lessonStatus === "iptal") {
+        // İptal edilen dersleri göster
+        return cancelledSlots.length > 0;
+      } else {
+        // Aktif dersler (gelecek tarihleri göster)
+        return futureSlots.length > 0;
       }
-      
-      // Schedule yoksa varsayılan olarak göster
-      return true;
     });
-  }, [groupClasses]);
+  }, [groupClasses, lessonStatus]);
 
   const filteredPrivateLessons = useMemo(() => {
     let filtered = privateLessons.filter((lesson) => {
@@ -147,6 +163,8 @@ export default function RandevularimScreen() {
         return lesson.status === "Planlandı";
       } else if (lessonStatus === "onaylandı") {
         return lesson.status === "Onaylandı";
+      } else if (lessonStatus === "iptal") {
+        return lesson.status === "İptal";
       }
       return false;
     });
@@ -179,9 +197,7 @@ export default function RandevularimScreen() {
     const trainers = privateLessons
       .filter(
         (lesson) =>
-          lesson.status === "Planlandı" ||
-          lesson.status === "Onaylandı" ||
-          lesson.status === "İptal",
+          lesson.status === "Planlandı" || lesson.status === "Onaylandı",
       )
       .map((lesson) => lesson.trainer);
     return Array.from(new Set(trainers));
@@ -317,7 +333,7 @@ export default function RandevularimScreen() {
       if (hours < trainerHours.startHour) {
         Alert.alert(
           "Uyarı",
-          `${trainerName} ${trainerHours.startHour}:00'den başlayarak çalışmaktadır.`,
+          `${trainerName} çalışma saati başlangıcı ${trainerHours.startHour}:00'dır. `,
         );
         return;
       }
@@ -325,7 +341,7 @@ export default function RandevularimScreen() {
       if (hours >= trainerHours.endHour) {
         Alert.alert(
           "Uyarı",
-          `${trainerName} ${trainerHours.endHour}:00'den önce bitmiş olmalıdır.`,
+          `${trainerName} çalışma saati bitişi ${trainerHours.endHour}:00'dır. Lütfen bu saatten önce bir zaman seçiniz.`,
         );
         return;
       }
@@ -372,91 +388,151 @@ export default function RandevularimScreen() {
   };
 
   // Her segment için sayı hesaplama
-  const getSegmentCount = (tab: "grup" | "ozel") => {
+  const getSegmentCount = (tab: "grup" | "ozel", status?: string) => {
     if (tab === "grup") {
-      return filteredGroupClasses.length;
+      if (!status) return filteredGroupClasses.length;
+      // Duruma göre grup dersleri sayısını hesapla
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Bugünün başı
+
+      if (status === "geçmiş") {
+        return groupClasses.filter((cls) => {
+          const pastSlots =
+            cls.schedule?.filter((slot) => {
+              if (!slot.date) return false;
+              const slotDate = new Date(slot.date);
+              slotDate.setHours(0, 0, 0, 0); // Slot tarihi başı
+              return slotDate < today; // Bugünden önce
+            }) || [];
+          return pastSlots.length > 0;
+        }).length;
+      } else if (status === "iptal") {
+        return groupClasses.filter((cls) => {
+          const cancelledSlots =
+            cls.schedule?.filter((slot) => slot.isCanceled) || [];
+          return cancelledSlots.length > 0;
+        }).length;
+      } else {
+        // Planlandı/Onaylandı - gelecek tarihleri göster
+        return groupClasses.filter((cls) => {
+          const futureSlots =
+            cls.schedule?.filter((slot) => {
+              if (!slot.date) return false;
+              const slotDate = new Date(slot.date);
+              slotDate.setHours(0, 0, 0, 0); // Slot tarihi başı
+              return slotDate >= today && !slot.isCanceled; // Bugün ve sonrası
+            }) || [];
+          return futureSlots.length > 0;
+        }).length;
+      }
     } else {
       return filteredPrivateLessons.length;
     }
   };
 
-  const renderGroupClass = (groupClass: (typeof groupClasses)[0]) => (
-    <View key={groupClass.id} className="bg-[#3A4857] rounded-2xl p-6 mb-4">
-      {/* Header */}
-      <View className="flex-row items-start justify-between mb-4">
-        <View className="flex-1 pr-4">
-          <Text className="text-white text-xl font-bold mb-2">
-            {groupClass.groupClassName}
-          </Text>
-          <View className="flex-row items-center mb-2">
-            <Ionicons name="person-outline" size={16} color="#21BBD5" />
-            <Text className="text-gray-300 text-sm ml-2">
-              Eğitmen: {groupClass.trainer}
+  const renderGroupClass = (groupClass: (typeof groupClasses)[0]) => {
+    // Grup dersi için status belirle
+    const hasCancelledSlots = (groupClass.schedule || []).some(
+      (slot) => slot.isCanceled,
+    );
+    const displayStatus = hasCancelledSlots ? "İptal" : "Aktif";
+
+    return (
+      <View key={groupClass.id} className="bg-[#3A4857] rounded-2xl p-6 mb-4">
+        {/* Header */}
+        <View className="flex-row items-start justify-between mb-4">
+          <View className="flex-1 pr-4">
+            <Text className="text-white text-xl font-bold mb-2">
+              {groupClass.groupClassName}
             </Text>
+            <View className="flex-row items-center mb-2">
+              <Ionicons name="person-outline" size={16} color="#21BBD5" />
+              <Text className="text-gray-300 text-sm ml-2">
+                Eğitmen: {groupClass.trainer}
+              </Text>
+            </View>
           </View>
-        </View>
-        <View
-          className={`${getStatusBackground(
-            groupClass.status,
-          )} px-3 py-1 rounded-full`}
-        >
-          <Text
-            className="text-xs font-bold"
-            style={{ color: getStatusColor(groupClass.status) }}
+          <View
+            className={`${getStatusBackground(
+              displayStatus,
+            )} px-3 py-1 rounded-full`}
           >
-            {groupClass.status}
-          </Text>
-        </View>
-      </View>
-
-      {/* Details */}
-      <View className="gap-3">
-        <View className="flex-row items-center">
-          <Ionicons name="calendar-outline" size={16} color="#21BBD5" />
-          <Text className="text-gray-400 text-sm ml-3">{groupClass.date}</Text>
-        </View>
-
-        <View className="flex-row items-center">
-          <Ionicons name="time-outline" size={16} color="#21BBD5" />
-          <Text className="text-gray-400 text-sm ml-3">{groupClass.time}</Text>
-        </View>
-
-        <View className="flex-row items-center">
-          <Ionicons name="location-outline" size={16} color="#21BBD5" />
-          <Text className="text-gray-400 text-sm ml-3">{groupClass.room}</Text>
-        </View>
-
-        {/* Schedule - Gelecek tarihler */}
-        {groupClass.schedule && groupClass.schedule.length > 0 && (
-          <View className="mt-3 pt-3 border-t border-gray-600">
-            <Text className="text-gray-300 text-sm font-semibold mb-2">
-              Ders Tarihleri:
+            <Text
+              className="text-xs font-bold"
+              style={{ color: getStatusColor(displayStatus) }}
+            >
+              {displayStatus}
             </Text>
-            {groupClass.schedule
-              .filter((slot) => {
-                // Sadece gelecek tarihleri göster (bugünden sonra)
-                if (!slot.date) return false;
-                const slotDate = new Date(slot.date);
-                const today = new Date();
-                return slotDate >= today;
-              })
-              .map((slot, idx) => {
-                const slotDate = new Date(slot.date).toLocaleDateString("tr-TR", {
-                  day: "2-digit",
-                  month: "2-digit",
-                  year: "numeric",
-                });
-                return (
-                  <Text key={idx} className="text-gray-400 text-xs ml-2 mb-1">
-                    • {slotDate} ({slot.day}) {slot.startTime} - {slot.endTime}
-                  </Text>
-                );
-              })}
           </View>
-        )}
+        </View>
+
+        {/* Details */}
+        <View className="gap-3">
+          <View className="flex-row items-center">
+            <Ionicons name="calendar-outline" size={16} color="#21BBD5" />
+            <Text className="text-gray-400 text-sm ml-3">
+              {groupClass.date}
+            </Text>
+          </View>
+
+          <View className="flex-row items-center">
+            <Ionicons name="time-outline" size={16} color="#21BBD5" />
+            <Text className="text-gray-400 text-sm ml-3">
+              {groupClass.time}
+            </Text>
+          </View>
+
+          <View className="flex-row items-center">
+            <Ionicons name="location-outline" size={16} color="#21BBD5" />
+            <Text className="text-gray-400 text-sm ml-3">
+              {groupClass.room}
+            </Text>
+          </View>
+
+          {/* Schedule - Gelecek tarihler */}
+          {groupClass.schedule && groupClass.schedule.length > 0 && (
+            <View className="mt-3 pt-3 border-t border-gray-600">
+              <Text className="text-gray-300 text-sm font-semibold mb-2">
+                Ders Tarihleri:
+              </Text>
+              {groupClass.schedule
+                .filter((slot) => {
+                  // Sadece gelecek tarihleri göster (bugünden sonra)
+                  if (!slot.date) return false;
+                  const slotDate = new Date(slot.date);
+                  const today = new Date();
+                  return slotDate >= today;
+                })
+                .map((slot, idx) => {
+                  const slotDate = new Date(slot.date).toLocaleDateString(
+                    "tr-TR",
+                    {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                    },
+                  );
+                  const textColor = slot.isCanceled
+                    ? "text-red-400"
+                    : "text-gray-400";
+                  const decoration = slot.isCanceled ? "line-through" : "";
+                  return (
+                    <Text
+                      key={idx}
+                      className={`${textColor} text-xs ml-2 mb-1 ${decoration}`}
+                    >
+                      • {slotDate} ({slot.day}) {slot.startTime} -{" "}
+                      {slot.endTime}
+                      {slot.isCanceled && " (İptal Edildi)"}
+                    </Text>
+                  );
+                })}
+            </View>
+          )}
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   const renderPrivateLesson = (lesson: (typeof privateLessons)[0]) => (
     <View key={lesson.id} className="bg-[#3A4857] rounded-2xl p-6 mb-4">
@@ -548,7 +624,10 @@ export default function RandevularimScreen() {
             className={`flex-1 py-3 rounded-lg ${
               activeTab === "grup" ? "bg-[#21BBD5]" : "bg-transparent"
             }`}
-            onPress={() => setActiveTab("grup")}
+            onPress={() => {
+              setActiveTab("grup");
+              setLessonStatus("planlandı");
+            }}
           >
             <Text
               className={`text-center text-sm font-medium ${
@@ -570,7 +649,10 @@ export default function RandevularimScreen() {
             className={`flex-1 py-3 rounded-lg ${
               activeTab === "ozel" ? "bg-[#21BBD5]" : "bg-transparent"
             }`}
-            onPress={() => setActiveTab("ozel")}
+            onPress={() => {
+              setActiveTab("ozel");
+              setLessonStatus("planlandı");
+            }}
           >
             <Text
               className={`text-center text-sm font-medium ${
@@ -613,10 +695,106 @@ export default function RandevularimScreen() {
           </View>
         ) : activeTab === "grup" ? (
           <View>
+            {/* Grup Dersleri Durum Sekmesi */}
+            <View className="mb-6">
+              <Text className="text-gray-400 text-sm mb-3">Durum</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <TouchableOpacity
+                  className={`mr-2 px-4 py-2 rounded-full border ${
+                    lessonStatus === "geçmiş" && activeTab === "grup"
+                      ? "bg-[#21BBD5] border-[#21BBD5]"
+                      : "bg-transparent border-gray-500"
+                  }`}
+                  onPress={() => setLessonStatus("geçmiş")}
+                >
+                  <Text
+                    className={`text-sm font-medium ${
+                      lessonStatus === "geçmiş" && activeTab === "grup"
+                        ? "text-white"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    Tamamlandı
+                  </Text>
+                  <Text
+                    className={`text-xs text-center mt-1 ${
+                      lessonStatus === "geçmiş" && activeTab === "grup"
+                        ? "text-blue-100"
+                        : "text-gray-500"
+                    }`}
+                  >
+                    {getSegmentCount("grup", "geçmiş")}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  className={`mr-2 px-4 py-2 rounded-full border ${
+                    lessonStatus === "planlandı" && activeTab === "grup"
+                      ? "bg-[#21BBD5] border-[#21BBD5]"
+                      : "bg-transparent border-gray-500"
+                  }`}
+                  onPress={() => setLessonStatus("planlandı")}
+                >
+                  <Text
+                    className={`text-sm font-medium ${
+                      lessonStatus === "planlandı" && activeTab === "grup"
+                        ? "text-white"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    Aktif
+                  </Text>
+                  <Text
+                    className={`text-xs text-center mt-1 ${
+                      lessonStatus === "planlandı" && activeTab === "grup"
+                        ? "text-blue-100"
+                        : "text-gray-500"
+                    }`}
+                  >
+                    {getSegmentCount("grup", "planlandı")}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  className={`mr-2 px-4 py-2 rounded-full border ${
+                    lessonStatus === "iptal" && activeTab === "grup"
+                      ? "bg-red-600 border-red-600"
+                      : "bg-transparent border-gray-500"
+                  }`}
+                  onPress={() => setLessonStatus("iptal")}
+                >
+                  <Text
+                    className={`text-sm font-medium ${
+                      lessonStatus === "iptal" && activeTab === "grup"
+                        ? "text-white"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    İptal Edilmiş
+                  </Text>
+                  <Text
+                    className={`text-xs text-center mt-1 ${
+                      lessonStatus === "iptal" && activeTab === "grup"
+                        ? "text-red-100"
+                        : "text-gray-500"
+                    }`}
+                  >
+                    {getSegmentCount("grup", "iptal")}
+                  </Text>
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
+
+            {/* Grup Dersleri Listesi */}
             {filteredGroupClasses.length > 0 ? (
               <View>
                 <Text className="text-gray-400 text-sm mb-4">
-                  Aktif grup derslerin ({filteredGroupClasses.length})
+                  {lessonStatus === "geçmiş"
+                    ? "Tamamlanan derslerin"
+                    : lessonStatus === "iptal"
+                      ? "İptal edilen derslerin"
+                      : "Aktif grup derslerin"}{" "}
+                  ({filteredGroupClasses.length})
                 </Text>
                 {filteredGroupClasses.map(renderGroupClass)}
               </View>
@@ -624,7 +802,11 @@ export default function RandevularimScreen() {
               <View className="flex-1 items-center justify-center mt-20">
                 <Ionicons name="people-outline" size={64} color="#6B7280" />
                 <Text className="text-gray-400 text-lg mt-6 mb-3 text-center">
-                  Aktif grup dersiniz bulunmuyor
+                  {lessonStatus === "geçmiş"
+                    ? "Tamamlanmış ders bulunmuyor"
+                    : lessonStatus === "iptal"
+                      ? "İptal edilen ders bulunmuyor"
+                      : "Aktif grup dersiniz bulunmuyor"}
                 </Text>
                 <Text className="text-gray-500 text-sm text-center px-8 leading-6">
                   Grup derslerine katılmak için{"\n"}ders programını
@@ -794,46 +976,34 @@ export default function RandevularimScreen() {
                     }
                   </Text>
                 </TouchableOpacity>
+
+                <TouchableOpacity
+                  className={`mr-2 px-4 py-2 rounded-full border ${
+                    lessonStatus === "iptal"
+                      ? "bg-red-600 border-red-600"
+                      : "bg-transparent border-gray-500"
+                  }`}
+                  onPress={() => setLessonStatus("iptal")}
+                >
+                  <Text
+                    className={`text-sm font-medium ${
+                      lessonStatus === "iptal" ? "text-white" : "text-gray-400"
+                    }`}
+                  >
+                    İptal Edilmiş
+                  </Text>
+                  <Text
+                    className={`text-xs text-center mt-1 ${
+                      lessonStatus === "iptal"
+                        ? "text-red-100"
+                        : "text-gray-500"
+                    }`}
+                  >
+                    {privateLessons.filter((l) => l.status === "İptal").length}
+                  </Text>
+                </TouchableOpacity>
               </ScrollView>
             </View>
-
-            {/* İptal Edilmiş Dersler */}
-            {cancelledLessons.length > 0 && (
-              <View className="mb-6">
-                <Text className="text-red-400 text-sm mb-3 font-semibold">
-                  ⚠️ İptal Edilmiş Dersler
-                </Text>
-                {cancelledLessons.map((lesson) => (
-                  <View
-                    key={lesson.id}
-                    className="bg-red-900/20 border border-red-500/50 rounded-xl p-4 mb-3"
-                  >
-                    <View className="flex-row items-start justify-between mb-2">
-                      <View className="flex-1">
-                        <Text className="text-red-400 font-semibold text-sm">
-                          {getDayName(lesson.date)}, {lesson.date} -{" "}
-                          {lesson.time}
-                        </Text>
-                        <Text className="text-red-300 text-xs mt-1">
-                          {lesson.trainer} • {lesson.room}
-                        </Text>
-                        <Text className="text-red-200 text-xs mt-2">
-                          İptal Edildi
-                        </Text>
-                      </View>
-                    </View>
-                    <TouchableOpacity
-                      onPress={() => handleRescheduleLesson(lesson)}
-                      className="bg-red-500 rounded-lg px-3 py-2 mt-2"
-                    >
-                      <Text className="text-white text-sm font-semibold text-center">
-                        Telafi Gün ve Saati Seç
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
-              </View>
-            )}
 
             {/* Özel Dersler Listesi */}
             {filteredPrivateLessons.length > 0 ? (
@@ -1003,9 +1173,6 @@ export default function RandevularimScreen() {
                     {getDayName(selectedCancelledLesson.date)},{" "}
                     {selectedCancelledLesson.date} -{" "}
                     {selectedCancelledLesson.time}
-                  </Text>
-                  <Text className="text-red-300 text-xs mt-2">
-                    Sebep: {selectedCancelledLesson.cancelReason}
                   </Text>
                 </View>
 

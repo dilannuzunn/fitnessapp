@@ -12,6 +12,7 @@ import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, router } from "expo-router";
 import { useTrainerPrivateLessonStore } from "@/store/trainer/trainerPrivateLessonStore";
+import { useTelafiDersStore } from "@/store/trainer/telafiDersStore";
 import type { TrainerPrivateLesson } from "@/services/trainer/trainerPrivateLessonService";
 
 export default function OzelDersDetayScreen() {
@@ -23,6 +24,7 @@ export default function OzelDersDetayScreen() {
   }>();
 
   const { approveLesson, rejectLesson } = useTrainerPrivateLessonStore();
+  const { loadTelafiPaneli } = useTelafiDersStore();
   const [isProcessing, setIsProcessing] = useState<number | null>(null);
   const [slotStatuses, setSlotStatuses] = useState<
     Record<number, "scheduled" | "completed" | "cancelled">
@@ -68,7 +70,12 @@ export default function OzelDersDetayScreen() {
                 ...prev,
                 [randevuId]: "completed",
               }));
-              Alert.alert("Başarılı", "Ders onaylandı!");
+              Alert.alert("Başarılı", "Ders onaylandı!", [
+                {
+                  text: "Tamam",
+                  onPress: () => router.back(),
+                },
+              ]);
             } catch (error: any) {
               Alert.alert(
                 "Hata",
@@ -112,9 +119,20 @@ export default function OzelDersDetayScreen() {
                 ...prev,
                 [randevuId]: "cancelled",
               }));
+
+              // ⭐ Telafi dersleri listesini refresh et
+              // İptal edilen ders, telafi dersi olarak bekleyenlere düşmelidir
+              await loadTelafiPaneli();
+
               Alert.alert(
                 "Başarılı",
                 "Ders reddedildi. Üye yeni tarih/saat talebinde bulunabilir.",
+                [
+                  {
+                    text: "Tamam",
+                    onPress: () => router.back(),
+                  },
+                ],
               );
             } catch (error: any) {
               Alert.alert(

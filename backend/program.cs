@@ -134,32 +134,6 @@ RecurringJob.AddOrUpdate<BildirimService>(
     service => service.SendBirthdayNotifications(),
     "0 8 * * *"
 );
-// Yeni abonelikleri her saat başı kontrol et ve hoş geldin mesajı gönder
-RecurringJob.AddOrUpdate<BildirimService>(
-    "yeni-abonelik-bildirimi",
-    service => service.SendNewSubscriptionWelcome(),
-    "0 * * * *" 
-);
-RecurringJob.AddOrUpdate<BildirimService>(
-    "ozel-ders-bildirimi",
-    service => service.SendPendingPrivateLessonNotifications(),
-    "0 * * * *"
-);
-// ❌ İptal edilen özel dersler için bildirim
-RecurringJob.AddOrUpdate<BildirimService>(
-    "ozel-ders-iptal-bildirimleri",
-    service => service.SendCancelledPrivateLessonNotifications(),
-    "*/10 * * * *" // 10 dakikada bir kontrol
-);
-
-
-// Özel ders bildirimlerini her saat başı kontrol et
-RecurringJob.AddOrUpdate<BildirimService>(
-    "ozel-ders-bildirimi",
-    service => service.SendPendingPrivateLessonNotifications(),
-    "0 * * * *"  // Her saat başı
-);
-
 
 // Abonelik bitiş hatırlatmalarını her gün 09:00'da çalıştır
 RecurringJob.AddOrUpdate<BildirimService>(

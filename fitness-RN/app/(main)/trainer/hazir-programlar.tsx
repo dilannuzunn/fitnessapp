@@ -4,6 +4,7 @@ import { View, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Text } from "@/components/Text";
 import PageHeader from "@/components/PageHeader";
 import RoleBasedBottomNav from "@/components/RoleBasedBottomNav";
+import CreateProgramModal from "@/components/CreateProgramModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useProgramStore, Exercise, Program } from "@/store/programStore";
 import { router, useFocusEffect } from "expo-router";
@@ -18,6 +19,23 @@ const exerciseCategories = [
   { title: "Karın", color: "#21BBD5" },
 ];
 
+// Backend'den gelen hareket verisi için interface
+interface BackendHareket {
+  HareketId: number;
+  HareketAdi: string;
+  ZorlukSeviyesi: string;
+  HareketMedia?: string;
+  KategoriAdlari: string[];
+}
+
+// Frontend için kategori interface
+interface ExerciseCategory {
+  title: string;
+  exercises: BackendHareket[];
+  color: string;
+  icon: string;
+}
+
 export default function HazirProgramlarScreen() {
   const { templatePrograms, deleteTemplate } = useProgramStore();
   const [expandedPrograms, setExpandedPrograms] = useState<string[]>([]);
@@ -26,6 +44,64 @@ export default function HazirProgramlarScreen() {
     {},
   );
   const [loading, setLoading] = useState(true);
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const [backendHareketler, setBackendHareketler] = useState<BackendHareket[]>(
+    [],
+  );
+  const [exerciseCategoriesData, setExerciseCategoriesData] = useState<
+    ExerciseCategory[]
+  >([]);
+
+  // Backend'den hareketleri çek
+  const fetchHareketler = async () => {
+    try {
+      const data: BackendHareket[] =
+        await apiClient.get<BackendHareket[]>("/uye/Hareket");
+      console.log("✅ Hareketler yüklendi:", data);
+      setBackendHareketler(data);
+      groupHareketlerByCategory(data);
+    } catch (error) {
+      console.error("❌ Hareketler API hatası:", error);
+    }
+  };
+
+  // Hareketleri kategoriye göre grupla
+  const groupHareketlerByCategory = (hareketler: BackendHareket[]) => {
+    const categoryMap: { [key: string]: BackendHareket[] } = {};
+    hareketler.forEach((hareket) => {
+      hareket.KategoriAdlari.forEach((kategori) => {
+        if (!categoryMap[kategori]) {
+          categoryMap[kategori] = [];
+        }
+        categoryMap[kategori].push(hareket);
+      });
+    });
+    const categoryColors = [
+      "#4F93FF",
+      "#21BBD5",
+      "#FF6B6B",
+      "#4ECDC4",
+      "#45B7D1",
+      "#96CEB4",
+    ];
+    const categoryIcons = [
+      "body-outline",
+      "fitness-outline",
+      "barbell-outline",
+      "walk-outline",
+      "shield-outline",
+      "ellipse-outline",
+    ];
+    const categories: ExerciseCategory[] = Object.keys(categoryMap).map(
+      (categoryName, index) => ({
+        title: categoryName,
+        exercises: categoryMap[categoryName],
+        color: categoryColors[index % categoryColors.length],
+        icon: categoryIcons[index % categoryIcons.length],
+      }),
+    );
+    setExerciseCategoriesData(categories);
+  };
 
   // Backend'den hazır programları çek
   const fetchHazirProgramlar = async () => {
@@ -38,6 +114,59 @@ export default function HazirProgramlarScreen() {
       console.error("❌ Backend hazır programlar API hatası:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Program oluşturma fonksiyonu - SUCCESS/FAILURE döndürür
+  const handleCreateProgram = async (programData: any): Promise<boolean> => {
+    try {
+      console.log("🔍 Modal'dan gelen data:", programData);
+      console.log(
+        "🔍 Backend hareketler:",
+        backendHareketler.map((h) => h.HareketAdi),
+      );
+
+      // Seçilen hareket isimlerini ID'lere çevir
+      const hareketIds: number[] = [];
+      if (programData.selectedExercises) {
+        for (const exerciseName of programData.selectedExercises) {
+          const hareket = backendHareketler.find(
+            (h) => h.HareketAdi === exerciseName,
+          );
+          if (hareket) {
+            hareketIds.push(hareket.HareketId);
+            console.log("✅", exerciseName, "->", hareket.HareketId);
+          } else {
+            console.warn("❌", exerciseName, "bulunamadı");
+          }
+        }
+      }
+
+      console.log("🔍 Gönderilecek hareket ID'leri:", hareketIds);
+
+      if (hareketIds.length === 0) {
+        Alert.alert("Hata", "Hareket ID'leri bulunamadı!");
+        return false;
+      }
+
+      const requestBody = {
+        ProgramAdi: programData.name,
+        HareketIds: hareketIds,
+      };
+
+      console.log("🔍 Backend'e gönderilen:", requestBody);
+
+      const result = await apiClient.post<any>(
+        "/antrenor/HazirProgram",
+        requestBody,
+      );
+      console.log("✅ Program oluşturuldu:", result);
+      fetchHazirProgramlar();
+      return true;
+    } catch (error) {
+      console.error("❌ Program oluşturma hatası:", error);
+      Alert.alert("Hata", "Backend'e bağlanılamadı");
+      return false;
     }
   };
 
@@ -74,11 +203,13 @@ export default function HazirProgramlarScreen() {
   useFocusEffect(
     useCallback(() => {
       fetchHazirProgramlar();
+      fetchHareketler();
     }, []),
   );
 
   useEffect(() => {
     fetchHazirProgramlar();
+    fetchHareketler();
   }, []);
 
   const toggleProgram = (programId: string) => {
@@ -148,7 +279,7 @@ export default function HazirProgramlarScreen() {
 
           <TouchableOpacity
             className="bg-[#21BBD5] rounded-xl px-4 py-2 flex-row items-center"
-            onPress={() => router.push("/(main)/trainer/antrenman-takibi")}
+            onPress={() => setIsCreateModalVisible(true)}
           >
             <Ionicons name="add" size={16} color="white" />
             <Text className="text-white text-xs font-semibold ml-1">
@@ -486,8 +617,7 @@ export default function HazirProgramlarScreen() {
                   <Text className="text-[#21BBD5] text-xs font-bold">3</Text>
                 </View>
                 <Text className="text-gray-300 text-sm flex-1">
-                  "Yeni Program" butonu ile antrenman takibi sayfasına gidip
-                  yeni program oluşturun
+                  "Yeni Program" butonu ile yeni program oluşturun
                 </Text>
               </View>
               <View className="flex-row items-start">
@@ -503,6 +633,19 @@ export default function HazirProgramlarScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* Modal */}
+      <CreateProgramModal
+        visible={isCreateModalVisible}
+        onClose={() => setIsCreateModalVisible(false)}
+        onAddProgram={async (programData) => {
+          const backendSuccess = await handleCreateProgram(programData);
+          if (backendSuccess) {
+            Alert.alert("Başarılı", "Program başarıyla oluşturuldu!");
+          }
+          setIsCreateModalVisible(false);
+        }}
+      />
 
       <RoleBasedBottomNav role="trainer" activeTab="home" />
     </View>

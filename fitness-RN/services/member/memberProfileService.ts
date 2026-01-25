@@ -166,21 +166,28 @@ export const memberProfileService = {
         }
       });
 
-      // TODO: Firebase billing enable olunca photo göndermeyi aktifleştir
-      // Firebase billing disabled olduğu için geçici olarak fotoğraf göndermeyi devre dışı bıraktık
-      // if (profileData.profilePhoto && profileData.profilePhoto.startsWith("file://")) {
-      //   const filename = profileData.profilePhoto.split("/").pop() || "profile.jpg";
-      //   const match = /\.(\w+)$/.exec(filename);
-      //   const type = match ? `image/${match[1]}` : `image/jpeg`;
-      //   const photoFile = { uri: profileData.profilePhoto, name: filename, type: type };
-      //   formData.append("Fotograf", photoFile);
-      // }
+      // Fotoğraf gönderimi (admin panel gibi)
+      if (
+        profileData.profilePhoto &&
+        profileData.profilePhoto.startsWith("file://")
+      ) {
+        const filename =
+          profileData.profilePhoto.split("/").pop() || "profile.jpg";
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : `image/jpeg`;
+        formData.append("Fotograf", {
+          uri: profileData.profilePhoto,
+          name: filename,
+          type: type,
+        } as any);
+        console.log("📸 Fotoğraf gönderiliyor:", filename);
+      }
 
       console.log("=== Update Request ===");
-      console.log("FormData appended (photo skipped due to Firebase billing)");
+      console.log("FormData appended (photo included)");
 
-      // /api/kullanici/uye-guncelle endpoint'ini kullan (multipart/form-data)
-      await apiClient.put("/kullanici/uye-guncelle", formData);
+      // /api/kullanici/Kullanici/uye-guncelle endpoint'ini kullan (multipart/form-data)
+      await apiClient.put("/kullanici/Kullanici/uye-guncelle", formData);
     } catch (error) {
       console.error("Update member profile error:", error);
       throw error;

@@ -1,5 +1,3 @@
-using static FitnessApp.Enums.Enums;
-
 namespace FitnessApp.Dto
 {
 
@@ -7,11 +5,11 @@ namespace FitnessApp.Dto
     {
         public int TelafiId { get; set; }
         public string UyeAdSoyad { get; set; }
-        public randevu_tur_enum DersTuru { get; set; }
+        public string? DersTuru { get; set; }
 
 
-        public DateTime IptalTarihi { get; set; }
-        public string IptalSaati { get; set; }
+        public DateTime? IptalTarihi { get; set; }
+        public string? IptalSaati { get; set; }
         public int? YeniRandevuId { get; set; }
         public DateTime? YeniTarih { get; set; }
         public string? YeniSaat { get; set; }

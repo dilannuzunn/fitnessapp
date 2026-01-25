@@ -21,10 +21,10 @@ namespace FitnessApp.Controllers.Antrenor
             return new TelafiDersDto
             {
                 // Kritik: Onay/Red işlemlerinde t.Id (telafi_dersler tablosunun PK'sı) kullanılmalıdır.
-                TelafiId = t.DersId, 
+                TelafiId = t.TelafiDerslerId, 
                 UyeAdSoyad = t.Uye != null ? $"{t.Uye.ad} {t.Uye.soyad}" : "Bilinmeyen Üye",
-                DersTuru = t.OrijinalDers.Tur,
-                IptalTarihi = t.OrijinalDers?.BaslangicZamani ?? DateTime.MinValue,
+                DersTuru = t.OrijinalDers?.Tur.ToString(),
+                IptalTarihi = t.OrijinalDers?.BaslangicZamani,
                 IptalSaati = t.OrijinalDers != null 
                     ? $"{t.OrijinalDers.BaslangicZamani:HH:mm} - {t.OrijinalDers.BitisZamani:HH:mm}" 
                     : null,

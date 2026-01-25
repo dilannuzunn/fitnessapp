@@ -12,6 +12,8 @@ export interface Trainer {
   status: string;
   gender?: "Erkek" | "Kadın";
   onLeave?: boolean;
+  leaveStartDate?: string; // ✅ İzin başlangıç tarihi (DD.MM.YYYY)
+  leaveEndDate?: string; // ✅ İzin bitiş tarihi (DD.MM.YYYY)
   photo?: string;
   phone?: string;
   email?: string;
@@ -141,6 +143,19 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
         formData.append(`CalismaGunleri[${index}]`, day);
       });
     }
+
+    // ✅ İZİN VERİLERİ - Güncelleme için (Update)
+    if (data.BaslangicTarihi && data.BitisTarihi) {
+      formData.append("Izinler.BaslangicTarihi", data.BaslangicTarihi);
+      formData.append("Izinler.BitisTarihi", data.BitisTarihi);
+      console.log("DEBUG: İzin Verisi Gönderiliyor", {
+        BaslangicTarihi: data.BaslangicTarihi,
+        BitisTarihi: data.BitisTarihi,
+      });
+    } else if (data.onLeave) {
+      // onLeave true ise ama tarih yoksa, bugünü başlangıç yap
+      console.log("DEBUG: onLeave true ama tarihler eksik", data);
+    }
   } else {
     // === EKLEME (Create) - İÇ İÇE YAPI (Nested Structure) ===
     // DTO: AntrenorCreateDto -> AntrenorBilgi objesi
@@ -190,6 +205,16 @@ const createTrainerFormData = (data: any, isUpdate: boolean) => {
     if (data.availability && Array.isArray(data.availability)) {
       data.availability.forEach((day: string, index: number) => {
         formData.append(`AntrenorBilgi.CalismaGunleri[${index}]`, day);
+      });
+    }
+
+    // ✅ İZİN VERİLERİ - Create için de ekleyelim
+    if (data.BaslangicTarihi && data.BitisTarihi) {
+      formData.append("Izinler.BaslangicTarihi", data.BaslangicTarihi);
+      formData.append("Izinler.BitisTarihi", data.BitisTarihi);
+      console.log("DEBUG (CREATE): İzin Verisi Gönderiliyor", {
+        BaslangicTarihi: data.BaslangicTarihi,
+        BitisTarihi: data.BitisTarihi,
       });
     }
   }

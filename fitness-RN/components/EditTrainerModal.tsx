@@ -134,8 +134,8 @@ export default function EditTrainerModal({
       setBio(trainer.bio || "");
       setGender(trainer.gender || "");
       setOnLeave(trainer.onLeave || false);
-      setLeaveStartDate("");
-      setLeaveEndDate("");
+      setLeaveStartDate(trainer.leaveStartDate || ""); // ✅ İzin başlangıç tarihi yükle
+      setLeaveEndDate(trainer.leaveEndDate || ""); // ✅ İzin bitiş tarihi yükle
       setPhoto(trainer.photo || null);
       // monthlyPrivateLessonHours ve capacity aynı değeri temsil ediyor
       // Service'ten hata gelmişse, capacity'den al
@@ -296,6 +296,28 @@ export default function EditTrainerModal({
       }
     }
 
+    // ✅ İZİN TARİHLERİ DÖNÜŞÜMÜ - GG.AA.YYYY -> YYYY-MM-DD
+    let formattedLeaveStartDate = null;
+    let formattedLeaveEndDate = null;
+    if (leaveStartDate) {
+      const startParts = leaveStartDate.split(".");
+      if (startParts.length === 3) {
+        // ✅ YENİ: Başlangıç tarihi 00:00:00 saati ile
+        formattedLeaveStartDate = `${startParts[2]}-${startParts[1]}-${startParts[0]}T00:00:00`;
+      } else {
+        formattedLeaveStartDate = leaveStartDate;
+      }
+    }
+    if (leaveEndDate) {
+      const endParts = leaveEndDate.split(".");
+      if (endParts.length === 3) {
+        // ✅ YENİ: Bitiş tarihi 23:59:00 saati ile
+        formattedLeaveEndDate = `${endParts[2]}-${endParts[1]}-${endParts[0]}T23:59:00`;
+      } else {
+        formattedLeaveEndDate = leaveEndDate;
+      }
+    }
+
     const rawData = {
       id: trainer?.id, // ID varsa güncelleme, yoksa ekleme
       firstName: firstName.trim(),
@@ -324,6 +346,10 @@ export default function EditTrainerModal({
         ? parseInt(monthlyPrivateLessonHours)
         : 0,
 
+      // ✅ İZİN VERİLERİ - Backend'e gönder (ISO Format: YYYY-MM-DD)
+      BaslangicTarihi: formattedLeaveStartDate,
+      BitisTarihi: formattedLeaveEndDate,
+
       // Diziler
       specialties: selectedSpecialties, // string[]
       availability: availability, // string[]
@@ -334,6 +360,13 @@ export default function EditTrainerModal({
     };
 
     console.log("Modal'dan çıkan veri:", rawData);
+    console.log("İZİN VERİLERİ:", {
+      leaveStartDate,
+      leaveEndDate,
+      formattedLeaveStartDate,
+      formattedLeaveEndDate,
+      onLeave,
+    });
     await onSave(rawData as any);
     onClose();
   }, [
@@ -348,6 +381,8 @@ export default function EditTrainerModal({
     availability,
     gender,
     onLeave,
+    leaveStartDate, // ✅ Dependency ekle
+    leaveEndDate, // ✅ Dependency ekle
     photo,
     capacity,
     trainer,
@@ -588,16 +623,28 @@ export default function EditTrainerModal({
                     İzin Tarihleri
                   </Text>
                   <View className="gap-3">
+                    <Text className="text-gray-300 text-xs">
+                      Başlangıç: {leaveStartDate || "Seçilmedi"}
+                    </Text>
                     <DateInput
                       value={leaveStartDate}
-                      onChangeText={setLeaveStartDate}
+                      onChangeText={(date) => {
+                        console.log("Başlangıç tarihi güncellendi:", date);
+                        setLeaveStartDate(date);
+                      }}
                       label="İzin Başlangıcı"
                       placeholder="GG.AA.YYYY"
                       maxDate={false}
                     />
+                    <Text className="text-gray-300 text-xs">
+                      Bitiş: {leaveEndDate || "Seçilmedi"}
+                    </Text>
                     <DateInput
                       value={leaveEndDate}
-                      onChangeText={setLeaveEndDate}
+                      onChangeText={(date) => {
+                        console.log("Bitiş tarihi güncellendi:", date);
+                        setLeaveEndDate(date);
+                      }}
                       label="İzin Bitişi"
                       placeholder="GG.AA.YYYY"
                       maxDate={false}

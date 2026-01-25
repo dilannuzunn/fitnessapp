@@ -23,7 +23,8 @@ namespace backend.Models
 
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
-    public ICollection<DersGunleri> DersGunleri { get; set; } = new List<DersGunleri>();
-    public ICollection<DersAntrenor> DersAntrenor { get; set; } = new List<DersAntrenor>();
+
+        public ICollection<DersGunleri> DersGunleri { get; set; } = new List<DersGunleri>();
+        public ICollection<DersAntrenor> DersAntrenor { get; set; } = new List<DersAntrenor>();
     }
 }

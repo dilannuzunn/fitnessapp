@@ -15,6 +15,9 @@ namespace backend.Models
         [Column("ders_tarihi")]
         public DateTime? DersTarihi { get; set; }
 
+        [Column("iptalMi")]
+        public bool IptalMi { get; set; } = false;
+
         public GrupDers? Ders { get; set; }
         public Kullanici? Kullanici { get; set; }
 

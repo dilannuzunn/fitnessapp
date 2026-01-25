@@ -52,9 +52,9 @@ export const memberProfileService = {
       const authUser = authUserStr ? JSON.parse(authUserStr) : null;
       const userId = authUser?.kullanici_id || authUser?.id || 0;
 
-      // /api/kullanici/Kullanici/profil endpoint'ini kullan
+      // /api/kullanici/profil endpoint'ini kullan
       const profilData = await apiClient.get<KullaniciProfilResponse>(
-        "/kullanici/Kullanici/profil",
+        "/kullanici/profil",
       );
 
       const fullName = `${profilData.Ad} ${profilData.Soyad}`;
@@ -166,18 +166,21 @@ export const memberProfileService = {
         }
       });
 
-      // TODO: Firebase billing enable olunca photo göndermeyi aktifleştir
-      // Firebase billing disabled olduğu için geçici olarak fotoğraf göndermeyi devre dışı bıraktık
-      // if (profileData.profilePhoto && profileData.profilePhoto.startsWith("file://")) {
-      //   const filename = profileData.profilePhoto.split("/").pop() || "profile.jpg";
-      //   const match = /\.(\w+)$/.exec(filename);
-      //   const type = match ? `image/${match[1]}` : `image/jpeg`;
-      //   const photoFile = { uri: profileData.profilePhoto, name: filename, type: type };
-      //   formData.append("Fotograf", photoFile);
-      // }
+      // 📸 Fotoğraf gönderme
+      if (profileData.profilePhoto && profileData.profilePhoto.startsWith("file://")) {
+        const filename = profileData.profilePhoto.split("/").pop() || "profile.jpg";
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : `image/jpeg`;
+        
+        formData.append("Fotograf", {
+          uri: profileData.profilePhoto,
+          name: filename,
+          type: type,
+        } as any);
+      }
 
       console.log("=== Update Request ===");
-      console.log("FormData appended (photo skipped due to Firebase billing)");
+      console.log("FormData appended (photo included)");
 
       // /api/kullanici/uye-guncelle endpoint'ini kullan (multipart/form-data)
       await apiClient.put("/kullanici/uye-guncelle", formData);
@@ -198,8 +201,8 @@ export const memberProfileService = {
       console.log("=== İlk Ölçüm Request ===");
       console.log("Request Body:", JSON.stringify(requestBody, null, 2));
 
-      // /api/kullanici/Kullanici/ilk-olcum endpoint'ini kullan
-      await apiClient.post("/kullanici/Kullanici/ilk-olcum", requestBody);
+      // /api/kullanici/ilk-olcum endpoint'ini kullan
+      await apiClient.post("/kullanici/ilk-olcum", requestBody);
     } catch (error) {
       console.error("Add first measurement error:", error);
       throw error;

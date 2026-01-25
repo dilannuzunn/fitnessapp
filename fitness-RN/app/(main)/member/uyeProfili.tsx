@@ -520,6 +520,7 @@ export default function UyeProfiliScreen() {
               label="E-posta"
               placeholder="email@example.com"
               showValidation={true}
+              editable={false}
             />
 
             {/* Telefon */}

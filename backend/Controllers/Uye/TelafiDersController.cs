@@ -102,7 +102,7 @@ public async Task<IActionResult> TelafiPlanla(int telafiId, [FromBody] TelafiPla
     {
         TelafiId = t.TelafiDerslerId,
 
-        DersTuru = t.OrijinalDers?.Tur.ToString(),
+        DersTuru = t.OrijinalDers?.Tur,
 
         IptalTarihi = t.OrijinalDers?.BaslangicZamani,
 

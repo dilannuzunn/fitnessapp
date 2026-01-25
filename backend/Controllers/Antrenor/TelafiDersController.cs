@@ -23,7 +23,7 @@ namespace FitnessApp.Controllers.Antrenor
                 // Kritik: Onay/Red işlemlerinde t.Id (telafi_dersler tablosunun PK'sı) kullanılmalıdır.
                 TelafiId = t.TelafiDerslerId, 
                 UyeAdSoyad = t.Uye != null ? $"{t.Uye.ad} {t.Uye.soyad}" : "Bilinmeyen Üye",
-                DersTuru = t.OrijinalDers?.Tur.ToString(),
+                DersTuru = t.OrijinalDers?.Tur,
                 IptalTarihi = t.OrijinalDers?.BaslangicZamani,
                 IptalSaati = t.OrijinalDers != null 
                     ? $"{t.OrijinalDers.BaslangicZamani:HH:mm} - {t.OrijinalDers.BitisZamani:HH:mm}" 

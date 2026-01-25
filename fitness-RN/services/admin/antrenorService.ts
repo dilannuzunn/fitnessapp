@@ -230,12 +230,29 @@ export const mapTrainerResponseToFrontend = (
   let formattedBirthDate: string | undefined = undefined;
   if (trainer.DogumTarihi) {
     try {
-      // ISO formatı (YYYY-MM-DD) veya DateTime string formatını parse et
-      const date = new Date(trainer.DogumTarihi);
+      let date: Date;
+
+      // YYYY-MM-DD formatını kontrol et
+      if (trainer.DogumTarihi.includes("-")) {
+        const parts = trainer.DogumTarihi.split("T")[0].split("-");
+        if (parts.length === 3) {
+          const year = parseInt(parts[0]);
+          const month = parseInt(parts[1]);
+          const day = parseInt(parts[2]);
+          // Local timezone'da tarih oluştur - timezone offset'i dikkate al
+          date = new Date(year, month - 1, day);
+        } else {
+          date = new Date(trainer.DogumTarihi);
+        }
+      } else {
+        date = new Date(trainer.DogumTarihi);
+      }
+
       if (!isNaN(date.getTime())) {
-        const day = String(date.getUTCDate()).padStart(2, "0");
-        const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-        const year = date.getUTCFullYear();
+        // Local timezone tarihini al
+        const day = String(date.getDate()).padStart(2, "0");
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const year = date.getFullYear();
         formattedBirthDate = `${day}.${month}.${year}`;
       } else {
         // Eğer zaten DD.MM.YYYY formatındaysa olduğu gibi kullan

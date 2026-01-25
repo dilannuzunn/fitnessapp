@@ -47,12 +47,14 @@ export const trainerProfileService = {
         throw new Error("Geçersiz kullanıcı ID");
       }
 
+      console.log(`📍 Getting trainer profile for userId: ${numericUserId}`);
+
       const data = await apiClient.get<ApiTrainerProfile>(
         `/admin/antrenor/${numericUserId}`,
       );
       console.log("✅ Trainer profile loaded:", data);
       return mapApiProfileToFrontend(data);
-    } catch (error) {
+    } catch (error: any) {
       console.error("❌ Get trainer profile error:", error);
       throw error;
     }
@@ -61,12 +63,18 @@ export const trainerProfileService = {
   // Profil bilgilerini güncelle (trainer kendi profilini update etme)
   async updateProfile(userId: string, formData: FormData): Promise<any> {
     try {
+      // userId'yi number'a çevir
+      const numericUserId = parseInt(userId, 10);
+      if (isNaN(numericUserId)) {
+        throw new Error("Geçersiz kullanıcı ID");
+      }
+
       console.log("📤 Trainer profile update request:");
-      console.log("  userId:", userId);
-      console.log("  endpoint: /api/kullanici/Kullanici/antrenor-guncelle");
+      console.log("  userId:", numericUserId);
+      console.log("  endpoint: /admin/antrenor/" + numericUserId);
 
       const result = await apiClient.put<any>(
-        `/api/kullanici/Kullanici/antrenor-guncelle`,
+        `/admin/antrenor/${numericUserId}`,
         formData,
       );
       console.log("✅ Profile updated:", result);

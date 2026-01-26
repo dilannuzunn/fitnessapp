@@ -9,8 +9,7 @@ namespace backend.Models
         [Column("randevu_id")]
         
         public int RandevuId { get; set; }
-        [Column("uye_id")]
-        public int UyeId { get; set; }
+       
         [Column("antrenor_id")]
         public int AntrenorId { get; set; }
         [Column("baslangic_zamani")]
@@ -24,7 +23,7 @@ namespace backend.Models
         [Column("olusturma_tarihi")]
         public DateTime OlusturmaTarihi { get; set; }
         public Kullanici? Antrenor { get; set; }
-        public Randevuuye Randevuuye { get; set; }
+        public Randevuuye? Randevuuye { get; set; }
     }
 
 }

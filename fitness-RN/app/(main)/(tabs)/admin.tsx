@@ -122,7 +122,7 @@ export default function AdminScreen() {
                   </View>
                   <Text className="text-gray-400 text-sm font-medium">
                     %
-                    {capacity > 0
+                    {femaleCount > 0 && capacity > 0
                       ? Math.round((femaleCount / capacity) * 100)
                       : 0}
                   </Text>
@@ -138,7 +138,7 @@ export default function AdminScreen() {
                   </View>
                   <Text className="text-gray-400 text-sm font-medium">
                     %
-                    {capacity > 0
+                    {maleCount > 0 && capacity > 0
                       ? Math.round((maleCount / capacity) * 100)
                       : 0}
                   </Text>

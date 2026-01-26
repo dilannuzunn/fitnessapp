@@ -189,7 +189,7 @@ namespace FitnessApp.Controllers
             if (lastEntry != null && lastEntry.Durum == giris_durum_enum.giris)
             {
                 // ÇIKIŞ
-                lastEntry.CikisZamani = DateTime.UtcNow;
+                lastEntry.CikisZamani = DateTime.Now; // ✅ DateTime.UtcNow yerine DateTime.Now
                 lastEntry.Durum = giris_durum_enum.cikis;
 
                 _context.SaveChanges();
@@ -215,7 +215,7 @@ namespace FitnessApp.Controllers
             }
 
             // ÇIKIŞ
-            lastEntry.CikisZamani = DateTime.UtcNow;
+            lastEntry.CikisZamani = DateTime.Now; // ✅ DateTime.UtcNow yerine DateTime.Now
             lastEntry.Durum = giris_durum_enum.cikis;
 
             _context.SaveChanges();

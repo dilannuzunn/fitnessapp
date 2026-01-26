@@ -19,7 +19,7 @@ export default function BirthDateInput({
 }: BirthDateInputProps) {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [selectedDate, setSelectedDate] = useState(
-    value ? parseDate(value) : new Date(Date.UTC(2000, 0, 1))
+    value ? parseDate(value) : new Date(Date.UTC(2000, 0, 1)),
   );
 
   function parseDate(dateString: string): Date {
@@ -27,17 +27,17 @@ export default function BirthDateInput({
     const parts = dateString.split(".");
     if (parts.length === 3) {
       const [day, month, year] = parts.map((p) => parseInt(p));
-      // UTC formatında tarih oluştur
-      return new Date(Date.UTC(year, month - 1, day));
+      // Local timezone'da tarih oluştur (UTC değil)
+      return new Date(year, month - 1, day);
     }
     return new Date(2000, 0, 1);
   }
 
   function formatDateToString(date: Date): string {
-    // UTC tarihini al
-    const day = String(date.getUTCDate()).padStart(2, "0");
-    const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-    const year = date.getUTCFullYear();
+    // Local timezone tarihini al
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
     return `${day}.${month}.${year}`;
   }
 
@@ -55,7 +55,7 @@ export default function BirthDateInput({
         setSelectedDate(date);
       }
     },
-    [onChangeText]
+    [onChangeText],
   );
 
   const handleOpenDatePicker = useCallback(() => {

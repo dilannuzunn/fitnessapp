@@ -161,8 +161,8 @@ export default function RoleBasedBottomNav({
               tab.isCenter
                 ? "#FFFFFF"
                 : activeTab === tab.id
-                ? "#21BBD5"
-                : "#9CA3AF"
+                  ? "#21BBD5"
+                  : "#9CA3AF"
             }
           />
         </TouchableOpacity>

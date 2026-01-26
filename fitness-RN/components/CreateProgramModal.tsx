@@ -40,9 +40,11 @@ export default function CreateProgramModal({
   const [programName, setProgramName] = useState("");
   const [selectedExercises, setSelectedExercises] = useState<string[]>([]);
   const [backendHareketler, setBackendHareketler] = useState<BackendHareket[]>(
-    []
+    [],
   );
   const [isLoadingExercises, setIsLoadingExercises] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   // Backend'den hareketleri çek
   const fetchHareketler = async () => {
@@ -50,9 +52,8 @@ export default function CreateProgramModal({
 
     setIsLoadingExercises(true);
     try {
-      const data: BackendHareket[] = await apiClient.get<BackendHareket[]>(
-        "/uye/Hareket"
-      );
+      const data: BackendHareket[] =
+        await apiClient.get<BackendHareket[]>("/uye/Hareket");
       console.log("✅ Modal: Hareketler yüklendi:", data.length);
       setBackendHareketler(data);
     } catch (error) {
@@ -75,6 +76,22 @@ export default function CreateProgramModal({
     category: hareket.KategoriAdlari[0] || "Genel",
     color: getColorByCategory(hareket.KategoriAdlari[0] || "Genel"),
   }));
+
+  // Tüm kategorileri al
+  const allCategories = Array.from(
+    new Set(backendHareketler.map((h) => h.KategoriAdlari[0] || "Genel")),
+  );
+
+  // Arama ve filtrelemeye göre hareketleri filtrele
+  const filteredHareketler = backendHareketler.filter((hareket) => {
+    const category = hareket.KategoriAdlari[0] || "Genel";
+    const matchesSearch = hareket.HareketAdi.toLowerCase().includes(
+      searchText.toLowerCase(),
+    );
+    const matchesCategory =
+      selectedCategory === null || category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
 
   // Kategoriye göre renk belirle
   function getColorByCategory(category: string): string {
@@ -133,7 +150,7 @@ export default function CreateProgramModal({
 
     Alert.alert(
       "Başarılı!",
-      `"${programName}" programı oluşturuldu!\n${selectedExercises.length} hareket eklendi.`
+      `"${programName}" programı oluşturuldu!\n${selectedExercises.length} hareket eklendi.`,
     );
   };
 
@@ -193,9 +210,96 @@ export default function CreateProgramModal({
             </View>
           </View>
 
+          {/* Arama Alanı */}
+          <View className="mb-4">
+            <Text className="text-gray-300 text-xs mb-2 font-medium">
+              Hareket Ara
+            </Text>
+            <View className="flex-row items-center bg-[#4A5568] rounded-xl px-4 py-3 border border-gray-600">
+              <Ionicons name="search" size={18} color="#9CA3AF" />
+              <TextInput
+                value={searchText}
+                onChangeText={setSearchText}
+                placeholder="Hareket adı yazın..."
+                placeholderTextColor="#9CA3AF"
+                className="flex-1 text-white ml-2"
+              />
+              {searchText !== "" && (
+                <TouchableOpacity onPress={() => setSearchText("")}>
+                  <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+
+          {/* Kategori Filtreleme */}
+          {allCategories.length > 0 && (
+            <View className="mb-4">
+              <Text className="text-gray-300 text-xs mb-2 font-medium">
+                Kategori Filtrele
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                className="flex-row"
+                contentContainerStyle={{ paddingRight: 8 }}
+              >
+                {/* Tümü Butonu */}
+                <TouchableOpacity
+                  onPress={() => setSelectedCategory(null)}
+                  className={`px-4 py-2 rounded-full mr-2 border ${
+                    selectedCategory === null
+                      ? "bg-[#21BBD5] border-[#21BBD5]"
+                      : "bg-[#4A5568] border-gray-600"
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-bold ${
+                      selectedCategory === null ? "text-white" : "text-gray-300"
+                    }`}
+                  >
+                    Tümü
+                  </Text>
+                </TouchableOpacity>
+
+                {/* Kategori Butonları */}
+                {allCategories.map((category) => {
+                  const categoryColor = getColorByCategory(category);
+                  const isSelected = selectedCategory === category;
+
+                  return (
+                    <TouchableOpacity
+                      key={category}
+                      onPress={() => setSelectedCategory(category)}
+                      className={`px-4 py-2 rounded-full mr-2 border ${
+                        isSelected
+                          ? "border-[#21BBD5]"
+                          : "bg-[#4A5568] border-gray-600"
+                      }`}
+                      style={{
+                        backgroundColor: isSelected
+                          ? `${categoryColor}30`
+                          : undefined,
+                      }}
+                    >
+                      <Text
+                        className="text-xs font-bold"
+                        style={{
+                          color: isSelected ? categoryColor : "#9CA3AF",
+                        }}
+                      >
+                        {category}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
+
           {/* Hareketler Başlığı */}
-          <Text className="text-white text-lg font-bold mb-4">
-            Tüm Hareketler ({availableExercises.length})
+          <Text className="text-white text-lg font-bold mb-3">
+            Hareketler ({filteredHareketler.length})
           </Text>
 
           {/* Loading veya hareket listesi */}
@@ -214,61 +318,128 @@ export default function CreateProgramModal({
               </Text>
             </View>
           ) : (
-            <ScrollView
-              className="flex-1"
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 20 }}
-            >
-              {availableExercises.map((exercise, index) => {
-                const isSelected = selectedExercises.includes(exercise.name);
-                return (
-                  <TouchableOpacity
-                    key={index}
-                    onPress={() => toggleExercise(exercise.name)}
-                    className={`flex-row items-center p-4 rounded-xl mb-2 border-2 ${
-                      isSelected
-                        ? "bg-[#21BBD5]/20 border-[#21BBD5]"
-                        : "bg-[#4A5568] border-gray-600"
-                    }`}
-                    activeOpacity={0.8}
-                  >
-                    {/* Sol taraf */}
-                    <View className="flex-1">
-                      <Text
-                        className={`text-base font-semibold ${
-                          isSelected ? "text-white" : "text-gray-300"
-                        }`}
-                      >
-                        {exercise.name}
-                      </Text>
-                      <Text
-                        className="text-xs font-medium mt-1"
-                        style={{ color: exercise.color }}
-                      >
-                        {exercise.category} • 3 set x 12 tekrar
-                      </Text>
-                    </View>
+            <View className="flex-1">
+              {/* Tablo Başlığı */}
+              <View className="flex-row mb-2 px-2">
+                <View className="flex-1">
+                  <Text className="text-gray-400 text-xs font-bold">
+                    KATEGORİ
+                  </Text>
+                </View>
+                <View className="flex-1">
+                  <Text className="text-gray-400 text-xs font-bold">
+                    HAREKET
+                  </Text>
+                </View>
+                <View className="w-24">
+                  <Text className="text-gray-400 text-xs font-bold">
+                    ZORLUK
+                  </Text>
+                </View>
+              </View>
 
-                    {/* Sağ taraf - Seçim ikonu */}
-                    <View className="ml-3">
-                      {isSelected ? (
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={24}
-                          color="#21BBD5"
-                        />
-                      ) : (
-                        <Ionicons
-                          name="add-circle-outline"
-                          size={24}
-                          color="#6B7280"
-                        />
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+              {/* Tablo Satırları */}
+              <ScrollView
+                className="flex-1"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 20 }}
+              >
+                {filteredHareketler.length === 0 ? (
+                  <View className="flex-1 justify-center items-center py-8">
+                    <Ionicons name="search-outline" size={40} color="#6B7280" />
+                    <Text className="text-gray-400 mt-3 text-center">
+                      {searchText || selectedCategory
+                        ? "Sonuç bulunamadı"
+                        : "Hareket yok"}
+                    </Text>
+                  </View>
+                ) : (
+                  filteredHareketler.map((hareket, index) => {
+                    const isSelected = selectedExercises.includes(
+                      hareket.HareketAdi,
+                    );
+                    const category = hareket.KategoriAdlari[0] || "Genel";
+                    const categoryColor = getColorByCategory(category);
+
+                    return (
+                      <TouchableOpacity
+                        key={index}
+                        onPress={() => toggleExercise(hareket.HareketAdi)}
+                        className={`flex-row items-center px-2 py-3 mb-1 rounded-lg border ${
+                          isSelected
+                            ? "bg-[#21BBD5]/15 border-[#21BBD5]"
+                            : "bg-[#3A4857] border-[#4A5A6E]"
+                        }`}
+                        activeOpacity={0.7}
+                      >
+                        {/* Kategori Sütunu */}
+                        <View className="flex-1">
+                          <View
+                            className="px-2 py-1.5 rounded-md self-start"
+                            style={{
+                              backgroundColor: `${categoryColor}20`,
+                            }}
+                          >
+                            <Text
+                              className="text-xs font-bold"
+                              style={{ color: categoryColor }}
+                            >
+                              {category}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Hareket Adı Sütunu */}
+                        <View className="flex-1">
+                          <Text
+                            className={`text-sm font-semibold ${
+                              isSelected ? "text-white" : "text-gray-300"
+                            }`}
+                            numberOfLines={2}
+                          >
+                            {hareket.HareketAdi}
+                          </Text>
+                        </View>
+
+                        {/* Zorluk Seviyesi Sütunu */}
+                        <View className="w-24 flex-row items-center justify-between">
+                          <View
+                            className="px-2 py-1 rounded-md"
+                            style={{
+                              backgroundColor: `${categoryColor}20`,
+                            }}
+                          >
+                            <Text
+                              className="text-xs font-bold"
+                              style={{ color: categoryColor }}
+                            >
+                              {hareket.ZorlukSeviyesi}
+                            </Text>
+                          </View>
+
+                          {/* Seçim İkonu */}
+                          <View className="ml-1">
+                            {isSelected ? (
+                              <Ionicons
+                                name="checkmark-circle"
+                                size={20}
+                                color="#21BBD5"
+                              />
+                            ) : (
+                              <Ionicons
+                                name="add-circle-outline"
+                                size={20}
+                                color="#6B7280"
+                              />
+                            )}
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })
+                )}
+              </ScrollView>
+            </View>
           )}
 
           {/* Alt Butonlar */}

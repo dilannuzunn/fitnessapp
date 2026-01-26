@@ -56,13 +56,21 @@ export const trainerGroupClassService = {
   async getAllGroupClasses(): Promise<ApiGrupDers[]> {
     try {
       const data = await apiClient.get<ApiGrupDers[]>(
-        "/antrenor/GrupDers/grup-ders"
+        "/antrenor/GrupDers/grup-ders",
       );
       console.log("✅ Trainer group classes loaded:", data);
-      return Array.isArray(data) ? data : [];
+
+      // Response'u kontrol et
+      if (!Array.isArray(data)) {
+        console.warn("⚠️ Backend response is not an array:", data);
+        return [];
+      }
+
+      return data;
     } catch (error) {
       console.error("❌ Get trainer group classes error:", error);
-      throw error;
+      // Hata durumunda boş array döndür (exception fırlatma)
+      return [];
     }
   },
 };
@@ -76,7 +84,7 @@ export const formatTimeSpan = (timeSpan: string): string => {
 
 // Backend'den gelen veriyi frontend formatına map etme
 export const mapApiGrupDersToFrontend = (
-  apiDers: ApiGrupDers
+  apiDers: ApiGrupDers,
 ): TrainerGroupClass => {
   // En yakın tarihteki dersin katılımcılarını bul
   const closestDay = apiDers.DersGunleri.reduce((closest, current) => {
@@ -94,13 +102,11 @@ export const mapApiGrupDersToFrontend = (
     : 0;
 
   const nearestParticipants = closestDay
-    ? (closestDay.Son5Katilimci || []).map(
-        (k) => ({
-          ad: k.Ad || "",
-          soyad: k.Soyad || "",
-          fotograf: k.Fotograf
-        })
-      )
+    ? (closestDay.Son5Katilimci || []).map((k) => ({
+        ad: k.Ad || "",
+        soyad: k.Soyad || "",
+        fotograf: k.Fotograf,
+      }))
     : [];
 
   return {
@@ -111,24 +117,20 @@ export const mapApiGrupDersToFrontend = (
     currentStudents: nearestParticipantCount,
     date:
       apiDers.DersGunleri && apiDers.DersGunleri.length > 0
-        ? apiDers.DersGunleri
-            .map((g) => {
-              if (!g.Tarih) return "-";
-              const tarih = new Date(g.Tarih).toLocaleDateString("tr-TR");
-              return `${tarih} (${g.Gun})`;
-            })
-            .join(", ")
+        ? apiDers.DersGunleri.map((g) => {
+            if (!g.Tarih) return "-";
+            const tarih = new Date(g.Tarih).toLocaleDateString("tr-TR");
+            return `${tarih} (${g.Gun})`;
+          }).join(", ")
         : "-",
     time:
       apiDers.DersGunleri && apiDers.DersGunleri.length > 0
-        ? apiDers.DersGunleri
-            .map((g) => {
-              const gun = g.Gun || "-";
-              const baslangic = formatTimeSpan(g.BaslangicSaati);
-              const bitis = formatTimeSpan(g.BitisSaati);
-              return `${gun} ${baslangic}-${bitis}`;
-            })
-            .join(", ")
+        ? apiDers.DersGunleri.map((g) => {
+            const gun = g.Gun || "-";
+            const baslangic = formatTimeSpan(g.BaslangicSaati);
+            const bitis = formatTimeSpan(g.BitisSaati);
+            return `${gun} ${baslangic}-${bitis}`;
+          }).join(", ")
         : "Zaman belirtilmemiş",
     participants: nearestParticipants,
     dersGunleriDetay: apiDers.DersGunleri.map((g) => ({
@@ -137,13 +139,11 @@ export const mapApiGrupDersToFrontend = (
       bitisSaati: formatTimeSpan(g.BitisSaati),
       tarih: g.Tarih ? new Date(g.Tarih).toLocaleDateString("tr-TR") : "-",
       katilimciSayisi: g.KatilimciSayisi || 0,
-      son5Katilimci: (g.Son5Katilimci || []).map(
-        (k) => ({
-          ad: k.Ad || "",
-          soyad: k.Soyad || "",
-          fotograf: k.Fotograf
-        })
-      ),
+      son5Katilimci: (g.Son5Katilimci || []).map((k) => ({
+        ad: k.Ad || "",
+        soyad: k.Soyad || "",
+        fotograf: k.Fotograf,
+      })),
     })),
   };
 };

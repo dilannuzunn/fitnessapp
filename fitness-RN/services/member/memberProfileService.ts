@@ -53,9 +53,8 @@ export const memberProfileService = {
       const userId = authUser?.kullanici_id || authUser?.id || 0;
 
       // /api/kullanici/profil endpoint'ini kullan
-      const profilData = await apiClient.get<KullaniciProfilResponse>(
-        "/kullanici/profil",
-      );
+      const profilData =
+        await apiClient.get<KullaniciProfilResponse>("/kullanici/profil");
 
       const fullName = `${profilData.Ad} ${profilData.Soyad}`;
 
@@ -167,11 +166,15 @@ export const memberProfileService = {
       });
 
       // 📸 Fotoğraf gönderme
-      if (profileData.profilePhoto && profileData.profilePhoto.startsWith("file://")) {
-        const filename = profileData.profilePhoto.split("/").pop() || "profile.jpg";
+      if (
+        profileData.profilePhoto &&
+        profileData.profilePhoto.startsWith("file://")
+      ) {
+        const filename =
+          profileData.profilePhoto.split("/").pop() || "profile.jpg";
         const match = /\.(\w+)$/.exec(filename);
         const type = match ? `image/${match[1]}` : `image/jpeg`;
-        
+
         formData.append("Fotograf", {
           uri: profileData.profilePhoto,
           name: filename,
@@ -181,6 +184,7 @@ export const memberProfileService = {
 
       console.log("=== Update Request ===");
       console.log("FormData appended (photo included)");
+      console.log("📤 Endpoint: PUT /kullanici/uye-guncelle");
 
       // /api/kullanici/uye-guncelle endpoint'ini kullan (multipart/form-data)
       await apiClient.put("/kullanici/uye-guncelle", formData);

@@ -402,26 +402,48 @@ public class AntrenorController : ControllerBase
         // 🏖️ İZİNLER (Tekil İzin Güncelleme)
         if (dto.Izinler != null && dto.Izinler.BaslangicTarihi != default && dto.Izinler.BitisTarihi != default)
         {
+            Console.WriteLine($"✅ [AntrenorController] İzin Güncelleme Başladı");
+            Console.WriteLine($"   Antrenör ID: {id}");
+            Console.WriteLine($"   Başlangıç Tarihi: {dto.Izinler.BaslangicTarihi:dd.MM.yyyy}");
+            Console.WriteLine($"   Bitiş Tarihi: {dto.Izinler.BitisTarihi:dd.MM.yyyy}");
+            
             var mevcutIzinler = kullanici.antrenorbilgi.AntrenorIzinler
                 .Where(i => i.BaslangicTarihi >= DateTime.Today).ToList();
+
+            Console.WriteLine($"   Silinecek Eski İzinler: {mevcutIzinler.Count}");
 
             _context.RemoveRange(mevcutIzinler);
 
             // 2. Yeni tekil izni ekle
-            kullanici.antrenorbilgi.AntrenorIzinler.Add(new AntrenorIzin
+            var yeniIzin = new AntrenorIzin
             {
                 AntrenorId = id,
                 BaslangicTarihi = dto.Izinler.BaslangicTarihi,
                 BitisTarihi = dto.Izinler.BitisTarihi
-            });
+            };
+            
+            kullanici.antrenorbilgi.AntrenorIzinler.Add(yeniIzin);
+            Console.WriteLine($"   ✅ Yeni İzin Eklendi");
 
             // 3. Eğer bugün bu tarih aralığındaysa durumu hemen 'izinli' yap
             if (DateTime.Today >= dto.Izinler.BaslangicTarihi.Date && DateTime.Today <= dto.Izinler.BitisTarihi.Date)
             {
                 kullanici.antrenorbilgi.izin_durumu = izin_durumu_enum.izinli;
+                Console.WriteLine($"   ✅ Durumu 'izinli' olarak güncellendi");
+            }
+            else
+            {
+                Console.WriteLine($"   ⚠️  Bugün izin aralığında değil, durum güncellenmedi");
             }
         }
-        
+        else
+        {
+            Console.WriteLine($"⚠️  [AntrenorController] İzin Verisi Eksik veya Boş");
+            if (dto.Izinler == null)
+                Console.WriteLine($"   Izinler nesnesi NULL");
+            else
+                Console.WriteLine($"   BaslangicTarihi: {dto.Izinler.BaslangicTarihi}, BitisTarihi: {dto.Izinler.BitisTarihi}");
+        }
 
 
         // 📄 SERTİFİKA GÜNCELLEME
@@ -445,7 +467,9 @@ public class AntrenorController : ControllerBase
             }
         }
 
+        Console.WriteLine($"📝 [AntrenorController] SaveChanges çağrılıyor...");
         await _context.SaveChangesAsync();
+        Console.WriteLine($"✅ [AntrenorController] SaveChanges başarılı!");
 
         return Ok(new { message = "Antrenör ve izin bilgileri başarıyla güncellendi", id });
     }

@@ -7,10 +7,13 @@ namespace FitnessApp.Helpers
     public class FirebaseUploader
     {
         private readonly StorageClient _storage;
-        private readonly string _bucketName = "fitnessapp-ai.firebasestorage.app";
+        private readonly string _bucketName;
 
-        public FirebaseUploader()
+        public FirebaseUploader(IConfiguration configuration)
         {
+            _bucketName = configuration["Firebase:BucketName"]
+                ?? throw new InvalidOperationException("Firebase:BucketName yapılandırması eksik.");
+
             // Firebase App sadece 1 kere initialize edilmeli
             if (FirebaseApp.DefaultInstance == null)
             {

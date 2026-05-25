@@ -74,6 +74,9 @@ out/
 .env
 .env.*
 
+# Firebase Service Account Key (hassas - GIT'e push etme!)
+serviceAccountKey.json
+
 # Docker
 docker-compose.override.yml
 **/docker-data/

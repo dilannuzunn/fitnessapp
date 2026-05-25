@@ -13,11 +13,11 @@ public class AntrenorController : ControllerBase
     private readonly FitnessDbContext _context;
     private readonly AuthHelper _authHelper;
     private readonly FirebaseUploader _firebaseUploader;
-    public AntrenorController(FitnessDbContext context, AuthHelper authHelper)
+    public AntrenorController(FitnessDbContext context, AuthHelper authHelper, FirebaseUploader firebaseUploader)
     {
         _context = context;
         _authHelper = authHelper;
-        _firebaseUploader = new FirebaseUploader();
+        _firebaseUploader = firebaseUploader;
     }
 
     [HttpGet]
@@ -333,7 +333,6 @@ public class AntrenorController : ControllerBase
         kullanici.cinsiyet = dto.Cinsiyet ?? kullanici.cinsiyet;
         kullanici.dogum_tarihi = dto.DogumTarihi ?? kullanici.dogum_tarihi;
 
-        var uploader = new FirebaseUploader();
 
         // 2️⃣ PROFİL FOTOĞRAFI GÜNCELLEME
         if (dto.FotografYolu != null && dto.FotografYolu.Length > 0)
@@ -341,11 +340,11 @@ public class AntrenorController : ControllerBase
             try
             {
                 if (!string.IsNullOrEmpty(kullanici.Fotograf))
-                    await uploader.DeleteFileAsync(kullanici.Fotograf);
+                    await _firebaseUploader.DeleteFileAsync(kullanici.Fotograf);
 
                 string fileName = $"profil_{DateTime.Now.Ticks}{Path.GetExtension(dto.FotografYolu.FileName)}";
                 using var stream = dto.FotografYolu.OpenReadStream();
-                kullanici.Fotograf = await uploader.UploadFileAsync(stream, fileName, "profiller/antrenorler"); // Standardize: profiller/antrenorler
+                kullanici.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, "profiller/antrenorler"); // Standardize: profiller/antrenorler
             }
             catch (Exception ex)
             {
@@ -452,11 +451,11 @@ public class AntrenorController : ControllerBase
             try
             {
                 if (!string.IsNullOrEmpty(kullanici.antrenorbilgi.sertifika_yolu))
-                    await uploader.DeleteFileAsync(kullanici.antrenorbilgi.sertifika_yolu);
+                    await _firebaseUploader.DeleteFileAsync(kullanici.antrenorbilgi.sertifika_yolu);
 
                 string fileName = $"sertifika_{DateTime.Now.Ticks}{Path.GetExtension(dto.SertifikaYolu.FileName)}";
                 using var stream = dto.SertifikaYolu.OpenReadStream();
-                kullanici.antrenorbilgi.sertifika_yolu = await uploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}/sertifikalar");
+                kullanici.antrenorbilgi.sertifika_yolu = await _firebaseUploader.UploadFileAsync(stream, fileName, $"antrenorler/{id}/sertifikalar");
             }
             catch (Exception ex)
             {

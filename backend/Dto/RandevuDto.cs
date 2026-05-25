@@ -6,6 +6,7 @@ namespace FitnessApp.Dto
     {
         public int AntrenorId { get; set; }
         public int UyeId { get; set; }
+    
         public int SalonId { get; set; } = 1;
         public DateTime BaslangicZamani { get; set; }
         public DateTime BitisZamani { get; set; }

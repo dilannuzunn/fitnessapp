@@ -11,10 +11,12 @@ namespace FitnessApp.Controllers
     public class UyeController : ControllerBase
     {
         private readonly FitnessDbContext _context;
+        private readonly FirebaseUploader _firebaseUploader;
 
-        public UyeController(FitnessDbContext context)
+        public UyeController(FitnessDbContext context, FirebaseUploader firebaseUploader)
         {
             _context = context;
+            _firebaseUploader = firebaseUploader;
         }
 
         [AdminAuthorize]
@@ -171,13 +173,12 @@ namespace FitnessApp.Controllers
             // 📸 FOTOĞRAF YÜKLEME
             if (yeniUye.Fotograf != null && yeniUye.Fotograf.Length > 0)
             {
-                var uploader = new FirebaseUploader();
                 string folder = "profiller/uyeler"; // Standardize: profiller/uyeler
                 string fileName = $"{Guid.NewGuid()}{Path.GetExtension(yeniUye.Fotograf.FileName)}";
 
                 using (var stream = yeniUye.Fotograf.OpenReadStream())
                 {
-                    uye.Fotograf = await uploader.UploadFileAsync(stream, fileName, folder);
+                    uye.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, folder);
                 }
             }
 
@@ -222,14 +223,12 @@ namespace FitnessApp.Controllers
             {
                 try
                 {
-                    var uploader = new FirebaseUploader();
-
                     // Eski fotoğrafı sil
                     if (!string.IsNullOrEmpty(uye.Fotograf))
                     {
                         try
                         {
-                            await uploader.DeleteFileAsync(uye.Fotograf);
+                            await _firebaseUploader.DeleteFileAsync(uye.Fotograf);
                         }
                         catch
                         {
@@ -242,7 +241,7 @@ namespace FitnessApp.Controllers
 
                     using (var stream = guncelUye.Fotograf.OpenReadStream())
                     {
-                        uye.Fotograf = await uploader.UploadFileAsync(stream, fileName, folder);
+                        uye.Fotograf = await _firebaseUploader.UploadFileAsync(stream, fileName, folder);
                     }
                 }
                 catch (Exception ex)
@@ -268,10 +267,9 @@ namespace FitnessApp.Controllers
             // 📸 FOTOĞRAFI FIREBASE'DEN SİL
             if (!string.IsNullOrEmpty(uye.Fotograf))
             {
-                var uploader = new FirebaseUploader();
                 try
                 {
-                    await uploader.DeleteFileAsync(uye.Fotograf);
+                    await _firebaseUploader.DeleteFileAsync(uye.Fotograf);
                 }
                 catch { /* Silme hatası genel akışı bozmasın diye loglanabilir */ }
             }
